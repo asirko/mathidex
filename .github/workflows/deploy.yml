@@ -1,0 +1,51 @@
+name: Déploiement
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  deployer:
+    name: Hosting + règles Firestore
+    needs: ci
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      # On déploie exactement le build vérifié par la CI.
+      - uses: actions/download-artifact@v5
+        with:
+          name: dist
+          path: dist/mathidex/browser
+
+      - name: Clé du compte de service (secret GitHub, jamais commitée)
+        env:
+          SA_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_MATHIDEX_5C8E4 }}
+        run: printf '%s' "$SA_KEY" > "$RUNNER_TEMP/sa.json"
+
+      - name: Déployer
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
+        run: npx firebase deploy --only hosting,firestore --project mathidex-5c8e4 --non-interactive
+
+      - name: Supprimer la clé
+        if: always()
+        run: rm -f "$RUNNER_TEMP/sa.json"
