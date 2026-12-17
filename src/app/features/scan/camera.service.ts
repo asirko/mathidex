@@ -42,6 +42,34 @@ export class CameraService {
     }
   }
 
+  /**
+   * Vraie photo en pleine résolution du capteur (API ImageCapture), bien plus nette
+   * qu'une image du flux vidéo. Renvoie null si le navigateur ne la propose pas.
+   */
+  async takePhoto(): Promise<Blob | null> {
+    const track = this.stream?.getVideoTracks()[0];
+    if (!track || typeof ImageCapture === 'undefined') return null;
+    try {
+      const capture = new ImageCapture(track);
+      const capabilities = await capture.getPhotoCapabilities();
+      return await capture.takePhoto({
+        imageWidth: capabilities.imageWidth?.max,
+        imageHeight: capabilities.imageHeight?.max,
+      });
+    } catch {
+      return null;
+    }
+  }
+
+  /** Image courante du flux vidéo, en entier. */
+  grabFrame(video: HTMLVideoElement): HTMLCanvasElement {
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext('2d')?.drawImage(video, 0, 0);
+    return canvas;
+  }
+
   stop(resetState = true): void {
     this.stream?.getTracks().forEach((track) => track.stop());
     this.stream = null;
