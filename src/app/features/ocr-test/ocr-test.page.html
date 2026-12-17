@@ -3,6 +3,7 @@
   <span class="status">
     Caméra : {{ camera.state() }}
     @if (camera.resolution(); as res) { ({{ res }}) }
+    · Détection : {{ detector.state() }}
     · OCR : {{ ocr.state() }}
     @if (ocr.progress(); as p) { — {{ p.status }} {{ p.value * 100 | number: '1.0-0' }} % }
   </span>
@@ -38,14 +39,23 @@
         Importer une photo
         <input type="file" accept="image/*" (change)="importFile($event)" hidden />
       </label>
-      <button (click)="reanalyze()" [disabled]="!hasCapture() || busy()">Relancer avec ces réglages</button>
+      <button (click)="reanalyze()" [disabled]="!hasSource() || busy()">Relancer avec ces réglages</button>
+      <button (click)="downloadSource()" [disabled]="!hasSource()">Télécharger la photo</button>
     </div>
     <p class="hint">
-      Photo importée : elle doit être recadrée sur la carte entière (bords de la carte = bords de l'image).
+      Pose la carte sur un fond uni et contrasté (une feuille sombre par exemple) : ses bords sont
+      alors trouvés automatiquement. Sinon, on prend ce qui est dans le cadre.
     </p>
 
     <details class="settings">
       <summary>Réglages</summary>
+      <fieldset>
+        <legend>Capture</legend>
+        <label class="check"><input type="checkbox" [ngModel]="detectCard()"
+               (ngModelChange)="detectCard.set($event)" /> Détecter et redresser la carte (OpenCV)</label>
+        <label class="check"><input type="checkbox" [ngModel]="usePhoto()"
+               (ngModelChange)="usePhoto.set($event)" /> Vraie photo pleine résolution (sinon image vidéo)</label>
+      </fieldset>
       <fieldset>
         <legend>Zone basse (rouge)</legend>
         <label>Haut {{ bottomZone().y | number: '1.2-2' }}
@@ -116,11 +126,24 @@
         <div><span>Numéro</span><strong>{{ r.parsed.number ? r.parsed.number.localId + '/' + r.parsed.number.total : '—' }}</strong></div>
         <div><span>Code</span><strong>{{ r.parsed.setCode ?? '—' }}</strong></div>
         <div><span>Nom</span><strong>{{ r.parsed.name ?? '—' }}</strong></div>
+        <div><span>Carte</span><strong class="small">{{ r.method }}</strong></div>
         <div><span>Total</span><strong>{{ r.totalMs | number: '1.0-0' }} ms</strong></div>
       </div>
 
+      @if (r.detectionError; as derr) {
+        <p class="error">Détection impossible : {{ derr }}</p>
+      }
       <div class="card-and-zones">
-        <img class="card" [src]="r.cardUrl" alt="Carte capturée" />
+        <div class="thumbs">
+          <figure>
+            <figcaption>{{ r.source }} {{ r.sourceSize }}</figcaption>
+            <img [src]="r.sourceUrl" alt="Image d'origine et contour retenu" />
+          </figure>
+          <figure>
+            <figcaption>Carte redressée</figcaption>
+            <img [src]="r.cardUrl" alt="Carte redressée" />
+          </figure>
+        </div>
         <div class="zones">
           @for (z of [{ label: 'Bas', data: r.bottom }, { label: 'Nom', data: r.name }]; track z.label) {
             @if (z.data; as d) {
@@ -152,11 +175,12 @@
         <button (click)="copyHistory()">{{ copied() ? 'Copié !' : 'Copier (JSON)' }}</button>
       </h2>
       <table class="history">
-        <thead><tr><th>Heure</th><th>Numéro</th><th>Code</th><th>Nom</th><th>Total</th></tr></thead>
+        <thead><tr><th>Heure</th><th>Carte</th><th>Numéro</th><th>Code</th><th>Nom</th><th>Total</th></tr></thead>
         <tbody>
           @for (h of history(); track h.at.getTime()) {
             <tr>
               <td>{{ h.at.toLocaleTimeString('fr-FR') }}</td>
+              <td>{{ h.method }}</td>
               <td>{{ h.parsed.number ? h.parsed.number.localId + '/' + h.parsed.number.total : '—' }}</td>
               <td>{{ h.parsed.setCode ?? '—' }}</td>
               <td>{{ h.parsed.name ?? '—' }}</td>
