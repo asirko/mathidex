@@ -17,9 +17,9 @@ export const CARD_WIDTH = 1260;
 /** Zones par défaut, à ajuster avec la page de test. */
 export const DEFAULT_ZONES = {
   /** Bas de la carte : numéro, code d'extension, illustrateur. */
-  bottom: { x: 0, y: 0.89, width: 1, height: 0.11 } satisfies Zone,
+  bottom: { x: 0, y: 0.9, width: 1, height: 0.09 } satisfies Zone,
   /** Haut de la carte : nom (et PV, filtrés par le parser). */
-  name: { x: 0.04, y: 0.025, width: 0.72, height: 0.075 } satisfies Zone,
+  name: { x: 0.04, y: 0.02, width: 0.7, height: 0.1 } satisfies Zone,
 };
 
 /** Rectangle source (pixels) dans l'image. */
@@ -72,7 +72,7 @@ export function preprocessCanvas(
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) throw new Error('Canvas 2D indisponible');
   const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  const result = preprocess(image.data, options);
+  const result = preprocess(image.data, { ...options, width: canvas.width });
   image.data.set(result.rgba);
   ctx.putImageData(image, 0, 0);
   return { threshold: result.threshold, inverted: result.inverted };

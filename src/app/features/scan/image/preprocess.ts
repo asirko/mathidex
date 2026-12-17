@@ -3,14 +3,19 @@
  * indépendantes du DOM (testables, utilisables dans un Web Worker).
  */
 
-export type ThresholdMode = 'otsu' | 'none' | number;
+export type ThresholdMode = 'otsu' | 'adaptive' | 'none' | number;
 export type InvertMode = 'auto' | 'never';
 
 export interface PreprocessOptions {
   /** Étirement du contraste (défaut : oui). */
   contrast?: boolean;
-  /** Binarisation : seuil d'Otsu, aucune, ou seuil fixe 0–255 (défaut : Otsu). */
+  /**
+   * Binarisation : seuil d'Otsu (global), adaptatif (local, robuste aux fonds de couleurs
+   * différentes), aucune, ou seuil fixe 0–255. Défaut : Otsu.
+   */
   threshold?: ThresholdMode;
+  /** Largeur de l'image en pixels : requise pour le seuil adaptatif. */
+  width?: number;
   /** Inversion d'un texte clair sur fond sombre (défaut : auto). */
   invert?: InvertMode;
 }
@@ -108,6 +113,46 @@ export function binarize(
   return { pixels, inverted };
 }
 
+/**
+ * Seuillage adaptatif (Bradley-Roth) : un pixel est noir s'il est nettement plus sombre que la
+ * moyenne de son voisinage (fenêtre carrée de `window` pixels). Calcul en O(n) avec une
+ * image intégrale.
+ */
+export function adaptiveBinarize(
+  gray: Uint8Array,
+  width: number,
+  window: number,
+  sensitivity = 0.15,
+): Uint8Array {
+  const height = gray.length / width;
+  const integral = new Float64Array((width + 1) * (height + 1));
+  for (let y = 0; y < height; y++) {
+    let rowSum = 0;
+    for (let x = 0; x < width; x++) {
+      rowSum += gray[y * width + x];
+      integral[(y + 1) * (width + 1) + x + 1] = integral[y * (width + 1) + x + 1] + rowSum;
+    }
+  }
+  const half = Math.max(1, Math.floor(window / 2));
+  const out = new Uint8Array(gray.length);
+  for (let y = 0; y < height; y++) {
+    const y0 = Math.max(0, y - half);
+    const y1 = Math.min(height - 1, y + half);
+    for (let x = 0; x < width; x++) {
+      const x0 = Math.max(0, x - half);
+      const x1 = Math.min(width - 1, x + half);
+      const count = (x1 - x0 + 1) * (y1 - y0 + 1);
+      const sum =
+        integral[(y1 + 1) * (width + 1) + x1 + 1] -
+        integral[y0 * (width + 1) + x1 + 1] -
+        integral[(y1 + 1) * (width + 1) + x0] +
+        integral[y0 * (width + 1) + x0];
+      out[y * width + x] = gray[y * width + x] * count < sum * (1 - sensitivity) ? 0 : 255;
+    }
+  }
+  return out;
+}
+
 /** Niveaux de gris → RGBA opaque (pour un `ImageData`). */
 export function grayToRgba(gray: Uint8Array): Uint8ClampedArray {
   const rgba = new Uint8ClampedArray(gray.length * 4);
@@ -119,12 +164,23 @@ export function grayToRgba(gray: Uint8Array): Uint8ClampedArray {
 }
 
 /** Chaîne complète : gris → contraste → binarisation. */
-export function preprocess(rgba: Uint8ClampedArray, options: PreprocessOptions = {}): PreprocessResult {
+export function preprocess(
+  rgba: Uint8ClampedArray,
+  options: PreprocessOptions = {},
+): PreprocessResult {
   const { contrast = true, threshold = 'otsu', invert = 'auto' } = options;
   let gray = toGrayscale(rgba);
   if (contrast) gray = stretchContrast(gray);
   if (threshold === 'none') {
     return { rgba: grayToRgba(gray), threshold: null, inverted: false };
+  }
+  if (threshold === 'adaptive') {
+    if (!options.width) throw new Error('Largeur requise pour le seuil adaptatif');
+    const height = gray.length / options.width;
+    const pixels = adaptiveBinarize(gray, options.width, Math.max(15, Math.round(height / 2)));
+    // Le seuil adaptatif marque en noir ce qui est plus sombre que son voisinage :
+    // le texte clair sur fond sombre reste blanc, pas besoin d'inverser.
+    return { rgba: grayToRgba(pixels), threshold: null, inverted: false };
   }
   const value = threshold === 'otsu' ? otsuThreshold(gray) : threshold;
   const { pixels, inverted } = binarize(gray, value, invert);

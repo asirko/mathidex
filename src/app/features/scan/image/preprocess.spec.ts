@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  adaptiveBinarize,
   binarize,
   grayToRgba,
   otsuThreshold,
@@ -16,7 +17,13 @@ function rgba(pixels: [number, number, number][]): Uint8ClampedArray {
 
 describe('toGrayscale', () => {
   it('convertit en luminance (Rec. 601)', () => {
-    const gray = toGrayscale(rgba([[255, 255, 255], [0, 0, 0], [255, 0, 0]]));
+    const gray = toGrayscale(
+      rgba([
+        [255, 255, 255],
+        [0, 0, 0],
+        [255, 0, 0],
+      ]),
+    );
     expect(Array.from(gray)).toEqual([255, 0, 76]);
   });
 });
@@ -92,5 +99,24 @@ describe('preprocess', () => {
 describe('grayToRgba', () => {
   it('duplique le gris dans les trois canaux, alpha opaque', () => {
     expect(Array.from(grayToRgba(new Uint8Array([7])))).toEqual([7, 7, 7, 255]);
+  });
+});
+
+describe('adaptiveBinarize', () => {
+  it('garde un texte sombre lisible sur deux fonds de luminosités différentes', () => {
+    // Image 20 × 1 : moitié gauche claire (200) avec un pixel « texte » à 150,
+    // moitié droite sombre (90) avec un pixel « texte » à 40.
+    const gray = new Uint8Array(20);
+    gray.fill(200, 0, 10);
+    gray.fill(90, 10, 20);
+    gray[5] = 150;
+    gray[15] = 40;
+    const out = adaptiveBinarize(gray, 20, 5);
+    expect(out[5]).toBe(0);
+    expect(out[15]).toBe(0);
+    expect(out[2]).toBe(255);
+    expect(out[17]).toBe(255);
+    // Un seuil global aurait noirci tout le fond sombre.
+    expect(binarize(gray, otsuThreshold(gray), 'never').pixels[17]).toBe(0);
   });
 });
