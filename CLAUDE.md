@@ -1,0 +1,60 @@
+# CLAUDE.md — Mathidex
+
+PWA Angular pour recenser une collection de cartes Pokémon **en français**, utilisée par un
+enfant sur **tablette** (portrait et paysage) : photo → OCR dans le navigateur → choix de la
+carte TCGdex → ajout en collection avec estimation de prix. Dépôt **public**.
+
+## Contraintes non négociables
+
+- **Firebase Spark (gratuit) uniquement** : Hosting, Firestore, Auth Google. **Pas** de
+  Cloud Functions, **pas** de Cloud Storage. Aucune photo stockée ni envoyée.
+- **Aucune installation globale** : tout en devDependencies, via `npx` ou scripts npm.
+  Node 24 (`.nvmrc`). La CI utilise `npm ci`.
+- **Aucun secret commité** (la config web Firebase n'en est pas un). Pas de données
+  personnelles (e-mails…) dans le dépôt : la liste blanche est dans Firestore.
+- OCR : Tesseract.js chargé à la demande, fichiers servis par notre Hosting (pas de CDN).
+- Interface et textes en français.
+
+## Conventions
+
+- Angular 22 : composants standalone, signals, SCSS, `inject()`. Pas de Nx, pas de SSR.
+- Logique métier (prétraitement d'image, parsing OCR, calculs de prix) en **fonctions
+  pures testées**.
+- Commits **petits, en français, au format Conventional Commits** (`feat(scan): …`).
+- Toute décision structurante → nouvel ADR dans `docs/adr/`. Poser la question à
+  l'utilisateur plutôt que deviner.
+- Suivi : mettre à jour le statut dans le backlog et la fiche dans `docs/tasks/` au début et
+  à la fin d'une tâche.
+
+## Commandes
+
+```
+npm start              # dev, branché sur les émulateurs
+npm run emulators      # Auth + Firestore + Hosting (UI :4000)
+npm test               # tests unitaires (Vitest)
+npm run test:rules     # tests des règles Firestore (émulateur lancé automatiquement)
+npm run lint
+npm run build
+npm run deploy         # déploiement manuel
+```
+
+## Fichiers importants
+
+- [`docs/README.md`](docs/README.md) — index de la documentation.
+- [`docs/adr/README.md`](docs/adr/README.md) — décisions d'architecture (lire avant de modifier l'architecture).
+- [`docs/project-management/backlog.md`](docs/project-management/backlog.md) — backlog, tâches et dépendances.
+- [`docs/tasks/`](docs/tasks/README.md) — tâches en cours.
+- [`README.md`](README.md) — installation, déploiement, liste blanche, domaine.
+- [`firestore.rules`](firestore.rules) et [`tests/rules/`](tests/rules/) — sécurité des données.
+- [`firebase.json`](firebase.json), [`.firebaserc`](.firebaserc) — config Firebase (projet `mathidex-5c8e4`).
+- [`src/environments/`](src/environments/) — config web Firebase, émulateurs en dev.
+- [`src/app/app.config.ts`](src/app/app.config.ts) — providers (Firebase, service worker).
+- [`ngsw-config.json`](ngsw-config.json) — cache du service worker.
+
+## Modèle de données
+
+`users/{uid}/cards/{docId}` : `tcgdexId`, `setId`, `localId`, `name`, `imageUrl`,
+`variant` (`normal | reverse | holo | firstEdition`), `quantity`, `condition?`, `addedAt`,
+`estimatedPrice { eur, source: "cardmarket", fetchedAt }`,
+`verifiedPrice? { eur, verifiedAt }`, `priceHistory: { eur, date }[]` (≤ 50, ajout si
+changement). Affichage : `verifiedPrice` prime sur `estimatedPrice`.

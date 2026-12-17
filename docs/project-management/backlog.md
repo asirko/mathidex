@@ -19,13 +19,14 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 | E0-02 | PWA installable (manifeste FR, service worker) | E0-01 | ✅ |
 | E0-03 | Lint angular-eslint | E0-01 | ✅ |
 | E0-04 | Node 24 fixé (`.nvmrc`, `engines`), fins de ligne LF | E0-01 | ✅ |
-| E0-05 | Dossier `docs/` : ADR, backlog, tâches ; `CLAUDE.md` | — | 🟦 |
-| E0-06 | Firebase : `@angular/fire`, `firebase-tools`, `firebase.json`, `.firebaserc`, scripts npm | E0-01 | 🟦 |
-| E0-07 | Émulateurs Auth + Firestore + Hosting configurés | E0-06 | 🟦 |
-| E0-08 | Règles Firestore (liste blanche + `users/{uid}`) | E0-06 | 🟦 |
-| E0-09 | Tests des règles sur l'émulateur (Vitest, config Node séparée) | E0-07, E0-08 | 🟦 |
-| E0-10 | README en français (installation, émulateurs, déploiement, domaine) | E0-06 | 🟦 |
+| E0-05 | Dossier `docs/` : ADR, backlog, tâches ; `CLAUDE.md` | — | ✅ |
+| E0-06 | Firebase : `@angular/fire`, `firebase-tools`, `firebase.json`, `.firebaserc`, scripts npm | E0-01 | ✅ |
+| E0-07 | Émulateurs Auth + Firestore + Hosting configurés | E0-06 | ✅ |
+| E0-08 | Règles Firestore (liste blanche + `users/{uid}`) | E0-06 | ✅ |
+| E0-09 | Tests des règles sur l'émulateur (Vitest, config Node séparée) | E0-07, E0-08 | ✅ |
+| E0-10 | README en français (installation, émulateurs, déploiement, domaine) | E0-06 | ✅ |
 | E0-11 | Shell de l'app : layout tablette (portrait/paysage), navigation, thème | E0-01, D-02 | ⬜ |
+| E0-12 | Charger Firebase à la demande (routes lazy) pour respecter le budget de 500 kB | E4-02 | ⬜ |
 
 ## D — Design (dans une session/discussion séparée)
 

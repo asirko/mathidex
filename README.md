@@ -1,59 +1,104 @@
 # Mathidex
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.3.2.
+Application web (PWA) pour recenser une collection de cartes Pokémon en français, sur
+tablette : on photographie une carte, l'app la reconnaît (OCR dans le navigateur), l'ajoute
+à la collection et estime son prix.
 
-## Development server
+- **Front** : Angular 22 (standalone, signals, SCSS), PWA installable.
+- **Back** : Firebase plan Spark (gratuit) : Hosting, Firestore, Authentication Google.
+  Aucun code serveur, aucune photo stockée.
+- **Données cartes et prix** : [TCGdex](https://tcgdex.dev) (langue `fr`).
+- **OCR** : Tesseract.js, exécuté dans le navigateur.
 
-To start a local development server, run:
+La documentation du projet (décisions d'architecture, backlog, tâches en cours) est dans
+[`docs/`](docs/README.md).
 
-```bash
-ng serve
+## Prérequis
+
+- **Node.js 24** (voir [`.nvmrc`](.nvmrc)) et npm 11.
+- **Java 21 ou plus**, uniquement pour les émulateurs Firebase.
+- Rien à installer en global : tous les outils (`ng`, `firebase`) sont des dépendances du
+  projet, appelés via `npx` ou les scripts npm.
+
+## Installation
+
+```powershell
+npm ci
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+## Commandes
 
-## Code scaffolding
+| Commande | Rôle |
+| --- | --- |
+| `npm start` | Serveur de développement sur http://localhost:4200 (branché sur les émulateurs) |
+| `npm run emulators` | Émulateurs Auth, Firestore et Hosting (interface sur http://localhost:4000) |
+| `npm test` | Tests unitaires (Vitest) |
+| `npm run test:rules` | Tests des règles Firestore (démarre l'émulateur Firestore tout seul) |
+| `npm run lint` | Lint (angular-eslint) |
+| `npm run build` | Build de production dans `dist/mathidex/browser` |
+| `npm run deploy` | Build puis déploiement manuel (Hosting + règles Firestore) |
+| `npm run firebase -- <commande>` | N'importe quelle commande Firebase CLI, ex. `npm run firebase -- login` |
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+### Développer en local
 
-```bash
-ng generate component component-name
+1. Dans un terminal : `npm run emulators`.
+2. Dans un autre : `npm start`.
+
+En développement, l'app utilise les émulateurs, pas le vrai projet. La connexion Google y
+est simulée : l'émulateur Auth propose de créer un faux compte. Pour qu'il ait accès aux
+données, créez dans l'interface de l'émulateur Firestore (http://localhost:4000) un
+document `allowedUsers/<e-mail du faux compte en minuscules>` (contenu vide). Les données
+des émulateurs sont conservées dans `.emulators-data/` (ignoré par git).
+
+## Donner accès à quelqu'un (liste blanche)
+
+Seuls les comptes Google listés peuvent lire ou écrire des données
+(voir [ADR 0003](docs/adr/0003-liste-blanche-allowedusers.md)). Pour en ajouter un :
+
+1. [Console Firebase](https://console.firebase.google.com/project/mathidex-5c8e4/firestore) → Firestore.
+2. Collection `allowedUsers` → **Ajouter un document**.
+3. ID du document : l'adresse e-mail Google, **en minuscules**. Aucun champ n'est nécessaire.
+
+Aucun redéploiement n'est nécessaire. Les e-mails ne figurent jamais dans le dépôt.
+
+## Déploiement
+
+### Automatique (GitHub Actions) — en cours de mise en place (tâches E1)
+
+Chaque push sur `main` lance la CI (lint, tests, tests des règles, build) puis déploie
+Hosting et les règles Firestore. Le compte de service Firebase est stocké uniquement dans
+les secrets GitHub (créé par `npx firebase init hosting:github`).
+
+### Manuel
+
+```powershell
+npm run firebase -- login
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
-```bash
-ng generate --help
+```powershell
+npm run deploy
 ```
 
-## Building
+## Domaine personnalisé `mathidex.lets-code.fr`
 
-To build the project run:
+Firebase Hosting gère gratuitement les domaines personnalisés, avec un certificat HTTPS
+automatique ([ADR 0010](docs/adr/0010-domaine-personnalise.md)).
 
-```bash
-ng build
-```
+1. **Console Firebase** → Hosting → **Ajouter un domaine personnalisé** → `mathidex.lets-code.fr`.
+2. **OVH** → Domaines → `lets-code.fr` → **Zone DNS** :
+   - ajouter l'enregistrement **TXT** de vérification affiché par Firebase
+     (sous-domaine `mathidex`) ;
+   - une fois le domaine vérifié, ajouter les enregistrements **A** (ou le **CNAME**)
+     indiqués par Firebase pour le sous-domaine `mathidex`. Supprimer tout ancien A/CNAME
+     sur `mathidex` qui entrerait en conflit.
+3. Attendre la propagation DNS et la création du certificat (de quelques minutes à 24 h).
+4. **Console Firebase** → Authentication → Paramètres → **Domaines autorisés** → ajouter
+   `mathidex.lets-code.fr`, sinon la connexion Google y échouera.
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+## Sécurité
 
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+- La configuration web Firebase (`src/environments/environment.ts`) est **publique par
+  nature** : elle identifie le projet, elle ne donne aucun droit. La protection repose sur
+  [`firestore.rules`](firestore.rules), testées dans [`tests/rules/`](tests/rules/).
+- Aucun autre secret n'est commité : le compte de service n'existe que dans les secrets
+  GitHub. Le [`.gitignore`](.gitignore) exclut les fichiers `.env` et les clés de service.
