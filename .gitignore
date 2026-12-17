@@ -57,3 +57,6 @@ database-debug.log*
 .env.*
 *service-account*.json
 serviceAccountKey*.json
+
+# Claude Code (réglages personnels)
+.claude/settings.local.json
