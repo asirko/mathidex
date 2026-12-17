@@ -41,10 +41,10 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 
 | ID | Tâche | Dépend de | Statut |
 | --- | --- | --- | --- |
-| E1-01 | Créer le dépôt public `mathidex` (`gh repo create`) et pousser `main` | E0-10 | ⬜ |
-| E1-02 | Workflow `ci.yml` : `npm ci`, lint, tests, tests des règles, build | E1-01, E0-09 | ⬜ |
-| E1-03 | `npx firebase init hosting:github` : compte de service en secret GitHub | E1-01 | ⬜ |
-| E1-04 | Workflow de déploiement sur push `main` (Hosting + règles), après la CI | E1-02, E1-03 | ⬜ |
+| E1-01 | Créer le dépôt public `mathidex` (`gh repo create`) et pousser `main` | E0-10 | ✅ |
+| E1-02 | Workflow `ci.yml` : `npm ci`, lint, tests, tests des règles, build | E1-01, E0-09 | ✅ |
+| E1-03 | Compte de service `github-deploy` en secret GitHub (rôles minimaux) | E1-01 | ✅ |
+| E1-04 | Workflow de déploiement sur push `main` (Hosting + règles), après la CI | E1-02, E1-03 | ✅ |
 | E1-05 | Protection de la branche `main` (CI obligatoire) | E1-02 | ⬜ |
 
 ## E2 — Domaine personnalisé (actions manuelles)

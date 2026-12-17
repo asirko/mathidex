@@ -63,11 +63,16 @@ Aucun redéploiement n'est nécessaire. Les e-mails ne figurent jamais dans le d
 
 ## Déploiement
 
-### Automatique (GitHub Actions) — en cours de mise en place (tâches E1)
+### Automatique (GitHub Actions)
 
 Chaque push sur `main` lance la CI (lint, tests, tests des règles, build) puis déploie
 Hosting et les règles Firestore. Le compte de service Firebase est stocké uniquement dans
-les secrets GitHub (créé par `npx firebase init hosting:github`).
+les secrets GitHub (`FIREBASE_SERVICE_ACCOUNT_MATHIDEX_5C8E4`). C'est le compte
+`github-deploy`, limité aux rôles Hosting Admin, Rules Admin, Datastore Index Admin et
+Service Usage Consumer. On n'utilise pas `firebase init hosting:github`, dont le compte ne
+peut pas déployer les règles Firestore.
+
+Adresse : https://mathidex-5c8e4.web.app
 
 ### Manuel
 
