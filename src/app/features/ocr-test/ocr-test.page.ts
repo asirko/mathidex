@@ -14,6 +14,12 @@ import { FormsModule } from '@angular/forms';
 import { appVersion } from '../../core/app-version';
 import { CameraService } from '../scan/camera.service';
 import { CardDetectorService } from '../scan/card-detector.service';
+import {
+  CardReaderService,
+  DEFAULT_READ_SETTINGS,
+  ReadSettings,
+  ZoneRead,
+} from '../scan/card-reader.service';
 import { OcrResult, OcrService } from '../scan/ocr.service';
 import {
   CARD_RATIO,
@@ -21,13 +27,10 @@ import {
   PixelRect,
   Zone,
   cropToCanvas,
-  normalizeCard,
   overlayToVideoRect,
-  preprocessCanvas,
-  zoneToRect,
 } from '../scan/image/card-zones';
 import { Corners } from '../scan/image/card-geometry';
-import { CardNumber, parseBottomText, parseCardName } from '../scan/parsing/card-text-parser';
+import { CardNumber } from '../scan/parsing/card-text-parser';
 
 interface ZoneAnalysis {
   rawUrl: string;
@@ -66,8 +69,6 @@ interface Analysis {
   totalMs: number;
 }
 
-const BOTTOM_WHITELIST = '0123456789/ ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-
 /**
  * Page de mise au point de la reconnaissance :
  * photo → détection et redressement de la carte (OpenCV) → zones → OCR → parsing,
@@ -84,6 +85,7 @@ export class OcrTestPage implements OnDestroy {
   protected readonly camera = inject(CameraService);
   protected readonly detector = inject(CardDetectorService);
   protected readonly ocr = inject(OcrService);
+  private readonly reader = inject(CardReaderService);
   protected readonly cardRatio = CARD_RATIO;
   protected readonly version = appVersion;
 
@@ -97,11 +99,14 @@ export class OcrTestPage implements OnDestroy {
   protected readonly nameZone = signal<Zone>({ ...DEFAULT_ZONES.name });
   protected readonly readName = signal(true);
   protected readonly contrast = signal(true);
-  protected readonly thresholdMode = signal<'otsu' | 'none' | 'fixed'>('otsu');
+  protected readonly thresholdMode = signal<'adaptive' | 'otsu' | 'none' | 'fixed'>(
+    DEFAULT_READ_SETTINGS.threshold === 'none' ? 'none' : 'otsu',
+  );
   protected readonly fixedThreshold = signal(128);
   protected readonly scale = signal(2);
   protected readonly bottomPsm = signal('11');
-  protected readonly useWhitelist = signal(true);
+  protected readonly useWhitelist = signal(DEFAULT_READ_SETTINGS.useWhitelist);
+  protected readonly splitBottom = signal(DEFAULT_READ_SETTINGS.splitBottom);
 
   // État
   protected readonly busy = signal(false);
@@ -149,7 +154,13 @@ export class OcrTestPage implements OnDestroy {
       source = { canvas, kind: 'photo', captureMs: performance.now() - start, fallback, blob };
     } else {
       const canvas = this.camera.grabFrame(video);
-      source = { canvas, kind: 'vidéo', captureMs: performance.now() - start, fallback: guideRect, blob: null };
+      source = {
+        canvas,
+        kind: 'vidéo',
+        captureMs: performance.now() - start,
+        fallback: guideRect,
+        blob: null,
+      };
     }
     this.lastSource.set(source);
     this.busy.set(false);
@@ -206,11 +217,12 @@ export class OcrTestPage implements OnDestroy {
     this.bottomZone.set({ ...DEFAULT_ZONES.bottom });
     this.nameZone.set({ ...DEFAULT_ZONES.name });
     this.contrast.set(true);
-    this.thresholdMode.set('otsu');
+    this.thresholdMode.set(DEFAULT_READ_SETTINGS.threshold === 'none' ? 'none' : 'otsu');
     this.fixedThreshold.set(128);
     this.scale.set(2);
     this.bottomPsm.set('11');
-    this.useWhitelist.set(true);
+    this.useWhitelist.set(DEFAULT_READ_SETTINGS.useWhitelist);
+    this.splitBottom.set(DEFAULT_READ_SETTINGS.splitBottom);
     this.readName.set(true);
   }
 
@@ -242,74 +254,41 @@ export class OcrTestPage implements OnDestroy {
     if (!source || this.busy()) return;
     this.busy.set(true);
     this.error.set(null);
-    const timings: Analysis['timings'] = [
-      { label: source.kind === 'fichier' ? 'Import' : `Capture (${source.kind})`, ms: source.captureMs },
-    ];
-    const time = async <T>(label: string, fn: () => T | Promise<T>): Promise<T> => {
-      const start = performance.now();
-      const value = await fn();
-      timings.push({ label, ms: performance.now() - start });
-      return value;
-    };
-
     try {
-      // Phase 1 : trouver et redresser la carte.
-      let corners: Corners | null = null;
-      let detectionError: string | null = null;
-      if (this.detectCard()) {
-        try {
-          if (this.detector.state() !== 'ready') {
-            await time('Chargement OpenCV', () => this.detector.warmUp());
-          }
-          corners = await time('Détection', () => this.detector.detect(source.canvas));
-        } catch (e) {
-          detectionError = e instanceof Error ? e.message : String(e);
-        }
-      }
-      let card: HTMLCanvasElement;
-      let method: CardMethod;
-      if (corners) {
-        const found = corners;
-        card = await time('Redressement', () => this.detector.warp(source.canvas, found));
-        method = 'contour détecté';
-      } else {
-        card = await time('Recadrage', () => normalizeCard(source.canvas, source.fallback));
-        method = source.kind === 'fichier' ? 'image entière' : 'cadre de visée';
-      }
-
-      // Phase 2 : lire les zones de la carte.
-      const bottomPrep = await time('Prétraitement bas', () => this.prepareZone(card, this.bottomZone()));
-      const namePrep = this.readName()
-        ? await time('Prétraitement nom', () => this.prepareZone(card, this.nameZone()))
-        : null;
-
-      if (this.ocr.state() !== 'ready') {
-        await time('Chargement OCR', () => this.ocr.warmUp());
-      }
-      const bottomOcr = await this.ocr.recognize(bottomPrep.canvas, {
-        psm: this.bottomPsm(),
-        whitelist: this.useWhitelist() ? BOTTOM_WHITELIST : '',
+      const read = await this.reader.read(source.canvas, source.fallback, this.readSettings());
+      const timings = [
+        {
+          label: source.kind === 'fichier' ? 'Import' : `Capture (${source.kind})`,
+          ms: source.captureMs,
+        },
+        ...read.timings,
+      ];
+      const zoneView = (z: ZoneRead): ZoneAnalysis => ({
+        rawUrl: z.raw.toDataURL('image/png'),
+        processedUrl: z.processed.toDataURL('image/png'),
+        threshold: z.threshold,
+        inverted: z.inverted,
+        ocr: z.ocr,
       });
-      timings.push({ label: 'OCR bas', ms: bottomOcr.ms });
-      const nameOcr = namePrep ? await this.ocr.recognize(namePrep.canvas, { psm: '6' }) : null;
-      if (nameOcr) timings.push({ label: 'OCR nom', ms: nameOcr.ms });
-
-      const parsed = await time('Parsing', () => ({
-        ...parseBottomText(bottomOcr.text),
-        name: nameOcr ? parseCardName(nameOcr.text) : null,
-      }));
-
       const analysis: Analysis = {
         at: new Date(),
         source: source.kind,
         sourceSize: `${source.canvas.width} × ${source.canvas.height}`,
-        sourceUrl: drawSourcePreview(source.canvas, corners ?? rectCorners(source.fallback), !!corners),
-        method,
-        detectionError,
-        cardUrl: this.drawCardPreview(card),
-        bottom: { ...bottomPrep.view, ocr: bottomOcr },
-        name: namePrep && nameOcr ? { ...namePrep.view, ocr: nameOcr } : null,
-        parsed,
+        sourceUrl: drawSourcePreview(
+          source.canvas,
+          read.corners ?? rectCorners(source.fallback),
+          !!read.corners,
+        ),
+        method: read.corners
+          ? 'contour détecté'
+          : source.kind === 'fichier'
+            ? 'image entière'
+            : 'cadre de visée',
+        detectionError: read.detectionError,
+        cardUrl: this.drawCardPreview(read.card),
+        bottom: zoneView(read.bottom),
+        name: read.name ? zoneView(read.name) : null,
+        parsed: read.parsed,
         timings,
         totalMs: timings.reduce((sum, t) => sum + t.ms, 0),
       };
@@ -322,18 +301,22 @@ export class OcrTestPage implements OnDestroy {
     }
   }
 
-  private prepareZone(card: HTMLCanvasElement, zone: Zone) {
-    const canvas = cropToCanvas(card, zoneToRect(card, zone), this.scale());
-    const rawUrl = canvas.toDataURL('image/png');
+  private readSettings(): ReadSettings {
     const mode = this.thresholdMode();
-    const { threshold, inverted } = preprocessCanvas(canvas, {
+    return {
+      detectCard: this.detectCard(),
+      bottomZone: this.bottomZone(),
+      nameZone: this.nameZone(),
+      readName: this.readName(),
       contrast: this.contrast(),
       threshold: mode === 'fixed' ? this.fixedThreshold() : mode,
-    });
-    return { canvas, view: { rawUrl, processedUrl: canvas.toDataURL('image/png'), threshold, inverted } };
+      scale: this.scale(),
+      bottomPsm: this.bottomPsm(),
+      useWhitelist: this.useWhitelist(),
+      splitBottom: this.splitBottom(),
+    };
   }
 
-  /** Miniature de la carte redressée avec les zones lues encadrées. */
   private drawCardPreview(card: HTMLCanvasElement): string {
     const preview = cropToCanvas(card, { x: 0, y: 0, width: card.width, height: card.height }, 0.3);
     const ctx = preview.getContext('2d');
@@ -391,13 +374,19 @@ function rectCorners(r: PixelRect): Corners {
 /** Miniature de l'image d'origine avec le contour retenu (vert : détecté, orange : repli). */
 function drawSourcePreview(source: HTMLCanvasElement, corners: Corners, detected: boolean): string {
   const scale = Math.min(1, 600 / Math.max(source.width, source.height));
-  const preview = cropToCanvas(source, { x: 0, y: 0, width: source.width, height: source.height }, scale);
+  const preview = cropToCanvas(
+    source,
+    { x: 0, y: 0, width: source.width, height: source.height },
+    scale,
+  );
   const ctx = preview.getContext('2d');
   if (ctx) {
     ctx.lineWidth = 4;
     ctx.strokeStyle = detected ? '#2dc653' : '#f4a261';
     ctx.beginPath();
-    corners.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x * scale, p.y * scale) : ctx.lineTo(p.x * scale, p.y * scale)));
+    corners.forEach((p, i) =>
+      i === 0 ? ctx.moveTo(p.x * scale, p.y * scale) : ctx.lineTo(p.x * scale, p.y * scale),
+    );
     ctx.closePath();
     ctx.stroke();
   }

@@ -72,6 +72,8 @@
           </select></label>
         <label class="check"><input type="checkbox" [ngModel]="useWhitelist()"
                (ngModelChange)="useWhitelist.set($event)" /> Chiffres, / et majuscules seulement</label>
+        <label class="check"><input type="checkbox" [ngModel]="splitBottom()"
+               (ngModelChange)="splitBottom.set($event)" /> Lire en deux moitiés (gauche / droite)</label>
       </fieldset>
       <fieldset>
         <legend>Zone du nom (bleue)</legend>
@@ -93,7 +95,8 @@
                (ngModelChange)="contrast.set($event)" /> Étirer le contraste</label>
         <label>Binarisation
           <select [ngModel]="thresholdMode()" (ngModelChange)="thresholdMode.set($event)">
-            <option value="otsu">Automatique (Otsu)</option>
+            <option value="adaptive">Adaptative (locale)</option>
+            <option value="otsu">Globale (Otsu)</option>
             <option value="fixed">Seuil fixe</option>
             <option value="none">Aucune (gris)</option>
           </select></label>

@@ -1,0 +1,225 @@
+import { Injectable, inject } from '@angular/core';
+
+import { CardDetectorService } from './card-detector.service';
+import { OcrResult, OcrService } from './ocr.service';
+import { Corners } from './image/card-geometry';
+import {
+  DEFAULT_ZONES,
+  PixelRect,
+  Zone,
+  cropToCanvas,
+  normalizeCard,
+  preprocessCanvas,
+  zoneToRect,
+} from './image/card-zones';
+import { ThresholdMode } from './image/preprocess';
+import { CardNumber, parseBottomText, parseCardName } from './parsing/card-text-parser';
+
+/** Réglages de la chaîne de lecture (ajustables depuis la page de test). */
+export interface ReadSettings {
+  detectCard: boolean;
+  bottomZone: Zone;
+  nameZone: Zone;
+  readName: boolean;
+  contrast: boolean;
+  threshold: ThresholdMode;
+  scale: number;
+  bottomPsm: string;
+  useWhitelist: boolean;
+  /**
+   * Lire la zone basse en deux moitiés (gauche : numéro des cartes récentes ; droite :
+   * numéro des vieilles cartes). Moins de bruit par lecture.
+   */
+  splitBottom: boolean;
+}
+
+export const DEFAULT_READ_SETTINGS: ReadSettings = {
+  detectCard: true,
+  bottomZone: DEFAULT_ZONES.bottom,
+  nameZone: DEFAULT_ZONES.name,
+  readName: true,
+  contrast: true,
+  threshold: 'none',
+  scale: 2,
+  bottomPsm: '11',
+  useWhitelist: false,
+  splitBottom: false,
+};
+
+export type CardMethod = 'contour détecté' | 'repli';
+
+export interface ZoneRead {
+  /** Zone recadrée, avant prétraitement. */
+  raw: HTMLCanvasElement;
+  /** Zone prétraitée, envoyée à l'OCR. */
+  processed: HTMLCanvasElement;
+  threshold: number | null;
+  inverted: boolean;
+  ocr: OcrResult;
+}
+
+export interface ParsedCard {
+  number: CardNumber | null;
+  setCode: string | null;
+  name: string | null;
+}
+
+export interface ReadResult {
+  method: CardMethod;
+  corners: Corners | null;
+  detectionError: string | null;
+  card: HTMLCanvasElement;
+  bottom: ZoneRead;
+  name: ZoneRead | null;
+  parsed: ParsedCard;
+  timings: { label: string; ms: number }[];
+}
+
+const BOTTOM_WHITELIST = '0123456789/ ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+/**
+ * Chaîne complète de lecture d'une carte :
+ * phase 1, détection et redressement (OpenCV) ; phase 2, zones → prétraitement → OCR → parsing.
+ */
+@Injectable({ providedIn: 'root' })
+export class CardReaderService {
+  private readonly detector = inject(CardDetectorService);
+  private readonly ocr = inject(OcrService);
+
+  /**
+   * @param source image d'origine (photo, image vidéo ou fichier)
+   * @param fallback où prendre la carte si la détection échoue ou est désactivée
+   */
+  async read(
+    source: HTMLCanvasElement,
+    fallback: PixelRect,
+    settings: ReadSettings,
+  ): Promise<ReadResult> {
+    const timings: ReadResult['timings'] = [];
+    const time = async <T>(label: string, fn: () => T | Promise<T>): Promise<T> => {
+      const start = performance.now();
+      const value = await fn();
+      timings.push({ label, ms: performance.now() - start });
+      return value;
+    };
+
+    // Phase 1 : trouver et redresser la carte.
+    let corners: Corners | null = null;
+    let detectionError: string | null = null;
+    if (settings.detectCard) {
+      try {
+        if (this.detector.state() !== 'ready') {
+          await time('Chargement OpenCV', () => this.detector.warmUp());
+        }
+        corners = await time('Détection', () => this.detector.detect(source));
+      } catch (e) {
+        detectionError = e instanceof Error ? e.message : String(e);
+      }
+    }
+    const found = corners;
+    const card = found
+      ? await time('Redressement', () => this.detector.warp(source, found))
+      : await time('Recadrage', () => normalizeCard(source, fallback));
+
+    // Phase 2 : lire les zones.
+    const bottomParts = settings.splitBottom
+      ? splitZone(settings.bottomZone)
+      : [settings.bottomZone];
+    const bottomPreps = await time('Prétraitement bas', () =>
+      bottomParts.map((zone) => this.prepareZone(card, zone, settings)),
+    );
+    const namePrep = settings.readName
+      ? await time('Prétraitement nom', () => this.prepareZone(card, settings.nameZone, settings))
+      : null;
+
+    if (this.ocr.state() !== 'ready') {
+      await time('Chargement OCR', () => this.ocr.warmUp());
+    }
+    const bottomOcrs: OcrResult[] = [];
+    for (const prep of bottomPreps) {
+      bottomOcrs.push(
+        await this.ocr.recognize(prep.processed, {
+          psm: settings.bottomPsm,
+          whitelist: settings.useWhitelist ? BOTTOM_WHITELIST : '',
+        }),
+      );
+    }
+    const bottomOcr: OcrResult = {
+      text: bottomOcrs.map((o) => o.text).join('\n'),
+      confidence: bottomOcrs.reduce((sum, o) => sum + o.confidence, 0) / bottomOcrs.length,
+      ms: bottomOcrs.reduce((sum, o) => sum + o.ms, 0),
+    };
+    const bottomPrep = mergePreps(bottomPreps);
+    timings.push({ label: 'OCR bas', ms: bottomOcr.ms });
+    const nameOcr = namePrep ? await this.ocr.recognize(namePrep.processed, { psm: '6' }) : null;
+    if (nameOcr) timings.push({ label: 'OCR nom', ms: nameOcr.ms });
+
+    const parsed = await time('Parsing', () => ({
+      ...parseBottomText(bottomOcr.text),
+      name: nameOcr ? parseCardName(nameOcr.text) : null,
+    }));
+
+    return {
+      method: found ? 'contour détecté' : 'repli',
+      corners: found,
+      detectionError,
+      card,
+      bottom: { ...bottomPrep, ocr: bottomOcr },
+      name: namePrep && nameOcr ? { ...namePrep, ocr: nameOcr } : null,
+      parsed,
+      timings,
+    };
+  }
+
+  private prepareZone(card: HTMLCanvasElement, zone: Zone, settings: ReadSettings) {
+    const raw = cropToCanvas(card, zoneToRect(card, zone), settings.scale);
+    const processed = cropToCanvas(raw, { x: 0, y: 0, width: raw.width, height: raw.height });
+    const { threshold, inverted } = preprocessCanvas(processed, {
+      contrast: settings.contrast,
+      threshold: settings.threshold,
+    });
+    return { raw, processed, threshold, inverted };
+  }
+}
+
+/** Coupe une zone en deux moitiés qui se chevauchent un peu. */
+function splitZone(zone: Zone): Zone[] {
+  return [
+    { ...zone, width: zone.width * 0.55 },
+    { ...zone, x: zone.x + zone.width * 0.45, width: zone.width * 0.55 },
+  ];
+}
+
+/** Empile verticalement les zones (pour l'affichage sur la page de test). */
+function mergePreps(
+  preps: {
+    raw: HTMLCanvasElement;
+    processed: HTMLCanvasElement;
+    threshold: number | null;
+    inverted: boolean;
+  }[],
+) {
+  if (preps.length === 1) return preps[0];
+  const stack = (canvases: HTMLCanvasElement[]) => {
+    const out = document.createElement('canvas');
+    out.width = Math.max(...canvases.map((c) => c.width));
+    out.height = canvases.reduce((sum, c) => sum + c.height, 0) + 8 * (canvases.length - 1);
+    const ctx = out.getContext('2d');
+    if (ctx) {
+      ctx.fillStyle = '#888';
+      ctx.fillRect(0, 0, out.width, out.height);
+      let y = 0;
+      for (const c of canvases) {
+        ctx.drawImage(c, 0, y);
+        y += c.height + 8;
+      }
+    }
+    return out;
+  };
+  return {
+    raw: stack(preps.map((p) => p.raw)),
+    processed: stack(preps.map((p) => p.processed)),
+    threshold: preps[0].threshold,
+    inverted: preps.some((p) => p.inverted),
+  };
+}
