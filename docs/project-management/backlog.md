@@ -59,17 +59,17 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 
 | ID | Tâche | Dépend de | Statut |
 | --- | --- | --- | --- |
-| E3-01 | Installer Tesseract.js + core + traineddata `fra`/`eng` ; copie au build vers `/tesseract/` | E0-01 | ⬜ |
-| E3-02 | Cache service worker des fichiers `/tesseract/**` (groupe `lazy`) | E3-01, E0-02 | ⬜ |
-| E3-03 | `CameraService` : `getUserMedia` caméra arrière, gestion des refus/erreurs | E0-01 | ⬜ |
-| E3-04 | Composant viseur : vidéo + cadre au ratio d'une carte (63 × 88), portrait/paysage | E3-03 | ⬜ |
-| E3-05 | Capture d'une image et recadrage selon le cadre (zone basse, zone du nom) | E3-04 | ⬜ |
-| E3-06 | Prétraitement : niveaux de gris, contraste, binarisation (Otsu) — fonctions pures testées | E0-01 | ⬜ |
-| E3-07 | `OcrService` : import dynamique, worker réutilisé, chemins locaux, mesure du temps | E3-01 | ⬜ |
-| E3-08 | Parser : `NNN/TTT`, code d'extension, nom — fonctions pures + jeux de tests | E0-01 | ⬜ |
-| E3-09 | Page `/ocr-test` : photo → zone recadrée, texte lu, champs parsés, temps par étape | E3-05, E3-06, E3-07, E3-08 | ⬜ |
-| E3-10 | Import d'une photo depuis un fichier (repli sans caméra, tests sur PC) | E3-09 | ⬜ |
-| E3-11 | Réglages de debug sur la page (seuil, zone, langue) pour ajuster sur la tablette | E3-09 | ⬜ |
+| E3-01 | Installer Tesseract.js + core + traineddata `fra`/`eng` ; copie au build vers `/tesseract/` | E0-01 | ✅ |
+| E3-02 | Cache service worker des fichiers `/tesseract/**` (groupe `lazy`) | E3-01, E0-02 | ✅ |
+| E3-03 | `CameraService` : `getUserMedia` caméra arrière, gestion des refus/erreurs | E0-01 | ✅ |
+| E3-04 | Composant viseur : vidéo + cadre au ratio d'une carte (63 × 88), portrait/paysage | E3-03 | ✅ |
+| E3-05 | Capture d'une image et recadrage selon le cadre (zone basse, zone du nom) | E3-04 | ✅ |
+| E3-06 | Prétraitement : niveaux de gris, contraste, binarisation (Otsu) — fonctions pures testées | E0-01 | ✅ |
+| E3-07 | `OcrService` : import dynamique, worker réutilisé, chemins locaux, mesure du temps | E3-01 | ✅ |
+| E3-08 | Parser : `NNN/TTT`, code d'extension, nom — fonctions pures + jeux de tests | E0-01 | ✅ |
+| E3-09 | Page `/ocr-test` : photo → zone recadrée, texte lu, champs parsés, temps par étape | E3-05, E3-06, E3-07, E3-08 | ✅ |
+| E3-10 | Import d'une photo depuis un fichier (repli sans caméra, tests sur PC) | E3-09 | ✅ |
+| E3-11 | Réglages de debug sur la page (seuil, zone, langue) pour ajuster sur la tablette | E3-09 | ✅ |
 | E3-12 | Campagne de test sur tablette : 20 cartes récentes + 20 cartes 1re génération, résultats notés | E3-09, E1-04 | ⬜ |
 
 > En parallèle dès le début : E3-01, E3-03, E3-06, E3-08 n'ont aucune dépendance entre elles.
@@ -93,7 +93,7 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 | E5-02 | Cache IndexedDB générique (clé, TTL) — testé | E0-01 | ⬜ |
 | E5-03 | `TcgdexService` : extensions, cartes d'une extension, carte par id (langue `fr`) | E5-01, E5-02 | ⬜ |
 | E5-04 | Recherche de candidats : code d'extension + numéro (cartes récentes) | E5-03, E3-08 | ⬜ |
-| E5-05 | Recherche de candidats : nom + numéro + total (cartes sans code) | E5-03, E3-08 | ⬜ |
+| E5-05 | Recherche de candidats : nom + numéro + total (cartes sans code), comparaison sans accents (l'OCR lit « Salameche ») | E5-03, E3-08 | ⬜ |
 | E5-06 | Classement et limitation à 3 candidats (score) | E5-04, E5-05 | ⬜ |
 
 ## E6 — Collection
