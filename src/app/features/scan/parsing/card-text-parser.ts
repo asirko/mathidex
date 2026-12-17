@@ -87,25 +87,48 @@ export function parseSetCode(text: string): string | null {
 }
 
 /** Mots qui accompagnent le nom en haut de la carte sans en faire partie. */
-const NAME_NOISE = /\b(PV|HP|BASE|Pok[ée]mon de base|Pok[ée]mon|Niv\.?|Niveau|Stade\s*\d?|[ÉE]volution|[ÉE]volue de)\b/gi;
+const NAME_NOISE = /\b(PV|HP|BASE|Pok[ée]mon de base|Pok[ée]mon|Niv\.?|Niveau|Stade\s*\d?)\b/gi;
 
+/** Lignes à ignorer : stade et texte d'évolution (« Évolution de Reptincel », « Placez … sur … »). */
+const SKIP_LINE = /volution|volue|placez|\bsur le\b|[NV]?IVEAU|Pok[ée]mon de base|Stade/i;
+
+/** Suffixes courts qui font partie du nom. */
+const NAME_SUFFIXES = new Set(['ex', 'EX', 'V', 'GX', 'VMAX', 'VSTAR']);
+
+/**
+ * Nom de la carte : sur chaque ligne plausible, on part du premier mot à majuscule et on
+ * garde les mots suivants tant qu'ils ressemblent à la suite d'un nom (« Pikachu ex »,
+ * « Dracaufeu obscur »). Les fragments courts (« PV » coupé, bruit) arrêtent le nom.
+ * On retient le nom le plus long trouvé.
+ */
 export function parseCardName(text: string): string | null {
   let best: string | null = null;
   for (const line of text.split(/\r?\n/)) {
+    if (SKIP_LINE.test(line)) continue;
     const cleaned = line
       .replace(NAME_NOISE, ' ')
       .replace(/[0-9]+/g, ' ')
       .replace(/[^\p{L}'’\-. ]+/gu, ' ')
       .replace(/\s+/g, ' ')
-      .trim()
-      .replace(/^[.\-'’ ]+|[.\-'’ ]+$/g, '')
-      // « PV » coupé par le bord de la zone : « Dracaufeu Pp », « Pikachu ex P' ».
-      .replace(/\s+P[\p{L}]?[.\-'’]*$/u, '');
-    // Un nom contient au moins 3 lettres consécutives.
-    if (!/\p{L}{3,}/u.test(cleaned)) continue;
-    if (!best || cleaned.length > best.length) best = cleaned;
+      .trim();
+    const name = extractName(cleaned.split(' '));
+    if (name && (!best || name.length > best.length)) best = name;
   }
   return best;
+}
+
+function extractName(tokens: string[]): string | null {
+  const clean = (t: string) => t.replace(/^[.\-'’]+|[.\-'’]+$/g, '');
+  const words = tokens.map(clean).filter(Boolean);
+  const start = words.findIndex((t) => /^\p{Lu}[\p{L}'’\-.]{2,}$/u.test(t));
+  if (start < 0) return null;
+  const parts = [words[start]];
+  for (const word of words.slice(start + 1)) {
+    if (NAME_SUFFIXES.has(word) || (word.length >= 4 && /^[\p{L}'’-]+$/u.test(word)))
+      parts.push(word);
+    else break;
+  }
+  return parts.join(' ');
 }
 
 function countDigits(value: string): number {

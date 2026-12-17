@@ -37,7 +37,7 @@ describe('parseCardNumber', () => {
     expect(parseCardNumber('BRS FR TG05/TG30')).toMatchObject({ localId: 'TG05', total: 'TG30' });
   });
 
-  it("préfère le candidat qui contient le plus de vrais chiffres", () => {
+  it('préfère le candidat qui contient le plus de vrais chiffres', () => {
     expect(parseCardNumber('lS/OO 12/64')).toMatchObject({ localId: '12', total: '64' });
   });
 
@@ -62,7 +62,7 @@ describe('parseSetCode', () => {
     expect(parseSetCode('SVIFR025/198')).toBe('SVI');
   });
 
-  it("renvoie null pour une vieille carte sans code", () => {
+  it('renvoie null pour une vieille carte sans code', () => {
     expect(parseSetCode('58/102')).toBeNull();
     expect(parseSetCode('Illus. Ken Sugimori 4/102')).toBeNull();
   });
@@ -85,7 +85,7 @@ describe('parseCardName', () => {
     expect(parseCardName('Pikachu V')).toBe('Pikachu V');
   });
 
-  it("garde les suffixes et les apostrophes", () => {
+  it('garde les suffixes et les apostrophes', () => {
     expect(parseCardName('Pikachu ex PV 200')).toBe('Pikachu ex');
     expect(parseCardName("Farfetch'd PV 50")).toBe("Farfetch'd");
   });
@@ -93,6 +93,19 @@ describe('parseCardName', () => {
   it('choisit la ligne la plus plausible', () => {
     expect(parseCardName('BASE\nPokémon de base\nBulbizarre PV 40\n')).toBe('Bulbizarre');
     expect(parseCardName('Niv. 12\nRonflex')).toBe('Ronflex');
+  });
+
+  it("ignore le texte d'évolution des vieilles cartes", () => {
+    expect(parseCardName('Évolution de Reptincel Placez Dracaufeu sur\nDracaufeu 120 PV')).toBe(
+      'Dracaufeu',
+    );
+    expect(parseCardName('Pokémon de base\nPikachu 40 PV')).toBe('Pikachu');
+  });
+
+  it('écarte le bruit autour du nom', () => {
+    expect(parseCardName('yl Etouraptor nw')).toBe('Etouraptor');
+    expect(parseCardName('VIVEAU 1\nmame Wirovent')).toBe('Wirovent');
+    expect(parseCardName('Dracaufeu obscur PV 80')).toBe('Dracaufeu obscur');
   });
 
   it('renvoie null sans nom plausible', () => {
