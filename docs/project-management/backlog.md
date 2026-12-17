@@ -1,0 +1,132 @@
+# Backlog Mathidex
+
+Chaque tâche est petite (idéalement un commit ou une PR courte). La colonne **Dépend de**
+indique ce qui doit être terminé avant de commencer ; deux tâches sans dépendance entre
+elles peuvent être menées **en parallèle**.
+
+Statuts : ⬜ à faire · 🟦 en cours (fiche dans [`../tasks/`](../tasks/README.md)) · ✅ fait
+
+Quand une tâche démarre : créer sa fiche dans `docs/tasks/` et passer son statut à 🟦.
+Quand elle est finie : supprimer la fiche et passer le statut à ✅.
+
+---
+
+## E0 — Socle du projet
+
+| ID | Tâche | Dépend de | Statut |
+| --- | --- | --- | --- |
+| E0-01 | Scaffold Angular 22 (SCSS, routing, Vitest) | — | ✅ |
+| E0-02 | PWA installable (manifeste FR, service worker) | E0-01 | ✅ |
+| E0-03 | Lint angular-eslint | E0-01 | ✅ |
+| E0-04 | Node 24 fixé (`.nvmrc`, `engines`), fins de ligne LF | E0-01 | ✅ |
+| E0-05 | Dossier `docs/` : ADR, backlog, tâches ; `CLAUDE.md` | — | 🟦 |
+| E0-06 | Firebase : `@angular/fire`, `firebase-tools`, `firebase.json`, `.firebaserc`, scripts npm | E0-01 | 🟦 |
+| E0-07 | Émulateurs Auth + Firestore + Hosting configurés | E0-06 | 🟦 |
+| E0-08 | Règles Firestore (liste blanche + `users/{uid}`) | E0-06 | 🟦 |
+| E0-09 | Tests des règles sur l'émulateur (Vitest, config Node séparée) | E0-07, E0-08 | 🟦 |
+| E0-10 | README en français (installation, émulateurs, déploiement, domaine) | E0-06 | 🟦 |
+| E0-11 | Shell de l'app : layout tablette (portrait/paysage), navigation, thème | E0-01, D-02 | ⬜ |
+
+## D — Design (dans une session/discussion séparée)
+
+| ID | Tâche | Dépend de | Statut |
+| --- | --- | --- | --- |
+| D-01 | Point design : style visuel, couleurs, typographie, ergonomie tablette (enfant, gros boutons, portrait/paysage) → ADR | — | ⬜ |
+| D-02 | Maquettes des écrans : connexion, collection, fiche carte, scan, choix des candidats, recherche manuelle | D-01 | ⬜ |
+
+> La page de test OCR (E3) est un outil de mise au point : elle n'attend pas le design.
+
+## E1 — Dépôt GitHub et CI/CD
+
+| ID | Tâche | Dépend de | Statut |
+| --- | --- | --- | --- |
+| E1-01 | Créer le dépôt public `mathidex` (`gh repo create`) et pousser `main` | E0-10 | ⬜ |
+| E1-02 | Workflow `ci.yml` : `npm ci`, lint, tests, tests des règles, build | E1-01, E0-09 | ⬜ |
+| E1-03 | `npx firebase init hosting:github` : compte de service en secret GitHub | E1-01 | ⬜ |
+| E1-04 | Workflow de déploiement sur push `main` (Hosting + règles), après la CI | E1-02, E1-03 | ⬜ |
+| E1-05 | Protection de la branche `main` (CI obligatoire) | E1-02 | ⬜ |
+
+## E2 — Domaine personnalisé (actions manuelles)
+
+| ID | Tâche | Dépend de | Statut |
+| --- | --- | --- | --- |
+| E2-01 | Console Firebase : ajouter `mathidex.lets-code.fr` dans Hosting | E1-04 | ⬜ |
+| E2-02 | OVH : enregistrements TXT puis A/CNAME dans la zone `lets-code.fr` | E2-01 | ⬜ |
+| E2-03 | Console Firebase : domaine ajouté aux domaines autorisés d'Authentication | E2-01 | ⬜ |
+
+## E3 — Page de test OCR (priorité : valider l'approche sur la tablette)
+
+| ID | Tâche | Dépend de | Statut |
+| --- | --- | --- | --- |
+| E3-01 | Installer Tesseract.js + core + traineddata `fra`/`eng` ; copie au build vers `/tesseract/` | E0-01 | ⬜ |
+| E3-02 | Cache service worker des fichiers `/tesseract/**` (groupe `lazy`) | E3-01, E0-02 | ⬜ |
+| E3-03 | `CameraService` : `getUserMedia` caméra arrière, gestion des refus/erreurs | E0-01 | ⬜ |
+| E3-04 | Composant viseur : vidéo + cadre au ratio d'une carte (63 × 88), portrait/paysage | E3-03 | ⬜ |
+| E3-05 | Capture d'une image et recadrage selon le cadre (zone basse, zone du nom) | E3-04 | ⬜ |
+| E3-06 | Prétraitement : niveaux de gris, contraste, binarisation (Otsu) — fonctions pures testées | E0-01 | ⬜ |
+| E3-07 | `OcrService` : import dynamique, worker réutilisé, chemins locaux, mesure du temps | E3-01 | ⬜ |
+| E3-08 | Parser : `NNN/TTT`, code d'extension, nom — fonctions pures + jeux de tests | E0-01 | ⬜ |
+| E3-09 | Page `/ocr-test` : photo → zone recadrée, texte lu, champs parsés, temps par étape | E3-05, E3-06, E3-07, E3-08 | ⬜ |
+| E3-10 | Import d'une photo depuis un fichier (repli sans caméra, tests sur PC) | E3-09 | ⬜ |
+| E3-11 | Réglages de debug sur la page (seuil, zone, langue) pour ajuster sur la tablette | E3-09 | ⬜ |
+| E3-12 | Campagne de test sur tablette : 20 cartes récentes + 20 cartes 1re génération, résultats notés | E3-09, E1-04 | ⬜ |
+
+> En parallèle dès le début : E3-01, E3-03, E3-06, E3-08 n'ont aucune dépendance entre elles.
+
+## E4 — Authentification
+
+| ID | Tâche | Dépend de | Statut |
+| --- | --- | --- | --- |
+| E4-01 | `AuthService` (signals) : connexion Google, déconnexion, utilisateur courant | E0-06 | ⬜ |
+| E4-02 | Page de connexion + garde de route | E4-01, E0-11 | ⬜ |
+| E4-03 | Message clair « compte non autorisé » si l'e-mail n'est pas en liste blanche | E4-02, E0-08 | ⬜ |
+| E4-04 | Créer les documents `allowedUsers/{email}` dans la console (manuel) | E0-08 | ⬜ |
+
+## E5 — Données TCGdex
+
+| ID | Tâche | Dépend de | Statut |
+| --- | --- | --- | --- |
+| E5-01 | Évaluer `@tcgdex/sdk` (taille, cache) vs `HttpClient` ; ADR si on écarte le SDK | E0-01 | ⬜ |
+| E5-02 | Cache IndexedDB générique (clé, TTL) — testé | E0-01 | ⬜ |
+| E5-03 | `TcgdexService` : extensions, cartes d'une extension, carte par id (langue `fr`) | E5-01, E5-02 | ⬜ |
+| E5-04 | Recherche de candidats : code d'extension + numéro (cartes récentes) | E5-03, E3-08 | ⬜ |
+| E5-05 | Recherche de candidats : nom + numéro + total (cartes sans code) | E5-03, E3-08 | ⬜ |
+| E5-06 | Classement et limitation à 3 candidats (score) | E5-04, E5-05 | ⬜ |
+
+## E6 — Collection
+
+| ID | Tâche | Dépend de | Statut |
+| --- | --- | --- | --- |
+| E6-01 | Modèle TypeScript `CollectionCard` (variant, prix, historique) | E0-01 | ⬜ |
+| E6-02 | `CollectionRepository` Firestore : lister, ajouter, incrémenter la quantité, supprimer | E6-01, E4-01 | ⬜ |
+| E6-03 | Fusion des doublons : même `tcgdexId` + `variant` → quantité +1 | E6-02 | ⬜ |
+| E6-04 | Page collection : grille d'images, tri, recherche, total estimé | E6-02, E0-11 | ⬜ |
+| E6-05 | Fiche carte : quantité, état, variante, suppression | E6-04 | ⬜ |
+| E6-06 | Mode hors ligne : persistance Firestore locale activée | E6-02 | ⬜ |
+
+## E7 — Flux de scan complet
+
+| ID | Tâche | Dépend de | Statut |
+| --- | --- | --- | --- |
+| E7-01 | Écran de scan (réutilise viseur, OCR et parser de E3) | E3-12 | ⬜ |
+| E7-02 | Écran de choix : 1 à 3 candidats avec images TCGdex | E7-01, E5-06 | ⬜ |
+| E7-03 | Repli « recherche manuelle » (extension + numéro, ou nom) | E5-03 | ⬜ |
+| E7-04 | Choix de la variante + case « Édition 1 » | E7-02 | ⬜ |
+| E7-05 | Ajout à la collection et retour au scan (enchaînement rapide) | E7-04, E6-03 | ⬜ |
+
+## E8 — Prix
+
+| ID | Tâche | Dépend de | Statut |
+| --- | --- | --- | --- |
+| E8-01 | Lecture du prix Cardmarket TCGdex selon la variante → `estimatedPrice` | E5-03, E6-01 | ⬜ |
+| E8-02 | Historique : ajout si le prix change, plafond 50 — fonction pure testée | E6-01 | ⬜ |
+| E8-03 | Rafraîchissement des estimations (à l'ouverture, au plus une fois par jour) | E8-01, E8-02, E6-02 | ⬜ |
+| E8-04 | Saisie manuelle du `verifiedPrice` | E6-05 | ⬜ |
+| E8-05 | Règle d'affichage : prix vérifié prioritaire, sinon estimation | E8-01, E8-04 | ⬜ |
+| E8-06 | Badge « prix vérifié » : date en tooltip, orange au-delà de 3 mois | E8-05 | ⬜ |
+| E8-07 | Alerte si l'estimation s'écarte fortement du prix vérifié (seuil à définir) | E8-05 | ⬜ |
+
+## Plus tard (non planifié)
+
+- Détection automatique du tampon « Édition 1 » par comparaison d'image.
+- Statistiques à partir de `priceHistory`.

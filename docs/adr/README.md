@@ -1,0 +1,19 @@
+# Architecture Decision Records
+
+Une décision par fichier, numérotée, jamais réécrite : si une décision change, on crée un
+nouvel ADR qui « remplace » l'ancien et on met à jour le statut de ce dernier.
+
+Modèle : [`template.md`](template.md).
+
+| N° | Décision | Statut |
+| --- | --- | --- |
+| [0001](0001-stack-angular.md) | Angular 22 standalone, signals, sans SSR | Acceptée |
+| [0002](0002-firebase-spark-sans-serveur.md) | Firebase Spark, aucun code serveur, aucune photo stockée | Acceptée |
+| [0003](0003-liste-blanche-allowedusers.md) | Accès limité par une liste blanche `allowedUsers` dans Firestore | Acceptée |
+| [0004](0004-price-history-tableau.md) | `priceHistory` en tableau plafonné à 50 entrées | Acceptée |
+| [0005](0005-pas-d-app-check.md) | Pas d'App Check | Acceptée |
+| [0006](0006-ocr-tesseract-navigateur.md) | OCR Tesseract.js dans le navigateur, fichiers servis par notre Hosting | Acceptée |
+| [0007](0007-tcgdex-direct-cache-indexeddb.md) | TCGdex appelé depuis le navigateur, cache IndexedDB | Acceptée |
+| [0008](0008-outillage-local.md) | Aucun outil installé en global | Acceptée |
+| [0009](0009-deploiement-main-uniquement.md) | Déploiement à chaque push sur `main`, sans prévisualisation de PR | Acceptée |
+| [0010](0010-domaine-personnalise.md) | Domaine `mathidex.lets-code.fr` | Acceptée |
