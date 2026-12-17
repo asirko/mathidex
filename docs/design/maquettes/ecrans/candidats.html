@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Choix de la carte — maquette Mathidex</title>
+    <link rel="stylesheet" href="../arene.css" />
+    <style>
+      .lu {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-bottom: calc(var(--esp) * 2);
+      }
+      .lu img {
+        width: 56px;
+        aspect-ratio: 63 / 88;
+        object-fit: cover;
+        border-radius: 3px;
+        transform: rotate(-2.5deg);
+        filter: saturate(0.85) brightness(0.9);
+      }
+      .lu__texte {
+        flex: 1;
+      }
+      .lu .chiffre {
+        font-size: var(--t-moyen);
+      }
+      .question {
+        margin: 0 0 12px;
+      }
+      .choix {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      .candidat {
+        display: grid;
+        gap: 8px;
+        width: 100%;
+        padding: 8px;
+        border: 2px solid transparent;
+        background: none;
+        text-align: left;
+        cursor: pointer;
+      }
+      .candidat[aria-pressed='true'] {
+        border-color: var(--action);
+        background: var(--action-doux);
+      }
+      .candidat__serie {
+        font-size: var(--t-petit);
+        color: var(--texte-2);
+      }
+      .ajout-form {
+        display: grid;
+        gap: 16px;
+        margin-top: calc(var(--esp) * 2);
+      }
+      .ajout-form .ligne {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .ajout-form .bouton {
+        width: 100%;
+      }
+      .aucune {
+        text-align: center;
+        margin-top: 8px;
+      }
+
+      @media (min-width: 600px) {
+        .choix {
+          gap: 20px;
+        }
+        .candidat {
+          padding: 12px;
+        }
+      }
+      @media (min-width: 900px) and (orientation: landscape) {
+        .mise {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) 360px;
+          gap: calc(var(--esp) * 4);
+          align-items: start;
+        }
+        .ajout-form {
+          margin-top: 0;
+          position: sticky;
+          top: 0;
+        }
+        .choix {
+          padding-inline: 4%;
+        }
+      }
+
+      /* Moment fort : carte ajoutée */
+      .bravo {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        display: grid;
+        place-items: center;
+        align-content: center;
+        gap: 14px;
+        padding: 24px;
+        text-align: center;
+        background: radial-gradient(circle at 50% 40%, var(--or-doux), transparent 60%), var(--fond);
+      }
+      .bravo[hidden] {
+        display: none;
+      }
+      .bravo__carte {
+        width: min(56vw, 300px, 40dvh);
+        animation: entree 700ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+      }
+      .bravo__carte .carte__visuel {
+        box-shadow: 0 0 0 2px var(--or), 0 0 48px var(--or-doux), var(--ombre-carte);
+      }
+      .bravo__carte .carte__visuel::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(115deg, transparent 35%, rgb(255 255 255 / 0.5) 50%, transparent 65%);
+        translate: -120% 0;
+        animation: reflet 1.2s 500ms ease-out both;
+      }
+      .bravo__titre {
+        font-size: var(--t-grand);
+      }
+      .bravo__gain {
+        font-size: var(--t-geant);
+        line-height: 1;
+      }
+      .bravo__actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 12px;
+        margin-top: 8px;
+      }
+      @keyframes entree {
+        from {
+          opacity: 0;
+          transform: scale(0.6) rotate(-6deg);
+        }
+      }
+      @keyframes reflet {
+        to {
+          translate: 120% 0;
+        }
+      }
+      @media (min-width: 900px) and (orientation: landscape) {
+        .bravo {
+          grid-template-columns: auto auto;
+          column-gap: 56px;
+          text-align: left;
+          justify-content: center;
+        }
+        .bravo__carte {
+          grid-row: span 5;
+          width: min(300px, 62dvh * 0.716);
+        }
+        .bravo__actions {
+          justify-content: start;
+        }
+      }
+    </style>
+  </head>
+  <body data-ecran="scanner">
+    <div class="app">
+      <div class="bandeau-parent" hidden>Collection de Mathis</div>
+      <header class="entete">
+        <a class="bouton-icone" href="scan.html" aria-label="Reprendre une photo" id="retour"></a>
+        <h1>Quelle carte ?</h1>
+        <button class="bouton-icone" data-bouton-theme type="button"></button>
+      </header>
+
+      <main class="contenu">
+        <section class="panneau lu">
+          <img src="https://assets.tcgdex.net/fr/sv/sv03.5/199/low.webp" alt="Ta photo" />
+          <div class="lu__texte">
+            <div class="discret">J'ai lu sur ta photo</div>
+            <div><span class="chiffre">Dracaufeu</span> <span class="chiffre">199/165</span></div>
+          </div>
+        </section>
+
+        <div class="mise">
+          <div>
+            <h2 class="question">Laquelle est-ce ?</h2>
+            <ul class="choix" id="choix"></ul>
+            <div class="aucune"><a class="lien" href="recherche.html">Aucune de celles-ci, chercher à la main</a></div>
+          </div>
+
+          <form class="panneau ajout-form" onsubmit="return false">
+            <h2>Ajouter à ta collection</h2>
+            <div>
+              <div class="discret" style="margin-bottom: 8px">Version</div>
+              <div class="puces">
+                <button class="puce" type="button" aria-pressed="true">Holo</button>
+                <button class="puce" type="button" aria-pressed="false">Reverse</button>
+                <button class="puce" type="button" aria-pressed="false">Normale</button>
+              </div>
+            </div>
+            <div class="ligne">
+              <span>Combien d'exemplaires ?</span>
+              <div class="compteur">
+                <button type="button" aria-label="Un de moins" disabled>−</button>
+                <output>1</output>
+                <button type="button" aria-label="Un de plus">+</button>
+              </div>
+            </div>
+            <a class="bouton bouton--grand" href="?etat=ajoutee" id="ajouter">Ajouter la carte</a>
+          </form>
+        </div>
+      </main>
+
+      <nav class="nav" aria-label="Navigation principale"></nav>
+    </div>
+
+    <div class="bravo" id="bravo" hidden role="status">
+      <div class="bravo__carte carte rarete-secrete">
+        <div class="carte__visuel"><img src="https://assets.tcgdex.net/fr/sv/sv03.5/199/high.webp" alt="Dracaufeu-ex" /></div>
+      </div>
+      <div class="bravo__titre chiffre">Nouvelle carte secrète !</div>
+      <div class="bravo__gain chiffre euros">+312,43 €</div>
+      <div class="discret">Ta collection vaut maintenant <strong class="euros chiffre">957,61 €</strong></div>
+      <div class="bravo__actions">
+        <a class="bouton" href="scan.html">Scanner une autre carte</a>
+        <a class="bouton bouton--second" href="carte.html">Voir la carte</a>
+      </div>
+    </div>
+
+    <script src="../donnees.js"></script>
+    <script src="../maquette.js"></script>
+    <script>
+      document.getElementById('retour').innerHTML = ICONES.retour;
+      const candidats = ['sv03.5-199', 'sv03.5-183', 'sv03.5-006'].map((id) =>
+        RECHERCHE.find((c) => c.id === id),
+      );
+      document.getElementById('choix').innerHTML = candidats
+        .map(
+          (c, i) => `<li><button class="candidat carte rarete-${niveauRarete(c.rarete)}" type="button" aria-pressed="${i === 0}">
+            <div class="carte__visuel"><img src="${c.image}" alt=""></div>
+            <div class="carte__liseré"></div>
+            <div class="carte__nom">${c.nom}</div>
+            <div class="candidat__serie">${c.serie}, ${c.numero}/${c.officielles}</div>
+            <div class="chiffre euros">${formatEuros(c.prix)}</div>
+          </button></li>`,
+        )
+        .join('');
+      const suite = new URLSearchParams(params);
+      suite.set('etat', 'ajoutee');
+      document.getElementById('ajouter').href = `?${suite}`;
+      if (params.get('etat') === 'ajoutee') document.getElementById('bravo').hidden = false;
+    </script>
+  </body>
+</html>

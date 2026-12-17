@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Collection — maquette Mathidex</title>
+    <link rel="stylesheet" href="../arene.css" />
+    <style>
+      .resume {
+        display: flex;
+        align-items: baseline;
+        gap: 6px;
+        font-size: var(--t-petit);
+        color: var(--texte-2);
+      }
+      .resume .chiffre {
+        font-size: var(--t-moyen);
+        color: var(--texte);
+      }
+      .resume .euros {
+        color: var(--or);
+      }
+      .outils {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        display: grid;
+        gap: 10px;
+        padding: 4px 0 calc(var(--esp) * 2);
+        background: var(--fond);
+      }
+      .puce--menu::after {
+        content: '';
+        width: 7px;
+        height: 7px;
+        margin-left: 2px;
+        border-right: 2px solid currentColor;
+        border-bottom: 2px solid currentColor;
+        transform: translateY(-2px) rotate(45deg);
+      }
+      .grille {
+        --colonnes: 3;
+      }
+      .compte {
+        margin: 0 0 calc(var(--esp) * 1.5);
+      }
+
+      @media (min-width: 600px) {
+        .grille {
+          --colonnes: 5;
+          gap: calc(var(--esp) * 2.5) calc(var(--esp) * 2);
+        }
+      }
+      @media (min-width: 900px) and (orientation: landscape) {
+        .grille {
+          --colonnes: 6;
+        }
+        .outils {
+          grid-template-columns: minmax(260px, 380px) 1fr;
+          align-items: center;
+        }
+      }
+    </style>
+  </head>
+  <body data-ecran="collection">
+    <div class="app">
+      <div class="bandeau-parent" hidden>Collection de Mathis</div>
+      <header class="entete">
+        <h1>Mes cartes</h1>
+        <div class="resume" id="resume"></div>
+        <button class="bouton-icone" data-bouton-theme type="button"></button>
+      </header>
+
+      <main class="contenu">
+        <div class="outils">
+          <label class="recherche">
+            <span id="icone-loupe"></span>
+            <input type="search" placeholder="Cherche une carte" aria-label="Chercher une carte" />
+          </label>
+          <div class="puces" role="toolbar" aria-label="Filtres">
+            <button class="puce" type="button" aria-pressed="true">Toutes</button>
+            <button class="puce rarete-ultra" type="button" aria-pressed="false"><span class="pastille"></span>Rares</button>
+            <button class="puce rarete-secrete" type="button" aria-pressed="false"><span class="pastille"></span>Secrètes</button>
+            <button class="puce puce--menu" type="button">Toutes les séries</button>
+            <button class="puce" type="button" id="tri"></button>
+          </div>
+        </div>
+        <p class="compte discret" id="compte"></p>
+        <div class="grille" id="grille"></div>
+      </main>
+
+      <nav class="nav" aria-label="Navigation principale"></nav>
+    </div>
+
+    <script src="../donnees.js"></script>
+    <script src="../maquette.js"></script>
+    <script>
+      document.getElementById('icone-loupe').outerHTML = ICONES.loupe;
+      document.getElementById('tri').innerHTML = ICONES.tri + 'Les plus chères';
+
+      const total = CARTES.reduce((t, c) => t + c.prix * c.quantite, 0);
+      document.getElementById('resume').innerHTML =
+        `<span class="chiffre euros">${formatEuros(total)}</span>`;
+      document.getElementById('compte').textContent =
+        `${CARTES.length} cartes différentes, ${CARTES.reduce((t, c) => t + c.quantite, 0)} en tout`;
+
+      document.getElementById('grille').innerHTML = [...CARTES]
+        .sort((a, b) => b.prix - a.prix)
+        .map((c) => vignette(c))
+        .join('');
+    </script>
+  </body>
+</html>

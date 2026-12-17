@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Série 151 — maquette Mathidex</title>
+    <link rel="stylesheet" href="../arene.css" />
+    <style>
+      .tete {
+        display: grid;
+        gap: 12px;
+        margin-bottom: calc(var(--esp) * 2);
+      }
+      .tete__compte {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+      }
+      .tete__compte .chiffre {
+        font-size: var(--t-grand);
+      }
+      .tete__bas {
+        display: flex;
+        justify-content: space-between;
+        gap: var(--esp);
+      }
+      .barre {
+        height: 12px;
+      }
+      .outils {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        padding: 4px 0 calc(var(--esp) * 2);
+        background: var(--fond);
+      }
+      .grille {
+        --colonnes: 3;
+      }
+      .carte--manquante .carte__nom {
+        color: var(--texte-2);
+        font-weight: 500;
+      }
+      @media (min-width: 600px) {
+        .grille {
+          --colonnes: 5;
+          gap: calc(var(--esp) * 2.5) calc(var(--esp) * 2);
+        }
+        .tete {
+          grid-template-columns: 1fr minmax(0, 1.4fr);
+          align-items: center;
+          column-gap: calc(var(--esp) * 4);
+        }
+      }
+      @media (min-width: 900px) and (orientation: landscape) {
+        .grille {
+          --colonnes: 6;
+        }
+      }
+    </style>
+  </head>
+  <body data-ecran="series">
+    <div class="app">
+      <div class="bandeau-parent" hidden>Collection de Mathis</div>
+      <header class="entete">
+        <a class="bouton-icone" href="series.html" aria-label="Retour aux séries" id="retour"></a>
+        <div style="flex: 1">
+          <h1>151</h1>
+          <div class="discret">Écarlate et Violet</div>
+        </div>
+        <button class="bouton-icone" data-bouton-theme type="button"></button>
+      </header>
+
+      <main class="contenu">
+        <section class="panneau tete">
+          <div>
+            <div class="tete__compte">
+              <span class="chiffre" id="possedees"></span><span class="discret">/ 165 cartes</span>
+            </div>
+            <div class="discret" id="manquantes"></div>
+          </div>
+          <div>
+            <div class="barre"><span id="barre"></span></div>
+            <div class="tete__bas" style="margin-top: 8px">
+              <span class="discret">Valeur de tes cartes de cette série</span>
+              <span class="chiffre euros" id="valeur"></span>
+            </div>
+          </div>
+        </section>
+
+        <div class="outils">
+          <div class="puces" role="toolbar" aria-label="Afficher">
+            <button class="puce" type="button" aria-pressed="true">Toutes</button>
+            <button class="puce" type="button" aria-pressed="false" id="puce-manquantes"></button>
+            <button class="puce" type="button" aria-pressed="false">Celles que j'ai</button>
+          </div>
+        </div>
+
+        <div class="grille" id="grille"></div>
+
+        <h2 style="margin: 32px 0 6px">Cartes spéciales</h2>
+        <p class="discret" style="margin: 0 0 16px">
+          Numérotées après 165 : elles ne comptent pas pour compléter la série.
+        </p>
+        <div class="grille" id="speciales"></div>
+      </main>
+
+      <nav class="nav" aria-label="Navigation principale"></nav>
+    </div>
+
+    <script src="../donnees.js"></script>
+    <script src="../maquette.js"></script>
+    <script>
+      document.getElementById('retour').innerHTML = ICONES.retour;
+      const possedees = POSSEDE_151.size;
+      const manquantes = 165 - possedees;
+      document.getElementById('possedees').textContent = possedees;
+      document.getElementById('manquantes').textContent = `Il te manque ${manquantes} cartes`;
+      document.getElementById('puce-manquantes').textContent = `Il me manque (${manquantes})`;
+      document.getElementById('barre').style.width = `${(100 * possedees) / 165}%`;
+      document.getElementById('valeur').textContent = formatEuros(
+        CARTES.filter((c) => c.serie === 'sv03.5').reduce((t, c) => t + c.prix * c.quantite, 0),
+      );
+
+      const numero = (n) => String(n).padStart(3, '0');
+      document.getElementById('grille').innerHTML = NOMS_151.map((nom, i) => {
+        const n = i + 1;
+        if (!POSSEDE_151.has(n)) {
+          return `<a class="carte carte--manquante" href="#" title="${nom} : tu ne l'as pas encore">
+            <div class="carte__visuel">?</div>
+            <div class="carte__nom">${nom}</div>
+            <div class="carte__pied"><span class="discret">${numero(n)}/165</span></div>
+          </a>`;
+        }
+        const detail = CARTES.find((c) => c.serie === 'sv03.5' && +c.numero === n);
+        const carte = detail ?? {
+          serie: 'sv03.5',
+          numero: numero(n),
+          nom,
+          rarete: nom.endsWith('-ex') ? 'Double rare' : 'Commune',
+          prix: 0,
+          quantite: 1,
+          variante: 'normal',
+          image: `https://assets.tcgdex.net/fr/sv/sv03.5/${numero(n)}/low.webp`,
+        };
+        return vignette(carte, { prix: Boolean(detail) });
+      }).join('');
+
+      document.getElementById('speciales').innerHTML = CARTES.filter(
+        (c) => c.serie === 'sv03.5' && +c.numero > 165,
+      )
+        .sort((a, b) => a.numero.localeCompare(b.numero))
+        .map((c) => vignette(c))
+        .join('');
+    </script>
+  </body>
+</html>

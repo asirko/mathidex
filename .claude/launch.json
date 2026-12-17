@@ -6,6 +6,12 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["start"],
       "port": 4200
+    },
+    {
+      "name": "maquettes",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "4300", "--directory", "docs/design/maquettes"],
+      "port": 4300
     }
   ]
 }

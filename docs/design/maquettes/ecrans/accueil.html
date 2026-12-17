@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Accueil — maquette Mathidex</title>
+    <link rel="stylesheet" href="../arene.css" />
+    <style>
+      .accueil {
+        display: grid;
+        gap: calc(var(--esp) * 2);
+        grid-template-areas: 'valeur' 'belles' 'series' 'ajouts';
+      }
+      .zone-valeur { grid-area: valeur; }
+      .zone-belles { grid-area: belles; }
+      .zone-series { grid-area: series; }
+      .zone-ajouts { grid-area: ajouts; }
+
+      /* Valeur : l'élément fort de l'écran */
+      .valeur__libelle {
+        font-size: var(--t-normal);
+        color: var(--texte-2);
+      }
+      .valeur__montant {
+        font-size: var(--t-geant);
+        line-height: 1;
+        margin: 4px 0 calc(var(--esp) * 2);
+        letter-spacing: -0.01em;
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: var(--esp);
+      }
+      .stat {
+        padding: 10px 12px;
+        background: var(--panneau-2);
+      }
+      .stat .chiffre {
+        display: block;
+        font-size: var(--t-grand);
+        line-height: 1.1;
+      }
+      .stat .discret {
+        display: block;
+      }
+      .dernier {
+        margin-top: calc(var(--esp) * 2);
+        padding-top: calc(var(--esp) * 2);
+        border-top: 1px dashed var(--trait);
+      }
+      .dernier__carte {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .dernier__nom {
+        font-weight: 700;
+        font-size: var(--t-moyen);
+        font-family: var(--police-titre);
+      }
+      .dernier__mois {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 12px;
+        padding: 8px 12px;
+        background: var(--or-doux);
+        font-size: var(--t-petit);
+      }
+      .dernier img {
+        width: 44px;
+        aspect-ratio: 63 / 88;
+        border-radius: 3px;
+        box-shadow: var(--ombre-carte);
+      }
+      .dernier__texte {
+        flex: 1;
+        min-width: 0;
+      }
+      .dernier__gain {
+        font-size: var(--t-moyen);
+      }
+
+      /* Plus belles cartes */
+      .podium {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: calc(var(--esp) * 1.5);
+      }
+
+      /* Séries à compléter */
+      .series {
+        display: grid;
+        gap: calc(var(--esp) * 2);
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      .serie__ligne {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: var(--esp);
+        margin-bottom: 6px;
+      }
+      .serie__nom {
+        font-weight: 600;
+      }
+
+      /* Derniers ajouts */
+      .ajouts {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      .ajout {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 64px;
+        padding: 8px 0;
+        border-bottom: 1px solid var(--trait);
+      }
+      .ajout:last-child {
+        border-bottom: 0;
+      }
+      .ajout img {
+        width: 36px;
+        aspect-ratio: 63 / 88;
+        border-radius: 3px;
+        flex: none;
+      }
+      .ajout__liseré {
+        width: 4px;
+        align-self: stretch;
+        background: var(--rarete);
+        flex: none;
+      }
+      .ajout__texte {
+        flex: 1;
+        min-width: 0;
+      }
+      .ajout__nom {
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      @media (min-width: 600px) {
+        .accueil {
+          grid-template-columns: 1fr 1fr;
+          grid-template-areas:
+            'valeur valeur'
+            'belles belles'
+            'series ajouts';
+          gap: calc(var(--esp) * 2.5);
+        }
+        .zone-valeur {
+          display: grid;
+          grid-template-columns: 1fr minmax(0, 1fr);
+          column-gap: calc(var(--esp) * 3);
+          align-items: end;
+        }
+        .zone-valeur .stats {
+          align-self: start;
+        }
+        .dernier {
+          grid-column: 1 / -1;
+        }
+        .podium {
+          gap: calc(var(--esp) * 3);
+          padding-inline: 8%;
+        }
+      }
+
+      @media (min-width: 900px) and (orientation: landscape) {
+        .accueil {
+          grid-template-columns: 1.35fr 1fr;
+          grid-template-areas:
+            'valeur belles'
+            'series ajouts';
+        }
+        .zone-valeur {
+          grid-template-columns: 1fr;
+          align-content: space-between;
+        }
+        .zone-valeur .stats {
+          margin-top: calc(var(--esp) * 1);
+        }
+        .podium {
+          padding-inline: 0;
+          gap: calc(var(--esp) * 2);
+        }
+      }
+    </style>
+  </head>
+  <body data-ecran="collection">
+    <div class="app">
+      <div class="bandeau-parent" hidden>Collection de Mathis</div>
+      <header class="entete">
+        <h1 class="logo">Mathidex</h1>
+        <button class="bouton-icone" data-bouton-theme type="button"></button>
+      </header>
+
+      <main class="contenu">
+        <div class="accueil">
+          <section class="panneau panneau--fort zone-valeur" aria-labelledby="titre-valeur">
+            <div>
+              <div class="valeur__libelle" id="titre-valeur">Ta collection vaut</div>
+              <div class="valeur__montant chiffre euros" id="valeur"></div>
+            </div>
+            <div class="stats">
+              <div class="stat"><span class="chiffre" id="nb-cartes"></span><span class="discret">cartes</span></div>
+              <div class="stat"><span class="chiffre" id="nb-series"></span><span class="discret">séries</span></div>
+              <div class="stat"><span class="chiffre" id="nb-rares"></span><span class="discret">rares</span></div>
+            </div>
+            <div class="dernier" id="dernier"></div>
+          </section>
+
+          <section class="panneau zone-belles" aria-labelledby="titre-belles">
+            <div class="panneau__titre">
+              <h2 id="titre-belles">Tes plus belles cartes</h2>
+              <a href="collection.html">Voir tout</a>
+            </div>
+            <div class="podium" id="podium"></div>
+          </section>
+
+          <section class="panneau zone-series" aria-labelledby="titre-series">
+            <div class="panneau__titre">
+              <h2 id="titre-series">Séries à compléter</h2>
+              <a href="#">Voir tout</a>
+            </div>
+            <ul class="series" id="series"></ul>
+          </section>
+
+          <section class="panneau zone-ajouts" aria-labelledby="titre-ajouts">
+            <div class="panneau__titre">
+              <h2 id="titre-ajouts">Derniers ajouts</h2>
+            </div>
+            <ul class="ajouts" id="ajouts"></ul>
+          </section>
+        </div>
+      </main>
+
+      <nav class="nav" aria-label="Navigation principale"></nav>
+    </div>
+
+    <script src="../donnees.js"></script>
+    <script src="../maquette.js"></script>
+    <script>
+      const AUTRES_COMMUNES = { valeur: 46.2, nombre: 236 }; // cartes non détaillées dans la démo
+      const valeur = CARTES.reduce((t, c) => t + c.prix * c.quantite, 0) + AUTRES_COMMUNES.valeur;
+      const nbCartes = CARTES.reduce((t, c) => t + c.quantite, 0) + AUTRES_COMMUNES.nombre;
+      document.getElementById('valeur').textContent = formatEuros(valeur);
+      document.getElementById('nb-cartes').textContent = nbCartes;
+      document.getElementById('nb-series').textContent = SERIES.length;
+      document.getElementById('nb-rares').textContent = CARTES.filter(estRare).length;
+
+      const parDate = [...CARTES].sort((a, b) => b.ajout.localeCompare(a.ajout) || b.prix - a.prix);
+      const dernier = parDate[0];
+      const ceMois = CARTES.filter((c) => c.ajout.startsWith('2026-12'));
+      document.getElementById('dernier').innerHTML = `
+        <div class="dernier__carte">
+          <img src="${dernier.image}" alt="">
+          <div class="dernier__texte">
+            <div class="discret">Dernière carte, ${depuis(dernier.ajout)}</div>
+            <div class="dernier__nom">${dernier.nom}</div>
+          </div>
+          <div class="dernier__gain chiffre euros">+${formatEuros(dernier.prix)}</div>
+        </div>
+        <div class="dernier__mois">
+          <span>En décembre, ${ceMois.length} cartes ajoutées</span>
+          <span class="chiffre euros">+${formatEuros(ceMois.reduce((t, c) => t + c.prix, 0))}</span>
+        </div>`;
+
+      document.getElementById('podium').innerHTML = [...CARTES]
+        .sort((a, b) => b.prix - a.prix)
+        .slice(0, 3)
+        .map((c) => vignette(c))
+        .join('');
+
+      document.getElementById('series').innerHTML = SERIES.slice(0, 3)
+        .map((s) => {
+          const n = POSSEDEES[s.id];
+          const pct = Math.round((100 * n) / s.officielles);
+          return `<li>
+            <div class="serie__ligne">
+              <span class="serie__nom">${s.nom}</span>
+              <span><span class="chiffre">${n}</span><span class="discret"> / ${s.officielles}</span></span>
+            </div>
+            <div class="barre" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="${s.nom}"><span style="width:${pct}%"></span></div>
+            <div class="discret" style="margin-top:4px">Il te manque ${s.officielles - n} cartes</div>
+          </li>`;
+        })
+        .join('');
+
+      document.getElementById('ajouts').innerHTML = parDate
+        .slice(1, 6)
+        .map(
+          (c) => `<li class="ajout rarete-${niveauRarete(c.rarete)}">
+            <span class="ajout__liseré"></span>
+            <img src="${c.image}" alt="">
+            <div class="ajout__texte">
+              <div class="ajout__nom">${c.nom}</div>
+              <div class="discret">${nomSerie(c.serie)}, ${depuis(c.ajout)}</div>
+            </div>
+            <span class="chiffre euros">+${formatEuros(c.prix)}</span>
+          </li>`,
+        )
+        .join('');
+    </script>
+  </body>
+</html>

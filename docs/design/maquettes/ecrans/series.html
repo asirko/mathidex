@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Séries — maquette Mathidex</title>
+    <link rel="stylesheet" href="../arene.css" />
+    <style>
+      .bloc + .bloc {
+        margin-top: calc(var(--esp) * 4);
+      }
+      .bloc h2 {
+        margin-bottom: calc(var(--esp) * 1.5);
+        color: var(--texte-2);
+        font-size: var(--t-normal);
+      }
+      .liste {
+        display: grid;
+        gap: calc(var(--esp) * 1.5);
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      .serie {
+        display: block;
+        color: inherit;
+        text-decoration: none;
+      }
+      .serie__haut {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: var(--esp);
+        margin-bottom: 10px;
+      }
+      .serie__nom {
+        font-family: var(--police-titre);
+        font-size: var(--t-moyen);
+        font-weight: 700;
+      }
+      .serie__compte .chiffre {
+        font-size: var(--t-moyen);
+      }
+      .serie__bas {
+        display: flex;
+        justify-content: space-between;
+        gap: var(--esp);
+        margin-top: 8px;
+      }
+      @media (min-width: 600px) {
+        .liste {
+          grid-template-columns: 1fr 1fr;
+          gap: calc(var(--esp) * 2);
+        }
+      }
+    </style>
+  </head>
+  <body data-ecran="series">
+    <div class="app">
+      <div class="bandeau-parent" hidden>Collection de Mathis</div>
+      <header class="entete">
+        <h1>Séries</h1>
+        <button class="bouton-icone" data-bouton-theme type="button"></button>
+      </header>
+
+      <main class="contenu">
+        <div class="puces" role="toolbar" aria-label="Filtres" style="margin-bottom: 20px">
+          <button class="puce" type="button" aria-pressed="true">Commencées</button>
+          <button class="puce" type="button" aria-pressed="false">Toutes les séries</button>
+        </div>
+        <div id="blocs"></div>
+      </main>
+
+      <nav class="nav" aria-label="Navigation principale"></nav>
+    </div>
+
+    <script src="../donnees.js"></script>
+    <script src="../maquette.js"></script>
+    <script>
+      const blocs = [...new Set(SERIES.map((s) => s.bloc))];
+      document.getElementById('blocs').innerHTML = blocs
+        .map(
+          (bloc) => `<section class="bloc">
+            <h2>${bloc}</h2>
+            <ul class="liste">
+              ${SERIES.filter((s) => s.bloc === bloc)
+                .sort((a, b) => POSSEDEES[b.id] / b.officielles - POSSEDEES[a.id] / a.officielles)
+                .map((s) => {
+                  const n = POSSEDEES[s.id];
+                  const pct = Math.round((100 * n) / s.officielles);
+                  const valeur = CARTES.filter((c) => c.serie === s.id).reduce((t, c) => t + c.prix * c.quantite, 0);
+                  return `<li><a class="serie panneau" href="${s.id === 'sv03.5' ? 'serie.html' : '#'}">
+                    <div class="serie__haut">
+                      <span class="serie__nom">${s.nom}</span>
+                      <span class="serie__compte"><span class="chiffre">${n}</span><span class="discret"> / ${s.officielles}</span></span>
+                    </div>
+                    <div class="barre" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="${s.nom}"><span style="width:${pct}%"></span></div>
+                    <div class="serie__bas">
+                      <span class="discret">Il te manque ${s.officielles - n} cartes</span>
+                      ${valeur ? `<span class="chiffre euros">${formatEuros(valeur)}</span>` : ''}
+                    </div>
+                  </a></li>`;
+                })
+                .join('')}
+            </ul>
+          </section>`,
+        )
+        .join('');
+    </script>
+  </body>
+</html>

@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Fiche carte — maquette Mathidex</title>
+    <link rel="stylesheet" href="../arene.css" />
+    <style>
+      .fiche {
+        display: grid;
+        gap: calc(var(--esp) * 2);
+      }
+      .visuel {
+        width: min(72%, 340px);
+        justify-self: center;
+      }
+      .visuel .carte__liseré {
+        height: 6px;
+        margin-top: 10px;
+      }
+      .colonne {
+        display: grid;
+        gap: calc(var(--esp) * 2);
+        align-content: start;
+      }
+      .identite {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 16px;
+      }
+      .rarete {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 600;
+      }
+      .rarete::before {
+        content: '';
+        width: 12px;
+        height: 12px;
+        background: var(--rarete);
+        transform: rotate(45deg);
+      }
+      .prix__montant {
+        font-size: clamp(2.5rem, 5vw, 4rem);
+        white-space: nowrap;
+        line-height: 1;
+        margin: 6px 0 8px;
+      }
+      .historique {
+        list-style: none;
+        margin: 16px 0 0;
+        padding: 0;
+        border-top: 1px dashed var(--trait);
+      }
+      .historique li {
+        display: flex;
+        justify-content: space-between;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--trait);
+        font-size: var(--t-petit);
+      }
+      .historique li:last-child {
+        border-bottom: 0;
+      }
+      .exemplaire {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        min-height: 64px;
+      }
+      .exemplaire + .exemplaire {
+        border-top: 1px solid var(--trait);
+      }
+      .exemplaire strong {
+        display: block;
+      }
+
+      @media (min-width: 600px) {
+        .fiche {
+          grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
+          gap: calc(var(--esp) * 3);
+          align-items: start;
+        }
+        .visuel {
+          width: 100%;
+          position: sticky;
+          top: 0;
+        }
+      }
+      @media (min-width: 900px) and (orientation: landscape) {
+        .fiche {
+          grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
+          gap: calc(var(--esp) * 4);
+        }
+        .colonne {
+          grid-template-columns: 1.4fr 1fr;
+        }
+        .colonne > .identite-panneau,
+        .colonne > .exemplaires {
+          grid-column: 1 / -1;
+        }
+      }
+    </style>
+  </head>
+  <body data-ecran="collection">
+    <div class="app">
+      <div class="bandeau-parent" hidden>Collection de Mathis</div>
+      <header class="entete">
+        <a class="bouton-icone" href="collection.html" aria-label="Retour" id="retour"></a>
+        <h1>Dracaufeu-ex</h1>
+        <button class="bouton-icone" data-bouton-theme type="button"></button>
+      </header>
+
+      <main class="contenu">
+        <div class="fiche rarete-secrete">
+          <div class="visuel">
+            <div class="carte__visuel">
+              <img src="https://assets.tcgdex.net/fr/sv/sv03.5/199/high.webp" alt="Dracaufeu-ex, illustration spéciale rare" />
+            </div>
+            <div class="carte__liseré"></div>
+          </div>
+
+          <div class="colonne">
+            <section class="panneau identite-panneau">
+              <div class="identite">
+                <span><strong>151</strong> <span class="discret">n° 199/165</span></span>
+                <span class="rarete">Illustration spéciale rare</span>
+              </div>
+            </section>
+
+            <section class="panneau panneau--fort" aria-labelledby="titre-prix">
+              <h2 id="titre-prix" class="discret" style="font-family: var(--police-texte); font-weight: 400; font-size: var(--t-normal)">Elle vaut</h2>
+              <div class="prix__montant chiffre euros">312,43 €</div>
+              <div class="discret">Prix moyen sur Cardmarket, relevé le 15 décembre</div>
+              <button class="lien" type="button">Indiquer un autre prix</button>
+              <ul class="historique" aria-label="Changements de prix">
+                <li><span>15 décembre</span><span class="chiffre euros">312,43 €</span></li>
+                <li><span>1er décembre</span><span class="chiffre euros">296,80 €</span></li>
+                <li><span>14 novembre</span><span class="chiffre euros">301,15 €</span></li>
+              </ul>
+            </section>
+
+            <section class="panneau" aria-labelledby="titre-infos">
+              <h2 id="titre-infos" style="margin-bottom: 12px">Dans ta collection</h2>
+              <div class="discret">Ajoutée le</div>
+              <div style="margin-bottom: 12px"><strong>15 décembre 2026</strong></div>
+              <div class="discret">C'est ta carte</div>
+              <div><strong class="chiffre" style="font-size: var(--t-moyen)">la plus chère</strong></div>
+            </section>
+
+            <section class="panneau exemplaires" aria-labelledby="titre-exemplaires">
+              <h2 id="titre-exemplaires" style="margin-bottom: 4px">Tes exemplaires</h2>
+              <div class="exemplaire">
+                <div><strong>Holo</strong><span class="discret">La version de cette carte</span></div>
+                <div class="compteur">
+                  <button type="button" aria-label="En retirer un">−</button>
+                  <output>1</output>
+                  <button type="button" aria-label="En ajouter un">+</button>
+                </div>
+              </div>
+              <button class="lien" type="button" id="autre-version"></button>
+            </section>
+          </div>
+        </div>
+      </main>
+
+      <nav class="nav" aria-label="Navigation principale"></nav>
+    </div>
+
+    <script src="../donnees.js"></script>
+    <script src="../maquette.js"></script>
+    <script>
+      document.getElementById('retour').innerHTML = ICONES.retour;
+      document.getElementById('autre-version').innerHTML = ICONES.plus + 'Ajouter une autre version';
+    </script>
+  </body>
+</html>

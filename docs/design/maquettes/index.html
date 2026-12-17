@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="fr" data-theme="sombre">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Maquettes Mathidex — design Arène</title>
+    <link rel="stylesheet" href="arene.css" />
+    <style>
+      body {
+        padding: 20px 24px 40px;
+        height: auto;
+      }
+      .barre-outils {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px 24px;
+        margin-bottom: 20px;
+      }
+      .barre-outils h1 {
+        margin-right: auto;
+      }
+      .groupe {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .groupe > span {
+        margin-right: 4px;
+      }
+      .ecrans {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 28px;
+        align-items: flex-start;
+      }
+      figure {
+        margin: 0;
+      }
+      figcaption {
+        margin-bottom: 8px;
+      }
+      .cadre {
+        overflow: hidden;
+        border: 1px solid var(--trait);
+        border-radius: 18px;
+        background: var(--panneau-2);
+      }
+      .cadre iframe {
+        border: 0;
+        transform-origin: 0 0;
+        display: block;
+      }
+      .note {
+        max-width: 70ch;
+        margin-top: 28px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="barre-outils">
+      <h1>Maquettes</h1>
+      <div class="groupe" role="group" aria-label="Thème">
+        <span class="discret">Thème</span>
+        <button class="puce" data-theme-choix="sombre" type="button">Sombre</button>
+        <button class="puce" data-theme-choix="clair" type="button">Clair</button>
+      </div>
+      <button class="puce" id="parent" type="button">Vue parent</button>
+    </div>
+    <div class="puces" role="group" aria-label="Écran" id="choix-ecran" style="flex-wrap: wrap; margin-bottom: 20px"></div>
+
+
+    <div class="ecrans" id="ecrans"></div>
+
+    <p class="note discret">
+      Chaque écran est une vraie page responsive : ouvre
+      <code>ecrans/connexion.html</code> directement sur la tablette pour la tester en vrai,
+      en tournant l'écran. Paramètres : <code>?theme=clair</code>, <code>?parent=1</code>.
+    </p>
+
+    <script>
+      const ECRANS = [
+        ['connexion', 'Connexion'],
+        ['connexion&erreur=1', 'Connexion refusée'],
+        ['accueil', 'Accueil'],
+        ['collection', 'Collection'],
+        ['carte', 'Fiche carte'],
+        ['series', 'Séries'],
+        ['serie', 'Détail de série'],
+        ['scan', 'Scanner'],
+        ['scan&etat=lecture', 'Scanner, lecture'],
+        ['candidats', 'Choix de la carte'],
+        ['candidats&etat=ajoutee', 'Carte ajoutée'],
+        ['recherche', 'Recherche à la main'],
+      ];
+      document.getElementById('choix-ecran').innerHTML = ECRANS.map(
+        ([id, nom]) => `<button class="puce" data-ecran="${id}" type="button">${nom}</button>`,
+      ).join('');
+      const FORMATS = [
+        { nom: 'Téléphone portrait', l: 390, h: 844 },
+        { nom: 'Tablette portrait', l: 820, h: 1180 },
+        { nom: 'Tablette paysage', l: 1180, h: 820 },
+      ];
+      const etat = Object.assign(
+        { ecran: 'accueil', theme: 'sombre', parent: false },
+        Object.fromEntries(new URLSearchParams(location.hash.slice(1))),
+      );
+      etat.parent = etat.parent === true || etat.parent === 'true';
+
+      function rendre() {
+        document.documentElement.dataset.theme = etat.theme;
+        location.hash = new URLSearchParams(etat).toString();
+        document.querySelectorAll('[data-ecran]').forEach((b) =>
+          b.setAttribute('aria-pressed', b.dataset.ecran === etat.ecran),
+        );
+        document.querySelectorAll('[data-theme-choix]').forEach((b) =>
+          b.setAttribute('aria-pressed', b.dataset.themeChoix === etat.theme),
+        );
+        document.getElementById('parent').setAttribute('aria-pressed', etat.parent);
+
+        // Même échelle pour les trois formats : les tailles restent comparables.
+        const largeur = document.body.clientWidth - 48;
+        const echelle = Math.min(0.7, (largeur - 28) / (390 + 820), largeur / 1180);
+        const [page, ...extra] = etat.ecran.split('&');
+        const src = `ecrans/${page}.html?theme=${etat.theme}&parent=${etat.parent ? 1 : 0}${extra.map((e) => '&' + e).join('')}`;
+        document.getElementById('ecrans').innerHTML = FORMATS.map(
+          (f) => `<figure>
+            <figcaption class="discret">${f.nom}, ${f.l} × ${f.h}</figcaption>
+            <div class="cadre" style="width:${f.l * echelle}px;height:${f.h * echelle}px">
+              <iframe src="${src}" title="${f.nom}" width="${f.l}" height="${f.h}"
+                style="transform:scale(${echelle})"></iframe>
+            </div>
+          </figure>`,
+        ).join('');
+      }
+
+      document.querySelectorAll('[data-ecran]').forEach((b) =>
+        b.addEventListener('click', () => ((etat.ecran = b.dataset.ecran), rendre())),
+      );
+      document.querySelectorAll('[data-theme-choix]').forEach((b) =>
+        b.addEventListener('click', () => ((etat.theme = b.dataset.themeChoix), rendre())),
+      );
+      document.getElementById('parent').addEventListener('click', () => {
+        etat.parent = !etat.parent;
+        rendre();
+      });
+      let minuterie;
+      addEventListener('resize', () => {
+        clearTimeout(minuterie);
+        minuterie = setTimeout(rendre, 200);
+      });
+      rendre();
+    </script>
+  </body>
+</html>

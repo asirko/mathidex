@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Recherche — maquette Mathidex</title>
+    <link rel="stylesheet" href="../arene.css" />
+    <style>
+      .outils {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        display: grid;
+        grid-template-columns: 1fr 120px;
+        gap: 10px;
+        padding: 4px 0 calc(var(--esp) * 2);
+        background: var(--fond);
+      }
+      .outils .puces {
+        grid-column: 1 / -1;
+      }
+      .numero input {
+        width: 100%;
+      }
+      .grille {
+        --colonnes: 3;
+      }
+      .resultat .carte__serie {
+        font-size: var(--t-petit);
+        color: var(--texte-2);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .deja {
+        position: absolute;
+        left: 6px;
+        top: 6px;
+        padding: 2px 8px;
+        background: var(--action);
+        color: var(--action-texte);
+        font-size: var(--t-petit);
+        font-weight: 700;
+      }
+      @media (min-width: 600px) {
+        .grille {
+          --colonnes: 4;
+          gap: calc(var(--esp) * 2.5) calc(var(--esp) * 2);
+        }
+        .outils {
+          grid-template-columns: 1fr 160px;
+        }
+      }
+      @media (min-width: 900px) and (orientation: landscape) {
+        .grille {
+          --colonnes: 6;
+        }
+        .outils {
+          grid-template-columns: minmax(260px, 380px) 140px 1fr;
+          align-items: center;
+        }
+        .outils .puces {
+          grid-column: auto;
+        }
+      }
+    </style>
+  </head>
+  <body data-ecran="scanner">
+    <div class="app">
+      <div class="bandeau-parent" hidden>Collection de Mathis</div>
+      <header class="entete">
+        <a class="bouton-icone" href="scan.html" aria-label="Retour au scanner" id="retour"></a>
+        <h1>Chercher une carte</h1>
+        <button class="bouton-icone" data-bouton-theme type="button"></button>
+      </header>
+
+      <main class="contenu">
+        <div class="outils">
+          <label class="recherche">
+            <span id="icone-loupe"></span>
+            <input type="search" value="dracaufeu" aria-label="Nom de la carte" />
+          </label>
+          <label class="recherche numero">
+            <input type="text" inputmode="numeric" placeholder="Numéro" aria-label="Numéro de la carte" />
+          </label>
+          <div class="puces" role="toolbar" aria-label="Filtres">
+            <button class="puce puce--menu" type="button">Toutes les séries</button>
+          </div>
+        </div>
+        <p class="discret" id="compte" style="margin: 0 0 12px"></p>
+        <div class="grille" id="grille"></div>
+      </main>
+
+      <nav class="nav" aria-label="Navigation principale"></nav>
+    </div>
+
+    <script src="../donnees.js"></script>
+    <script src="../maquette.js"></script>
+    <script>
+      document.getElementById('retour').innerHTML = ICONES.retour;
+      document.getElementById('icone-loupe').outerHTML = ICONES.loupe;
+      document.getElementById('compte').textContent =
+        `${RECHERCHE.length} cartes trouvées, les plus chères d'abord`;
+      const possede = (c) =>
+        CARTES.find((p) => `${p.serie}-${p.numero}` === c.id);
+      document.getElementById('grille').innerHTML = RECHERCHE.map((c) => {
+        const p = possede(c);
+        return `<a class="carte resultat rarete-${niveauRarete(c.rarete)}" href="candidats.html">
+          <div class="carte__visuel">
+            <img src="${c.image}" alt="" loading="lazy">
+            ${p ? `<span class="deja">Tu l'as ×${p.quantite}</span>` : ''}
+          </div>
+          <div class="carte__liseré"></div>
+          <div class="carte__nom">${c.nom}</div>
+          <div class="carte__serie">${c.serie}</div>
+          <div class="carte__pied">
+            <span class="discret">${c.numero}/${c.officielles}</span>
+            <span class="chiffre euros">${formatEuros(c.prix)}</span>
+          </div>
+        </a>`;
+      }).join('');
+    </script>
+  </body>
+</html>
