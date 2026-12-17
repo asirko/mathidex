@@ -1,0 +1,170 @@
+<header class="bar">
+  <h1>Test OCR</h1>
+  <span class="status">
+    Caméra : {{ camera.state() }}
+    @if (camera.resolution(); as res) { ({{ res }}) }
+    · OCR : {{ ocr.state() }}
+    @if (ocr.progress(); as p) { — {{ p.status }} {{ p.value * 100 | number: '1.0-0' }} % }
+  </span>
+</header>
+
+<div class="layout">
+  <section class="viewer">
+    <div class="video-box" [class.hidden]="camera.state() !== 'on'">
+      <video #video playsinline muted></video>
+      <div class="guide" #guide [style.aspect-ratio]="cardRatio">
+        <div class="zone" [style.top.%]="nameZone().y * 100" [style.left.%]="nameZone().x * 100"
+             [style.width.%]="nameZone().width * 100" [style.height.%]="nameZone().height * 100"
+             [class.off]="!readName()"></div>
+        <div class="zone bottom" [style.top.%]="bottomZone().y * 100" [style.left.%]="bottomZone().x * 100"
+             [style.width.%]="bottomZone().width * 100" [style.height.%]="bottomZone().height * 100"></div>
+      </div>
+    </div>
+
+    @if (camera.error(); as err) {
+      <p class="error">{{ err }}</p>
+    }
+
+    <div class="actions">
+      @if (camera.state() === 'on') {
+        <button class="primary" (click)="capture()" [disabled]="busy()">📸 Capturer</button>
+        <button (click)="stopCamera()">Arrêter la caméra</button>
+      } @else {
+        <button class="primary" (click)="startCamera()" [disabled]="camera.state() === 'starting'">
+          Démarrer la caméra
+        </button>
+      }
+      <label class="button">
+        Importer une photo
+        <input type="file" accept="image/*" (change)="importFile($event)" hidden />
+      </label>
+      <button (click)="reanalyze()" [disabled]="!hasCapture() || busy()">Relancer avec ces réglages</button>
+    </div>
+    <p class="hint">
+      Photo importée : elle doit être recadrée sur la carte entière (bords de la carte = bords de l'image).
+    </p>
+
+    <details class="settings">
+      <summary>Réglages</summary>
+      <fieldset>
+        <legend>Zone basse (rouge)</legend>
+        <label>Haut {{ bottomZone().y | number: '1.2-2' }}
+          <input type="range" min="0.7" max="0.98" step="0.005" [ngModel]="bottomZone().y"
+                 (ngModelChange)="setZone('bottom', 'y', $event)" /></label>
+        <label>Hauteur {{ bottomZone().height | number: '1.2-2' }}
+          <input type="range" min="0.02" max="0.3" step="0.005" [ngModel]="bottomZone().height"
+                 (ngModelChange)="setZone('bottom', 'height', $event)" /></label>
+        <label>PSM
+          <select [ngModel]="bottomPsm()" (ngModelChange)="bottomPsm.set($event)">
+            <option value="6">6 — bloc</option>
+            <option value="7">7 — une ligne</option>
+            <option value="11">11 — texte épars</option>
+          </select></label>
+        <label class="check"><input type="checkbox" [ngModel]="useWhitelist()"
+               (ngModelChange)="useWhitelist.set($event)" /> Chiffres, / et majuscules seulement</label>
+      </fieldset>
+      <fieldset>
+        <legend>Zone du nom (bleue)</legend>
+        <label class="check"><input type="checkbox" [ngModel]="readName()"
+               (ngModelChange)="readName.set($event)" /> Lire le nom</label>
+        <label>Haut {{ nameZone().y | number: '1.2-2' }}
+          <input type="range" min="0" max="0.2" step="0.005" [ngModel]="nameZone().y"
+                 (ngModelChange)="setZone('name', 'y', $event)" /></label>
+        <label>Hauteur {{ nameZone().height | number: '1.2-2' }}
+          <input type="range" min="0.02" max="0.2" step="0.005" [ngModel]="nameZone().height"
+                 (ngModelChange)="setZone('name', 'height', $event)" /></label>
+        <label>Largeur {{ nameZone().width | number: '1.2-2' }}
+          <input type="range" min="0.2" max="0.96" step="0.01" [ngModel]="nameZone().width"
+                 (ngModelChange)="setZone('name', 'width', $event)" /></label>
+      </fieldset>
+      <fieldset>
+        <legend>Prétraitement</legend>
+        <label class="check"><input type="checkbox" [ngModel]="contrast()"
+               (ngModelChange)="contrast.set($event)" /> Étirer le contraste</label>
+        <label>Binarisation
+          <select [ngModel]="thresholdMode()" (ngModelChange)="thresholdMode.set($event)">
+            <option value="otsu">Automatique (Otsu)</option>
+            <option value="fixed">Seuil fixe</option>
+            <option value="none">Aucune (gris)</option>
+          </select></label>
+        @if (thresholdMode() === 'fixed') {
+          <label>Seuil {{ fixedThreshold() }}
+            <input type="range" min="0" max="255" [ngModel]="fixedThreshold()"
+                   (ngModelChange)="fixedThreshold.set(+$event)" /></label>
+        }
+        <label>Agrandissement
+          <select [ngModel]="scale()" (ngModelChange)="scale.set(+$event)">
+            <option [ngValue]="1">× 1</option>
+            <option [ngValue]="2">× 2</option>
+            <option [ngValue]="3">× 3</option>
+          </select></label>
+      </fieldset>
+      <button (click)="resetSettings()">Réglages par défaut</button>
+    </details>
+  </section>
+
+  <section class="results">
+    @if (busy()) {
+      <p class="busy">Analyse en cours…</p>
+    }
+    @if (error(); as err) {
+      <p class="error">{{ err }}</p>
+    }
+
+    @if (result(); as r) {
+      <div class="parsed">
+        <div><span>Numéro</span><strong>{{ r.parsed.number ? r.parsed.number.localId + '/' + r.parsed.number.total : '—' }}</strong></div>
+        <div><span>Code</span><strong>{{ r.parsed.setCode ?? '—' }}</strong></div>
+        <div><span>Nom</span><strong>{{ r.parsed.name ?? '—' }}</strong></div>
+        <div><span>Total</span><strong>{{ r.totalMs | number: '1.0-0' }} ms</strong></div>
+      </div>
+
+      <div class="card-and-zones">
+        <img class="card" [src]="r.cardUrl" alt="Carte capturée" />
+        <div class="zones">
+          @for (z of [{ label: 'Bas', data: r.bottom }, { label: 'Nom', data: r.name }]; track z.label) {
+            @if (z.data; as d) {
+              <figure>
+                <figcaption>{{ z.label }} — confiance {{ d.ocr.confidence | number: '1.0-0' }} %,
+                  seuil {{ d.threshold ?? '—' }}{{ d.inverted ? ', inversé' : '' }}</figcaption>
+                <img [src]="d.rawUrl" alt="Zone recadrée" />
+                <img [src]="d.processedUrl" alt="Zone prétraitée" />
+                <pre>{{ d.ocr.text || '(rien lu)' }}</pre>
+              </figure>
+            }
+          }
+        </div>
+      </div>
+
+      <table class="timings">
+        <tbody>
+          @for (t of r.timings; track t.label) {
+            <tr><td>{{ t.label }}</td><td>{{ t.ms | number: '1.0-0' }} ms</td></tr>
+          }
+        </tbody>
+      </table>
+    } @else if (!busy()) {
+      <p class="hint">Démarre la caméra, place la carte dans le cadre puis capture. Ou importe une photo.</p>
+    }
+
+    @if (history().length > 0) {
+      <h2>Historique ({{ history().length }})
+        <button (click)="copyHistory()">{{ copied() ? 'Copié !' : 'Copier (JSON)' }}</button>
+      </h2>
+      <table class="history">
+        <thead><tr><th>Heure</th><th>Numéro</th><th>Code</th><th>Nom</th><th>Total</th></tr></thead>
+        <tbody>
+          @for (h of history(); track h.at.getTime()) {
+            <tr>
+              <td>{{ h.at.toLocaleTimeString('fr-FR') }}</td>
+              <td>{{ h.parsed.number ? h.parsed.number.localId + '/' + h.parsed.number.total : '—' }}</td>
+              <td>{{ h.parsed.setCode ?? '—' }}</td>
+              <td>{{ h.parsed.name ?? '—' }}</td>
+              <td>{{ h.totalMs | number: '1.0-0' }} ms</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </section>
+</div>
