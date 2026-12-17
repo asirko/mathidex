@@ -48,9 +48,12 @@ rythme d'une collection : les cartes arrivent de temps en temps, pas tous les jo
 | Texte | `#F2F3FA` | `#15172C` |
 | Texte secondaire | `#8D92B5` | `#5E6386` |
 | Trait / bordure | `#2E3360` | `#D5D8E8` |
-| Or (valeur, rare) | `#F5B82E` | `#B87A00` |
+| Or (valeur, rare) | `#F5B82E` | `#8F5D00` |
+| Action (Scanner, liens, focus) | `#3FD0E0` | `#00778A` |
 
-Valeurs de départ, à ajuster au maquettage en vérifiant les contrastes (WCAG AA).
+Valeurs vérifiées au maquettage (D-02) : tout passe WCAG AA. L'or clair de départ
+(`#B87A00`, 3,3:1) a été foncé en `#8F5D00` pour les petits montants. La couleur
+**action** a été ajoutée pour que l'or ne serve jamais à un bouton.
 
 ### Règles de couleur
 
@@ -89,6 +92,20 @@ Valeurs de départ, à ajuster au maquettage en vérifiant les contrastes (WCAG 
   désactivées si l'appareil demande moins d'animations (`prefers-reduced-motion`).
 - Quand un parent consulte la collection de Mathis, un bandeau discret « Collection de
   Mathis » le rappelle en haut de l'écran.
+
+### Tranché au maquettage (D-02)
+
+- **Texte courant** en police système ; Chakra Petch (500 à 700) pour les titres et les
+  chiffres.
+- **Raretés TCGdex → liseré** : gris = Commune, Sans Rareté, Promo ; bleu = Peu Commune,
+  Rare, Holo Rare ; violet = Double rare, Ultra Rare, Illustration rare, V/VMAX/VSTAR et
+  apparentées ; or = Illustration spéciale rare, Hyper rare, Méga Hyper Rare, Chromatique
+  ultra rare et apparentées. Table complète : `NIVEAU_RARETE` dans
+  `docs/design/maquettes/donnees.js`.
+- **Évolution de la valeur** : sur l'accueil, la dernière carte et ce qu'elle a rapporté,
+  le total du mois (nombre de cartes et montant ajouté) et la liste des derniers ajouts.
+  Aucune courbe.
+- Maquettes de référence : [`docs/design/maquettes/`](../design/maquettes/index.html).
 
 ## Conséquences
 
