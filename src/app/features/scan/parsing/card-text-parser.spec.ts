@@ -81,6 +81,7 @@ describe('parseCardName', () => {
   it('retire un « PV » coupé en bord de zone', () => {
     expect(parseCardName('Dracaufeu Pp')).toBe('Dracaufeu');
     expect(parseCardName('Pikachu ex P')).toBe('Pikachu ex');
+    expect(parseCardName("Dracaufeu P'")).toBe('Dracaufeu');
     expect(parseCardName('Pikachu V')).toBe('Pikachu V');
   });
 
