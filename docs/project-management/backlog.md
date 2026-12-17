@@ -71,6 +71,15 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 | E3-10 | Import d'une photo depuis un fichier (repli sans caméra, tests sur PC) | E3-09 | ✅ |
 | E3-11 | Réglages de debug sur la page (seuil, zone, langue) pour ajuster sur la tablette | E3-09 | ✅ |
 | E3-12 | Campagne de test sur tablette : 20 cartes récentes + 20 cartes 1re génération, résultats notés | E3-09, E1-04 | ⬜ |
+| E3-13 | Banc d'essai `/ocr-bench` : 41 cartes TCGdex en « photo simulée », score numéro / code / nom | E3-09 | ✅ |
+| E3-14 | Lire le code d'extension (lettres blanches dans un cartouche noir) : 0/21 au banc | E3-13 | ⬜ |
+| E3-15 | Numéro des vieilles cartes (bas à droite, petit et flou) : 35 % au banc | E3-13 | ⬜ |
+
+> Banc d'essai (photo simulée, 41 cartes) : au départ numéro 15/41, nom 7/41. Après réglages
+> (zones resserrées, lecture en niveaux de gris sans liste blanche, lignes d'évolution
+> ignorées) : numéro 21/41 (récentes 67 %, anciennes 35 %), nom exact 25/41, nom retrouvable
+> dans le texte 34/41, numéro ou nom 35/41, ~1 s par carte. Le nom retrouvable suffira pour
+> proposer des candidats TCGdex (E5).
 
 > En parallèle dès le début : E3-01, E3-03, E3-06, E3-08 n'ont aucune dépendance entre elles.
 
