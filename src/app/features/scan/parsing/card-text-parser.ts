@@ -79,6 +79,10 @@ export function parseSetCode(text: string): string | null {
   const beforeNumber = /(?:^|[^A-Z])([A-Z]{2,4})\s+(?:TG|GG)?[0-9OIlS]{1,3}\s*[/\\]/.exec(text);
   if (beforeNumber && !NOT_SET_CODES.has(beforeNumber[1])) return beforeNumber[1];
 
+  // 3. Espaces perdus par l'OCR : « GPALFR004/193 ». Les codes récents font 3 lettres.
+  const glued = /([A-Z]{3})(?:FR|EN)[0-9OIlS]{1,3}\s*[/\\]/.exec(text);
+  if (glued && !NOT_SET_CODES.has(glued[1])) return glued[1];
+
   return null;
 }
 

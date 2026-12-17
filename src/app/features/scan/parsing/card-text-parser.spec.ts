@@ -57,6 +57,11 @@ describe('parseSetCode', () => {
     expect(parseSetCode('E BST 054/163')).toBe('BST');
   });
 
+  it("lit un code collé à la langue quand l'OCR a perdu les espaces", () => {
+    expect(parseSetCode('GPALFR004/193')).toBe('PAL');
+    expect(parseSetCode('SVIFR025/198')).toBe('SVI');
+  });
+
   it("renvoie null pour une vieille carte sans code", () => {
     expect(parseSetCode('58/102')).toBeNull();
     expect(parseSetCode('Illus. Ken Sugimori 4/102')).toBeNull();
