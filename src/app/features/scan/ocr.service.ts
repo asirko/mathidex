@@ -70,7 +70,12 @@ export class OcrService {
     this.error.set(null);
     const start = performance.now();
     try {
-      const { createWorker, OEM } = await import('tesseract.js');
+      // Tesseract.js est en CommonJS : en build de production, l'import dynamique
+      // l'expose sous `default`, en développement directement.
+      const module = await import('tesseract.js');
+      const { createWorker, OEM } = (
+        'default' in module && module.default ? module.default : module
+      ) as typeof module;
       const worker = await createWorker(['fra', 'eng'], OEM.LSTM_ONLY, {
         ...TESSERACT_PATHS,
         gzip: true,
