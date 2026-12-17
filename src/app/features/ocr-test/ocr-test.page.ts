@@ -11,6 +11,7 @@ import {
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
+import { appVersion } from '../../core/app-version';
 import { CameraService } from '../scan/camera.service';
 import { CardDetectorService } from '../scan/card-detector.service';
 import { OcrResult, OcrService } from '../scan/ocr.service';
@@ -84,6 +85,7 @@ export class OcrTestPage implements OnDestroy {
   protected readonly detector = inject(CardDetectorService);
   protected readonly ocr = inject(OcrService);
   protected readonly cardRatio = CARD_RATIO;
+  protected readonly version = appVersion;
 
   private readonly video = viewChild.required<ElementRef<HTMLVideoElement>>('video');
   private readonly guide = viewChild.required<ElementRef<HTMLElement>>('guide');

@@ -29,7 +29,11 @@ jobs:
       - run: npm run lint
       - run: npm test -- --watch=false
       - run: npm run test:rules
-      - run: npm run build
+      - name: Build (version = date + commit)
+        run: |
+          VERSION="$(TZ=Europe/Paris date +'%d/%m %H:%M') · ${GITHUB_SHA::7}"
+          echo "Version : $VERSION"
+          npm run build -- --define "APP_VERSION=\"$VERSION\""
 
       - uses: actions/upload-artifact@v7
         with:

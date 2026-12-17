@@ -1,5 +1,5 @@
 <header class="bar">
-  <h1>Test OCR</h1>
+  <h1>Test OCR <small class="version">{{ version }}</small></h1>
   <span class="status">
     Caméra : {{ camera.state() }}
     @if (camera.resolution(); as res) { ({{ res }}) }
