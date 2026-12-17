@@ -1,0 +1,90 @@
+<header class="bar">
+  <h1>Banc d'essai OCR <small>{{ version }}</small></h1>
+  <a href="/ocr-test">Page de test</a>
+</header>
+
+<div class="controls">
+  <label>Mode
+    <select [ngModel]="mode()" (ngModelChange)="mode.set($event)" [disabled]="running()">
+      <option value="photo">Photo simulée (carte de travers sur un fond)</option>
+      <option value="direct">Image directe (carte seule)</option>
+    </select>
+  </label>
+  <label>Cartes
+    <select [ngModel]="era()" (ngModelChange)="era.set($event)" [disabled]="running()">
+      <option value="toutes">Toutes</option>
+      <option value="récente">Récentes</option>
+      <option value="ancienne">Anciennes</option>
+    </select>
+  </label>
+  <label>Binarisation
+    <select [ngModel]="threshold()" (ngModelChange)="threshold.set($event)" [disabled]="running()">
+      <option value="adaptive">Adaptative (locale)</option>
+      <option value="otsu">Globale (Otsu)</option>
+      <option value="none">Aucune (gris)</option>
+    </select>
+  </label>
+  <label class="check"><input type="checkbox" [ngModel]="useWhitelist()" (ngModelChange)="useWhitelist.set($event)"
+         [disabled]="running()" /> Liste blanche (bas)</label>
+  <label class="check"><input type="checkbox" [ngModel]="splitBottom()" (ngModelChange)="splitBottom.set($event)"
+         [disabled]="running()" /> Bas en deux moitiés</label>
+  @if (running()) {
+    <button (click)="stop()">Arrêter</button>
+  } @else {
+    <button class="primary" (click)="run()">Lancer ({{ cards().length }} cartes)</button>
+  }
+  <button (click)="copy()" [disabled]="rows().length === 0">{{ copied() ? 'Copié !' : 'Copier (JSON)' }}</button>
+</div>
+<p class="hint">
+  Images TCGdex propres : ce score est le meilleur possible, une vraie photo fera moins bien.
+  Il sert à comparer des réglages entre eux.
+</p>
+
+@if (rows().length > 0) {
+  @let s = summary();
+  <div class="summary" [class.running]="running()">
+    <div><span>Cartes</span><strong>{{ s.count }} / {{ cards().length }}</strong></div>
+    <div><span>Numéro</span><strong>{{ ratio(s.number) | percent }}</strong><em>{{ s.number.ok }}/{{ s.number.total }}</em></div>
+    <div><span>Code (récentes)</span><strong>{{ ratio(s.code) | percent }}</strong><em>{{ s.code.ok }}/{{ s.code.total }}</em></div>
+    <div><span>Nom</span><strong>{{ ratio(s.name) | percent }}</strong><em>{{ s.name.ok }}/{{ s.name.total }}</em></div>
+    <div><span>Nom retrouvable</span><strong>{{ ratio(s.nameInText) | percent }}</strong><em>{{ s.nameInText.ok }}/{{ s.nameInText.total }}</em></div>
+    <div><span>Numéro ou nom</span><strong>{{ ratio(s.found) | percent }}</strong><em>{{ s.found.ok }}/{{ s.found.total }}</em></div>
+    <div><span>Carte détectée</span><strong>{{ ratio(s.detected) | percent }}</strong><em>{{ s.detected.ok }}/{{ s.detected.total }}</em></div>
+    <div><span>Numéro récentes / anciennes</span><strong>{{ ratio(s.recentNumber) | percent }} / {{ ratio(s.oldNumber) | percent }}</strong></div>
+    <div><span>Temps moyen</span><strong>{{ s.avgMs | number: '1.0-0' }} ms</strong></div>
+  </div>
+
+  <table>
+    <thead>
+      <tr><th></th><th>Carte</th><th>Attendu</th><th>Lu</th><th>Texte bas</th><th>Texte nom</th><th>ms</th></tr>
+    </thead>
+    <tbody>
+      @for (r of rows(); track r.card.id) {
+        <tr>
+          <td>@if (r.imageUrl) { <img [src]="r.imageUrl" alt="" loading="lazy" /> }</td>
+          <td>{{ r.card.id }}<br /><small>{{ r.card.era }}{{ r.detected ? '' : ' · non détectée' }}</small></td>
+          <td>
+            @if (r.expected; as e) {
+              {{ e.localId }}/{{ e.total }} {{ e.codes[0] ?? '' }}<br />{{ e.name }}
+            }
+          </td>
+          <td>
+            @if (r.error) {
+              <span class="ko">{{ r.error }}</span>
+            } @else if (r.parsed && r.score; as sc) {
+              <span [class.ok]="sc.number" [class.ko]="!sc.number">
+                {{ r.parsed.number ? r.parsed.number.localId + '/' + r.parsed.number.total : '—' }}</span>
+              @if (sc.code !== null) {
+                <span [class.ok]="sc.code" [class.ko]="!sc.code">{{ r.parsed.setCode ?? '—' }}</span>
+              }
+              <br /><span [class.ok]="sc.name" [class.ko]="!sc.name">{{ r.parsed.name ?? '—' }}</span>
+            }
+          </td>
+          <td><code>{{ r.bottomText }}</code></td>
+          <td><code>{{ r.nameText }}</code></td>
+          <td>{{ r.ms | number: '1.0-0' }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+}
