@@ -98,6 +98,8 @@ export function parseCardName(text: string): string | null {
       .replace(/[^\p{L}'’\-. ]+/gu, ' ')
       .replace(/\s+/g, ' ')
       .trim()
+      // « PV » coupé par le bord de la zone : « Dracaufeu Pp », « Pikachu ex P ».
+      .replace(/\s+P[\p{L}]?$/u, '')
       .replace(/^[.\-'’ ]+|[.\-'’ ]+$/g, '');
     // Un nom contient au moins 3 lettres consécutives.
     if (!/\p{L}{3,}/u.test(cleaned)) continue;

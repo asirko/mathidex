@@ -78,6 +78,12 @@ describe('parseCardName', () => {
     expect(parseCardName('Dracaufeu  120 PV')).toBe('Dracaufeu');
   });
 
+  it('retire un « PV » coupé en bord de zone', () => {
+    expect(parseCardName('Dracaufeu Pp')).toBe('Dracaufeu');
+    expect(parseCardName('Pikachu ex P')).toBe('Pikachu ex');
+    expect(parseCardName('Pikachu V')).toBe('Pikachu V');
+  });
+
   it("garde les suffixes et les apostrophes", () => {
     expect(parseCardName('Pikachu ex PV 200')).toBe('Pikachu ex');
     expect(parseCardName("Farfetch'd PV 50")).toBe("Farfetch'd");
