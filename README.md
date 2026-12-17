@@ -102,7 +102,7 @@ automatique ([ADR 0010](docs/adr/0010-domaine-personnalise.md)).
 
 ## Sécurité
 
-- La configuration web Firebase (`src/environments/environment.ts`) est **publique par
+- La configuration web Firebase (`src/environments/firebase-config.ts`) est **publique par
   nature** : elle identifie le projet, elle ne donne aucun droit. La protection repose sur
   [`firestore.rules`](firestore.rules), testées dans [`tests/rules/`](tests/rules/).
 - Aucun autre secret n'est commité : le compte de service n'existe que dans les secrets
