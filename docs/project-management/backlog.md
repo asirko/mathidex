@@ -33,7 +33,7 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 | ID | Tâche | Dépend de | Statut |
 | --- | --- | --- | --- |
 | D-01 | Point design : style visuel, couleurs, typographie, ergonomie tablette (enfant, gros boutons, portrait/paysage) → [ADR 0011](../adr/0011-design-arene.md) | — | ✅ |
-| D-02 | Maquettes des écrans (téléphone et tablette, clair et sombre) : connexion, accueil/valeur, collection, séries, fiche carte, scan, choix des candidats, recherche manuelle | D-01 | 🟦 |
+| D-02 | Maquettes des écrans (téléphone et tablette, clair et sombre) : connexion, accueil/valeur, collection, séries, fiche carte, scan, choix des candidats, recherche manuelle | D-01 | ✅ |
 
 > La page de test OCR (E3) est un outil de mise au point : elle n'attend pas le design.
 
