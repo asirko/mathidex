@@ -17,3 +17,5 @@ Modèle : [`template.md`](template.md).
 | [0008](0008-outillage-local.md) | Aucun outil installé en global | Acceptée |
 | [0009](0009-deploiement-main-uniquement.md) | Déploiement à chaque push sur `main`, sans prévisualisation de PR | Acceptée |
 | [0010](0010-domaine-personnalise.md) | Domaine `mathidex.lets-code.fr` | Acceptée |
+| [0011](0011-design-arene.md) | Design « Arène » : thèmes clair et sombre, tablette et téléphone | Acceptée |
+| [0012](0012-collection-partagee.md) | Collection partagée : `collectionUid` dans `allowedUsers` | Acceptée |

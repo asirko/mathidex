@@ -32,8 +32,8 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 
 | ID | Tâche | Dépend de | Statut |
 | --- | --- | --- | --- |
-| D-01 | Point design : style visuel, couleurs, typographie, ergonomie tablette (enfant, gros boutons, portrait/paysage) → ADR | — | ⬜ |
-| D-02 | Maquettes des écrans : connexion, collection, fiche carte, scan, choix des candidats, recherche manuelle | D-01 | ⬜ |
+| D-01 | Point design : style visuel, couleurs, typographie, ergonomie tablette (enfant, gros boutons, portrait/paysage) → [ADR 0011](../adr/0011-design-arene.md) | — | ✅ |
+| D-02 | Maquettes des écrans (téléphone et tablette, clair et sombre) : connexion, accueil/valeur, collection, séries, fiche carte, scan, choix des candidats, recherche manuelle | D-01 | ⬜ |
 
 > La page de test OCR (E3) est un outil de mise au point : elle n'attend pas le design.
 
@@ -82,6 +82,8 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 | E4-02 | Page de connexion + garde de route | E4-01, E0-11 | ⬜ |
 | E4-03 | Message clair « compte non autorisé » si l'e-mail n'est pas en liste blanche | E4-02, E0-08 | ⬜ |
 | E4-04 | Créer les documents `allowedUsers/{email}` dans la console (manuel) | E0-08 | ⬜ |
+| E4-05 | Collection partagée ([ADR 0012](../adr/0012-collection-partagee.md)) : règles `collectionUid` + lecture de son propre `allowedUsers`, tests des règles | E0-09 | ⬜ |
+| E4-06 | Ouvrir la collection de `collectionUid` à la connexion, bandeau « Collection de Mathis » | E4-01, E4-05 | ⬜ |
 
 ## E5 — Données TCGdex
 
@@ -104,6 +106,7 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 | E6-04 | Page collection : grille d'images, tri, recherche, total estimé | E6-02, E0-11 | ⬜ |
 | E6-05 | Fiche carte : quantité, état, variante, suppression | E6-04 | ⬜ |
 | E6-06 | Mode hors ligne : persistance Firestore locale activée | E6-02 | ⬜ |
+| E6-07 | Vue « séries » : progression par bloc et par série, cartes manquantes (listes TCGdex) | E6-04, E5-03 | ⬜ |
 
 ## E7 — Flux de scan complet
 
