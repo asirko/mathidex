@@ -98,8 +98,8 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 
 | ID | Tâche | Dépend de | Statut |
 | --- | --- | --- | --- |
-| E5-01 | Évaluer `@tcgdex/sdk` (taille, cache) vs `HttpClient` ; ADR si on écarte le SDK | E0-01 | 🟦 |
-| E5-02 | Cache IndexedDB générique (clé, TTL) — testé | E0-01 | 🟦 |
+| E5-01 | Évaluer `@tcgdex/sdk` (taille, cache) vs `HttpClient` ; ADR si on écarte le SDK | E0-01 | ✅ |
+| E5-02 | Cache IndexedDB générique (clé, TTL) — testé | E0-01 | ✅ |
 | E5-03 | `TcgdexService` : extensions, cartes d'une extension, carte par id (langue `fr`) | E5-01, E5-02 | ⬜ |
 | E5-04 | Recherche de candidats : code d'extension + numéro (cartes récentes) | E5-03, E3-08 | ⬜ |
 | E5-05 | Recherche de candidats : nom + numéro + total (cartes sans code), comparaison sans accents (l'OCR lit « Salameche ») | E5-03, E3-08 | ⬜ |
