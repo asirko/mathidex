@@ -64,6 +64,7 @@ interface Analysis {
   detectionError: string | null;
   cardUrl: string;
   bottom: ZoneAnalysis;
+  numberLine: ZoneAnalysis | null;
   name: ZoneAnalysis | null;
   parsed: { number: CardNumber | null; setCode: string | null; name: string | null };
   timings: { label: string; ms: number }[];
@@ -290,6 +291,7 @@ export class OcrTestPage implements OnDestroy {
         detectionError: read.detectionError,
         cardUrl: this.drawCardPreview(read.card),
         bottom: zoneView(read.bottom),
+        numberLine: read.numberLine ? zoneView(read.numberLine) : null,
         name: read.name ? zoneView(read.name) : null,
         parsed: read.parsed,
         timings,
@@ -317,6 +319,7 @@ export class OcrTestPage implements OnDestroy {
       bottomPsm: this.bottomPsm(),
       useWhitelist: this.useWhitelist(),
       splitBottom: this.splitBottom(),
+      numberLine: DEFAULT_READ_SETTINGS.numberLine,
     };
   }
 

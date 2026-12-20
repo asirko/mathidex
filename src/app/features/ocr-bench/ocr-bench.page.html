@@ -36,6 +36,8 @@
          [disabled]="running()" /> Liste blanche (bas)</label>
   <label class="check"><input type="checkbox" [ngModel]="splitBottom()" (ngModelChange)="splitBottom.set($event)"
          [disabled]="running()" /> Bas en deux moitiés</label>
+  <label class="check"><input type="checkbox" [ngModel]="numberLine()" (ngModelChange)="numberLine.set($event)"
+         [disabled]="running()" /> Ligne du numéro</label>
   @if (running()) {
     <button (click)="stop()">Arrêter</button>
   } @else {

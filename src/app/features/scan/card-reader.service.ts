@@ -12,8 +12,14 @@ import {
   preprocessCanvas,
   zoneToRect,
 } from './image/card-zones';
-import { ThresholdMode } from './image/preprocess';
-import { CardNumber, parseBottomText, parseCardName } from './parsing/card-text-parser';
+import { flattenLine, numberLineCandidates, numberLineRect } from './image/number-line';
+import { ThresholdMode, grayToRgba, stretchContrast, toGrayscale } from './image/preprocess';
+import {
+  CardNumber,
+  parseBottomText,
+  parseCardName,
+  parseNumberLine,
+} from './parsing/card-text-parser';
 
 /** Réglages de la chaîne de lecture (ajustables depuis la page de test). */
 export interface ReadSettings {
@@ -31,6 +37,11 @@ export interface ReadSettings {
    * numéro des vieilles cartes). Moins de bruit par lecture.
    */
   splitBottom: boolean;
+  /**
+   * Localiser la ligne du numéro et la lire seule (prioritaire sur la zone basse, qui
+   * reste lue pour le code d'extension et en repli).
+   */
+  numberLine: boolean;
 }
 
 export const DEFAULT_READ_SETTINGS: ReadSettings = {
@@ -44,6 +55,7 @@ export const DEFAULT_READ_SETTINGS: ReadSettings = {
   bottomPsm: '11',
   useWhitelist: false,
   splitBottom: false,
+  numberLine: true,
 };
 
 export type CardMethod = 'contour détecté' | 'repli';
@@ -72,12 +84,17 @@ export interface ReadResult {
   detectionError: string | null;
   card: HTMLCanvasElement;
   bottom: ZoneRead;
+  /** Ligne du numéro localisée et lue seule (null si désactivée ou introuvable). */
+  numberLine: ZoneRead | null;
   name: ZoneRead | null;
   parsed: ParsedCard;
   timings: { label: string; ms: number }[];
 }
 
 const BOTTOM_WHITELIST = '0123456789/ ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+/** Hauteur, en pixels, à laquelle on agrandit la ligne du numéro avant l'OCR. */
+const NUMBER_LINE_HEIGHT = 80;
 
 /**
  * Chaîne complète de lecture d'une carte :
@@ -155,7 +172,7 @@ export class CardReaderService {
     settings: ReadSettings,
     time: <T>(label: string, fn: () => T | Promise<T>) => Promise<T>,
     timings: ReadResult['timings'],
-  ): Promise<Pick<ReadResult, 'bottom' | 'name' | 'parsed'>> {
+  ): Promise<Pick<ReadResult, 'bottom' | 'numberLine' | 'name' | 'parsed'>> {
     const bottomParts = settings.splitBottom
       ? splitZone(settings.bottomZone)
       : [settings.bottomZone];
@@ -188,16 +205,59 @@ export class CardReaderService {
     const nameOcr = namePrep ? await this.ocr.recognize(namePrep.processed, { psm: '6' }) : null;
     if (nameOcr) timings.push({ label: 'OCR nom', ms: nameOcr.ms });
 
-    const parsed = await time('Parsing', () => ({
-      ...parseBottomText(bottomOcr.text),
-      name: nameOcr ? parseCardName(nameOcr.text) : null,
-    }));
+    const line = settings.numberLine ? await this.readNumberLine(card, timings) : null;
+
+    const parsed = await time('Parsing', () => {
+      const bottom = parseBottomText(bottomOcr.text);
+      return {
+        ...bottom,
+        number: line?.number ?? bottom.number,
+        name: nameOcr ? parseCardName(nameOcr.text) : null,
+      };
+    });
 
     return {
       bottom: { ...bottomPrep, ocr: bottomOcr },
+      numberLine: line?.read ?? null,
       name: namePrep && nameOcr ? { ...namePrep, ocr: nameOcr } : null,
       parsed,
     };
+  }
+
+  /**
+   * Lit les lignes candidates du numéro, de la plus contrastée à la moins contrastée,
+   * jusqu'à trouver un numéro. Renvoie la dernière ligne lue.
+   */
+  private async readNumberLine(
+    card: HTMLCanvasElement,
+    timings: ReadResult['timings'],
+  ): Promise<{ read: ZoneRead; number: CardNumber | null } | null> {
+    const start = performance.now();
+    const ctx = card.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return null;
+    const gray = toGrayscale(ctx.getImageData(0, 0, card.width, card.height).data);
+    const lines = numberLineCandidates(gray, card.width, card.height);
+    timings.push({ label: 'Ligne du numéro', ms: performance.now() - start });
+
+    let last: { read: ZoneRead; number: CardNumber | null } | null = null;
+    for (const line of lines) {
+      const rect = numberLineRect(line, card.width, card.height);
+      const raw = cropToCanvas(card, rect, NUMBER_LINE_HEIGHT / rect.height);
+      const processed = cropToCanvas(raw, { x: 0, y: 0, width: raw.width, height: raw.height });
+      const pctx = processed.getContext('2d', { willReadFrequently: true });
+      if (!pctx) break;
+      const image = pctx.getImageData(0, 0, processed.width, processed.height);
+      const lineGray = stretchContrast(toGrayscale(image.data), 0.01);
+      const flat = stretchContrast(flattenLine(lineGray, processed.width, processed.height), 0.01);
+      image.data.set(grayToRgba(flat));
+      pctx.putImageData(image, 0, 0);
+      const ocr = await this.ocr.recognize(withMargin(processed, 16), { psm: '7' });
+      timings.push({ label: 'OCR ligne du numéro', ms: ocr.ms });
+      const number = parseNumberLine(ocr.text);
+      last = { read: { raw, processed, threshold: null, inverted: false, ocr }, number };
+      if (number) break;
+    }
+    return last;
   }
 
   private prepareZone(card: HTMLCanvasElement, zone: Zone, settings: ReadSettings) {
@@ -209,6 +269,19 @@ export class CardReaderService {
     });
     return { raw, processed, threshold, inverted };
   }
+}
+
+/** Copie entourée d'une marge blanche (Tesseract lit mal un texte collé au bord). */
+function withMargin(source: HTMLCanvasElement, margin: number): HTMLCanvasElement {
+  const out = document.createElement('canvas');
+  out.width = source.width + 2 * margin;
+  out.height = source.height + 2 * margin;
+  const ctx = out.getContext('2d');
+  if (!ctx) throw new Error('Canvas 2D indisponible');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, out.width, out.height);
+  ctx.drawImage(source, margin, margin);
+  return out;
 }
 
 /** Copie de la carte tournée d'un demi-tour. */

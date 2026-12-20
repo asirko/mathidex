@@ -1,6 +1,6 @@
 /**
- * Vraies photos de cartes (jeu local, non versionné : les photos contiennent des données EXIF,
- * dont la position GPS). Nom du fichier → identifiant TCGdex de la carte photographiée.
+ * Vraies photos de cartes (dossier `dataset/photos/`, hors du site déployé).
+ * Nom du fichier → identifiant TCGdex de la carte photographiée.
  * Les photos se choisissent dans la page du banc (mode « Vraies photos »).
  */
 export const REAL_PHOTOS: Readonly<Record<string, string>> = {

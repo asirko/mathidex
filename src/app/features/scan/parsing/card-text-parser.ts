@@ -70,6 +70,26 @@ export function parseCardNumber(text: string): CardNumber | null {
   return best?.value ?? null;
 }
 
+/**
+ * Numéro lu sur la seule ligne du numéro : on y tolère les erreurs typiques de la barre
+ * oblique, sans risque de la confondre avec un autre texte de la carte.
+ * « 045,182 » ou « 045|182 » (barre mal lue), « 0457182 » (barre lue « 7 » ou « 1 »).
+ */
+export function parseNumberLine(text: string): CardNumber | null {
+  const direct = parseCardNumber(text);
+  if (direct) return direct;
+  const separator = /(?<![0-9])([0-9]{1,3})\s*[,|]\s*([0-9]{2,3})(?![0-9])/.exec(text);
+  const glued = /(?<![0-9])([0-9]{3})[71]([0-9]{3})(?![0-9])/.exec(text);
+  const match = separator ?? glued;
+  if (!match) return null;
+  return {
+    localId: match[1],
+    total: match[2],
+    number: Number(match[1]),
+    totalNumber: Number(match[2]),
+  };
+}
+
 export function parseSetCode(text: string): string | null {
   // 1. Code suivi de la langue : « PAL FR 001/193 ».
   const withLanguage = /(?:^|[^A-Z])([A-Z]{2,4})\s+(?:FR|EN)\b/.exec(text);

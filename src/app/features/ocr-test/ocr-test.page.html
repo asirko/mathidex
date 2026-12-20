@@ -149,7 +149,7 @@
           </figure>
         </div>
         <div class="zones">
-          @for (z of [{ label: 'Bas', data: r.bottom }, { label: 'Nom', data: r.name }]; track z.label) {
+          @for (z of [{ label: 'Numéro', data: r.numberLine }, { label: 'Bas', data: r.bottom }, { label: 'Nom', data: r.name }]; track z.label) {
             @if (z.data; as d) {
               <figure>
                 <figcaption>{{ z.label }} — confiance {{ d.ocr.confidence | number: '1.0-0' }} %,
@@ -165,7 +165,7 @@
 
       <table class="timings">
         <tbody>
-          @for (t of r.timings; track t.label) {
+          @for (t of r.timings; track $index) {
             <tr><td>{{ t.label }}</td><td>{{ t.ms | number: '1.0-0' }} ms</td></tr>
           }
         </tbody>

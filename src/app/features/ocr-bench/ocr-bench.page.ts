@@ -54,6 +54,7 @@ export class OcrBenchPage {
   protected readonly mode = signal<BenchMode>('photo');
   protected readonly era = signal<'toutes' | BenchCard['era']>('toutes');
   protected readonly splitBottom = signal(DEFAULT_READ_SETTINGS.splitBottom);
+  protected readonly numberLine = signal(DEFAULT_READ_SETTINGS.numberLine);
   protected readonly threshold = signal<'adaptive' | 'otsu' | 'none'>(
     DEFAULT_READ_SETTINGS.threshold === 'adaptive' || DEFAULT_READ_SETTINGS.threshold === 'otsu'
       ? DEFAULT_READ_SETTINGS.threshold
@@ -131,6 +132,7 @@ export class OcrBenchPage {
       mode: this.mode(),
       threshold: this.threshold(),
       splitBottom: this.splitBottom(),
+      numberLine: this.numberLine(),
       useWhitelist: this.useWhitelist(),
       summary: this.summary(),
       rows: this.exportRows(),
@@ -215,6 +217,7 @@ export class OcrBenchPage {
           ...DEFAULT_READ_SETTINGS,
           threshold: this.threshold(),
           splitBottom: this.splitBottom(),
+          numberLine: this.numberLine(),
           useWhitelist: this.useWhitelist(),
         },
       );

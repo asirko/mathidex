@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { parseBottomText, parseCardName, parseCardNumber, parseSetCode } from './card-text-parser';
+import {
+  parseBottomText,
+  parseCardName,
+  parseCardNumber,
+  parseNumberLine,
+  parseSetCode,
+} from './card-text-parser';
 
 describe('parseCardNumber', () => {
   it('lit un numéro de carte récente', () => {
@@ -120,5 +126,27 @@ describe('parseBottomText', () => {
       number: { localId: '001', total: '193', number: 1, totalNumber: 193 },
       setCode: 'PAL',
     });
+  });
+});
+
+describe('parseNumberLine', () => {
+  it('lit un numéro bien formé', () => {
+    expect(parseNumberLine('| 033/182 @')?.localId).toBe('033');
+  });
+
+  it('tolère une barre lue comme une virgule ou un trait', () => {
+    expect(parseNumberLine('X 173,182 00')).toMatchObject({ localId: '173', total: '182' });
+    expect(parseNumberLine('045|182 ◆')).toMatchObject({ localId: '045', total: '182' });
+  });
+
+  it('coupe un numéro collé dont la barre est lue « 7 » ou « 1 »', () => {
+    expect(parseNumberLine('[0457182100')).toBeNull(); // trop de chiffres : ambigu
+    expect(parseNumberLine('10457182 OO')).toBeNull();
+    expect(parseNumberLine('0457182 ◆')).toMatchObject({ localId: '045', total: '182' });
+    expect(parseNumberLine('1131182')).toMatchObject({ localId: '113', total: '182' });
+  });
+
+  it('ne trouve rien sans numéro', () => {
+    expect(parseNumberLine('HYOGONOSUKE')).toBeNull();
   });
 });
