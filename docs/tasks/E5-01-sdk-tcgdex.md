@@ -16,3 +16,6 @@ compatibilité Angular 22 / service worker.
 - ADR rédigé si le SDK est écarté (ou si le choix est structurant).
 
 ## Notes
+
+Évaluation faite sur `@tcgdex/sdk` 2.9.0. L'utilisateur a choisi le client `HttpClient`
+maison : [ADR 0016](../adr/0016-client-tcgdex-httpclient.md).
