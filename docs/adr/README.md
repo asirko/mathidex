@@ -21,3 +21,4 @@ Modèle : [`template.md`](template.md).
 | [0012](0012-collection-partagee.md) | Collection partagée : `collectionUid` dans `allowedUsers` | Acceptée |
 | [0013](0013-detection-carte-opencv.md) | Détection et redressement de la carte avec OpenCV.js | Acceptée |
 | [0014](0014-aucune-cle-api-versionnee.md) | Aucune clé API versionnée, config Firebase générée | Acceptée |
+| [0015](0015-styles-smacss.md) | Styles centralisés, organisés façon SMACSS | Acceptée |
