@@ -89,16 +89,22 @@ npm run deploy
 Firebase Hosting gère gratuitement les domaines personnalisés, avec un certificat HTTPS
 automatique ([ADR 0010](docs/adr/0010-domaine-personnalise.md)).
 
-1. **Console Firebase** → Hosting → **Ajouter un domaine personnalisé** → `mathidex.lets-code.fr`.
-2. **OVH** → Domaines → `lets-code.fr` → **Zone DNS** :
-   - ajouter l'enregistrement **TXT** de vérification affiché par Firebase
-     (sous-domaine `mathidex`) ;
-   - une fois le domaine vérifié, ajouter les enregistrements **A** (ou le **CNAME**)
-     indiqués par Firebase pour le sous-domaine `mathidex`. Supprimer tout ancien A/CNAME
-     sur `mathidex` qui entrerait en conflit.
-3. Attendre la propagation DNS et la création du certificat (de quelques minutes à 24 h).
-4. **Console Firebase** → Authentication → Paramètres → **Domaines autorisés** → ajouter
-   `mathidex.lets-code.fr`, sinon la connexion Google y échouera.
+1. **Console Firebase** → Hosting → **Ajouter un domaine personnalisé** → `mathidex.lets-code.fr`
+   (sans redirection), mode **Configuration rapide**.
+2. **OVH** → Web Cloud → Noms de domaine → `lets-code.fr` → **Zone DNS** :
+   - supprimer toute entrée existante (A, AAAA, TXT, CNAME) sur `mathidex` ;
+   - ajouter une entrée **CNAME** : sous-domaine `mathidex`, cible `mathidex-5c8e4.web.app`.
+     L'aperçu doit afficher `mathidex.lets-code.fr. IN CNAME mathidex-5c8e4.web.app.`
+     (point final compris).
+3. Firebase → **Valider**, puis attendre la propagation DNS (quelques minutes) et la création
+   du certificat HTTPS (jusqu'à 24 h). Le domaine passe alors à « Connecté ».
+   Vérification : `Resolve-DnsName mathidex.lets-code.fr -Type CNAME -Server 8.8.8.8`.
+4. **Console Firebase** → Authentication (via la recherche si absent du menu) :
+   - si le produit n'est pas encore activé : **Commencer** → Méthode de connexion →
+     **Google** → Activer (nom public `Mathidex`, e-mail d'assistance) ; aucun autre
+     fournisseur ;
+   - Paramètres → **Domaines autorisés** → ajouter `mathidex.lets-code.fr`, sinon la
+     connexion Google y échouera.
 
 ## Sécurité
 
