@@ -81,6 +81,11 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 > dans le texte 34/41, numéro ou nom 35/41, ~1 s par carte. Le nom retrouvable suffira pour
 > proposer des candidats TCGdex (E5).
 
+> Vraies photos (`dataset/photos`, 55 photos de 19 cartes, banc en mode « Vraies photos ») :
+> numéro 2/50 au départ ; détection de la carte robuste aux fonds texturés : 18/55 ; ligne du
+> numéro localisée et lue seule : 31/55. Échecs restants : photos floues ou très de biais,
+> mauvais contour, chiffres cerclés sur cartes brillantes (voir E7-06).
+
 > En parallèle dès le début : E3-01, E3-03, E3-06, E3-08 n'ont aucune dépendance entre elles.
 
 ## E4 — Authentification
@@ -122,6 +127,7 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 | ID | Tâche | Dépend de | Statut |
 | --- | --- | --- | --- |
 | E7-01 | Écran de scan plein écran, sans navigation (réutilise viseur, OCR et parser de E3) ; bouton « Fermer » bien visible et grand pour sortir | E3-12 | ⬜ |
+| E7-06 | Guidage en direct : contour de la carte détecté sur le flux (images réduites, quelques fois par seconde), consignes « rapproche-toi », « mets-toi plus de face », « ne bouge plus », déclenchement automatique quand le contour est stable, net et assez grand ; vérifier la fluidité sur la tablette | E7-01 | ⬜ |
 | E7-02 | Écran de choix : 1 à 3 candidats avec images TCGdex | E7-01, E5-06 | ⬜ |
 | E7-03 | Repli « recherche manuelle » (extension + numéro, ou nom) | E5-03 | ⬜ |
 | E7-04 | Choix de la variante + case « Édition 1 » | E7-02 | ⬜ |
