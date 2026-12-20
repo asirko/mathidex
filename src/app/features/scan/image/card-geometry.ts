@@ -12,10 +12,10 @@ export interface Point {
 /** Coins dans l'ordre : haut-gauche, haut-droit, bas-droit, bas-gauche. */
 export type Corners = [Point, Point, Point, Point];
 
-/** Tolérance sur le ratio largeur/hauteur (perspective, coins arrondis). */
-const RATIO_TOLERANCE = 0.12;
+/** Tolérance sur le ratio largeur/hauteur (perspective d'une photo prise de biais, coins arrondis). */
+const RATIO_TOLERANCE = 0.15;
 /** Part minimale de l'image occupée par la carte. */
-const MIN_AREA_FRACTION = 0.08;
+export const MIN_AREA_FRACTION = 0.04;
 
 /** Range 4 points dans l'ordre haut-gauche, haut-droit, bas-droit, bas-gauche. */
 export function orderCorners(points: Point[]): Corners {
