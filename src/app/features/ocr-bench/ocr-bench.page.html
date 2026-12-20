@@ -8,8 +8,14 @@
     <select [ngModel]="mode()" (ngModelChange)="mode.set($event)" [disabled]="running()">
       <option value="photo">Photo simulée (carte de travers sur un fond)</option>
       <option value="direct">Image directe (carte seule)</option>
+      <option value="real">Vraies photos (dossier local)</option>
     </select>
   </label>
+  @if (mode() === 'real') {
+    <label>Photos
+      <input type="file" accept="image/jpeg" multiple (change)="pickPhotos($event)" [disabled]="running()" />
+    </label>
+  } @else {
   <label>Cartes
     <select [ngModel]="era()" (ngModelChange)="era.set($event)" [disabled]="running()">
       <option value="toutes">Toutes</option>
@@ -17,6 +23,7 @@
       <option value="ancienne">Anciennes</option>
     </select>
   </label>
+  }
   <label>Binarisation
     <select [ngModel]="threshold()" (ngModelChange)="threshold.set($event)" [disabled]="running()">
       <option value="adaptive">Adaptative (locale)</option>
@@ -31,10 +38,16 @@
   @if (running()) {
     <button (click)="stop()">Arrêter</button>
   } @else {
-    <button class="primary" (click)="run()">Lancer ({{ cards().length }} cartes)</button>
+    <button class="primary" (click)="run()" [disabled]="cards().length === 0">Lancer ({{ cards().length }} cartes)</button>
   }
   <button (click)="copy()" [disabled]="rows().length === 0">{{ copied() ? 'Copié !' : 'Copier (JSON)' }}</button>
 </div>
+@if (mode() === 'real') {
+  <p class="hint">
+    Choisis les photos du dossier <code>dataset/photos</code> (elles restent sur l'appareil).
+    {{ photos().length }} photo(s) reconnue(s)@if (unknownPhotos()) {, {{ unknownPhotos() }} ignorée(s) car absentes de la liste}.
+  </p>
+}
 <p class="hint">
   Images TCGdex propres : ce score est le meilleur possible, une vraie photo fera moins bien.
   Il sert à comparer des réglages entre eux.
@@ -59,10 +72,10 @@
       <tr><th></th><th>Carte</th><th>Attendu</th><th>Lu</th><th>Texte bas</th><th>Texte nom</th><th>ms</th></tr>
     </thead>
     <tbody>
-      @for (r of rows(); track r.card.id) {
+      @for (r of rows(); track $index) {
         <tr>
           <td>@if (r.imageUrl) { <img [src]="r.imageUrl" alt="" loading="lazy" /> }</td>
-          <td>{{ r.card.id }}<br /><small>{{ r.card.era }}{{ r.detected ? '' : ' · non détectée' }}</small></td>
+          <td>{{ r.card.id }}<br /><small>{{ r.card.file?.name ?? r.card.era }}{{ r.detected ? '' : ' · non détectée' }}</small></td>
           <td>
             @if (r.expected; as e) {
               {{ e.localId }}/{{ e.total }} {{ e.codes[0] ?? '' }}<br />{{ e.name }}

@@ -6,11 +6,17 @@ import { appVersion } from '../../core/app-version';
 import { CardReaderService, DEFAULT_READ_SETTINGS, ParsedCard } from '../scan/card-reader.service';
 import { BENCH_CARDS, BenchCard } from './bench-cards';
 import { Expected, Score, score } from './bench-scoring';
+import { REAL_PHOTOS } from './real-photos';
 
-type BenchMode = 'direct' | 'photo';
+type BenchMode = 'direct' | 'photo' | 'real';
+
+/** Une entrée du banc : une carte TCGdex, et pour les vraies photos le fichier choisi. */
+interface BenchItem extends BenchCard {
+  file?: File;
+}
 
 interface BenchRow {
-  card: BenchCard;
+  card: BenchItem;
   expected: Expected | null;
   imageUrl: string | null;
   parsed: ParsedCard | null;
@@ -57,11 +63,25 @@ export class OcrBenchPage {
   protected readonly running = signal(false);
   protected readonly rows = signal<BenchRow[]>([]);
   protected readonly copied = signal(false);
+  /** Vraies photos choisies dont le nom figure dans REAL_PHOTOS. */
+  protected readonly photos = signal<File[]>([]);
+  protected readonly unknownPhotos = signal(0);
   private stopRequested = false;
 
-  protected readonly cards = computed(() =>
-    BENCH_CARDS.filter((c) => this.era() === 'toutes' || c.era === this.era()),
+  protected readonly cards = computed<BenchItem[]>(() =>
+    this.mode() === 'real'
+      ? this.photos().map((file) => ({ id: REAL_PHOTOS[file.name], era: 'récente', file }))
+      : BENCH_CARDS.filter((c) => this.era() === 'toutes' || c.era === this.era()),
   );
+
+  protected pickPhotos(event: Event): void {
+    const files = Array.from((event.target as HTMLInputElement).files ?? []);
+    const known = files
+      .filter((f) => f.name in REAL_PHOTOS)
+      .sort((a, b) => a.name.localeCompare(b.name));
+    this.photos.set(known);
+    this.unknownPhotos.set(files.length - known.length);
+  }
 
   protected readonly summary = computed(() => {
     const done = this.rows().filter((r) => r.score);
@@ -133,6 +153,7 @@ export class OcrBenchPage {
   private exportRows() {
     return this.rows().map((r) => ({
       id: r.card.id,
+      photo: r.card.file?.name,
       attendu:
         r.expected &&
         `${r.expected.localId}/${r.expected.total} ${r.expected.codes[0] ?? ''} ${r.expected.name}`,
@@ -151,7 +172,7 @@ export class OcrBenchPage {
   }
 
   private async runOne(
-    card: BenchCard,
+    card: BenchItem,
     index: number,
     sets: Map<string, Promise<string[]>>,
   ): Promise<BenchRow> {
@@ -178,9 +199,13 @@ export class OcrBenchPage {
         codes: card.era === 'récente' ? codes : [],
       };
       row.imageUrl = `${data.image}/low.webp`;
-      const blob = await (await fetch(`${data.image}/high.png`)).blob();
-      const cardImage = await blobToCanvas(blob);
-      const source = this.mode() === 'photo' ? simulatePhoto(cardImage, index) : cardImage;
+      let source: HTMLCanvasElement;
+      if (card.file) {
+        source = await blobToCanvas(card.file);
+      } else {
+        const cardImage = await blobToCanvas(await (await fetch(`${data.image}/high.png`)).blob());
+        source = this.mode() === 'photo' ? simulatePhoto(cardImage, index) : cardImage;
+      }
 
       const start = performance.now();
       const read = await this.reader.read(
@@ -227,7 +252,8 @@ async function fetchSetCodes(setId: string): Promise<string[]> {
 }
 
 async function blobToCanvas(blob: Blob): Promise<HTMLCanvasElement> {
-  const bitmap = await createImageBitmap(blob);
+  // Respecte l'orientation EXIF des photos.
+  const bitmap = await createImageBitmap(blob, { imageOrientation: 'from-image' });
   const canvas = document.createElement('canvas');
   canvas.width = bitmap.width;
   canvas.height = bitmap.height;

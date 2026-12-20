@@ -63,3 +63,6 @@ serviceAccountKey*.json
 
 # Clés API : JAMAIS versionnées (ADR 0014). Config générée par scripts/firebase-config.mjs.
 /src/environments/firebase-config.ts
+
+# Jeu de photos de test (local : données EXIF dont GPS, trop lourd pour git)
+/dataset/
