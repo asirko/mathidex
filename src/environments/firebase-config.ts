@@ -2,7 +2,7 @@
 import { FirebaseOptions } from 'firebase/app';
 
 export const firebaseConfig: FirebaseOptions = {
-  apiKey: "cle-absente-emulateurs-uniquement",
+  apiKey: "AIzaSyBbBj2tGbz87zOfSmiEb84a1WSytfYOUGM",
   authDomain: 'mathidex-5c8e4.firebaseapp.com',
   projectId: 'mathidex-5c8e4',
   storageBucket: 'mathidex-5c8e4.firebasestorage.app',
