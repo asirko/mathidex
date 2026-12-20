@@ -52,7 +52,7 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 | ID | Tâche | Dépend de | Statut |
 | --- | --- | --- | --- |
 | E2-01 | Console Firebase : ajouter `mathidex.lets-code.fr` dans Hosting | E1-04 | ✅ |
-| E2-02 | OVH : enregistrements TXT puis A/CNAME dans la zone `lets-code.fr` | E2-01 | 🟦 |
+| E2-02 | OVH : enregistrement CNAME dans la zone `lets-code.fr`, certificat HTTPS émis | E2-01 | ✅ |
 | E2-03 | Console Firebase : domaine ajouté aux domaines autorisés d'Authentication | E2-01 | ✅ |
 
 ## E3 — Page de test OCR (priorité : valider l'approche sur la tablette)
