@@ -1,11 +1,8 @@
+// Fichier GÉNÉRÉ par scripts/firebase-config.mjs — ne pas modifier, ne jamais committer.
 import { FirebaseOptions } from 'firebase/app';
 
-/**
- * Configuration web Firebase : elle n'est pas secrète (voir README, « Sécurité »).
- * L'accès aux données est protégé par firestore.rules.
- */
 export const firebaseConfig: FirebaseOptions = {
-  apiKey: 'AIzaSyAmFWBx2BYAVuIG_JuWphtTG4007B9Hw_k',
+  apiKey: "cle-absente-emulateurs-uniquement",
   authDomain: 'mathidex-5c8e4.firebaseapp.com',
   projectId: 'mathidex-5c8e4',
   storageBucket: 'mathidex-5c8e4.firebasestorage.app',

@@ -3,15 +3,21 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
+    "config:firebase": "node scripts/firebase-config.mjs",
+    "prestart": "npm run config:firebase",
     "start": "ng serve",
+    "prebuild": "npm run config:firebase",
     "build": "ng build",
+    "prewatch": "npm run config:firebase",
     "watch": "ng build --watch --configuration development",
+    "pretest": "npm run config:firebase",
     "test": "ng test",
+    "prelint": "npm run config:firebase",
     "lint": "ng lint",
     "test:rules": "firebase emulators:exec --only firestore \"vitest run --config vitest.rules.config.mts\"",
     "firebase": "firebase",
     "emulators": "firebase emulators:start --import=.emulators-data --export-on-exit",
-    "deploy": "ng build && firebase deploy --only hosting,firestore"
+    "deploy": "npm run build && firebase deploy --only hosting,firestore"
   },
   "private": true,
   "packageManager": "npm@11.16.0",
