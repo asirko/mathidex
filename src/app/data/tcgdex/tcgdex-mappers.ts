@@ -1,0 +1,127 @@
+import {
+  TcgdexApiCard,
+  TcgdexApiCardBrief,
+  TcgdexApiCardmarketPricing,
+  TcgdexApiSet,
+  TcgdexApiSetBrief,
+  TcgdexApiVariants,
+} from './tcgdex-api.types';
+import {
+  CardmarketPrices,
+  TcgdexCard,
+  TcgdexCardSummary,
+  TcgdexSet,
+  TcgdexSetSummary,
+  TcgdexVariants,
+} from './tcgdex.models';
+
+/** Conversion des réponses brutes TCGdex (voir `tcgdex-api.types.ts`). Fonctions pures. */
+
+export function toSetSummary(raw: TcgdexApiSetBrief): TcgdexSetSummary {
+  return {
+    id: raw.id,
+    name: raw.name,
+    ...optional('logo', nonEmpty(raw.logo)),
+    ...optional('symbol', nonEmpty(raw.symbol)),
+    cardCount: {
+      total: count(raw.cardCount?.total),
+      official: count(raw.cardCount?.official),
+    },
+  };
+}
+
+export function toCardSummary(raw: TcgdexApiCardBrief): TcgdexCardSummary {
+  return {
+    id: raw.id,
+    localId: raw.localId,
+    name: raw.name,
+    ...optional('image', nonEmpty(raw.image)),
+  };
+}
+
+export function toSet(raw: TcgdexApiSet): TcgdexSet {
+  return {
+    ...toSetSummary(raw),
+    ...optional('releaseDate', nonEmpty(raw.releaseDate)),
+    ...optional('serie', raw.serie),
+    ...optional('abbreviation', raw.abbreviation),
+    cards: (raw.cards ?? []).map(toCardSummary),
+  };
+}
+
+export function toCard(raw: TcgdexApiCard): TcgdexCard {
+  return {
+    ...toCardSummary(raw),
+    ...optional('category', nonEmpty(raw.category)),
+    ...optional('rarity', nonEmpty(raw.rarity)),
+    ...optional('illustrator', nonEmpty(raw.illustrator)),
+    ...optional('hp', finite(raw.hp) ?? undefined),
+    types: raw.types ?? [],
+    dexIds: raw.dexId ?? [],
+    set: toSetSummary(raw.set),
+    ...optional('variants', raw.variants ? toVariants(raw.variants) : undefined),
+    ...optional('cardmarket', toCardmarketPrices(raw.pricing?.cardmarket)),
+  };
+}
+
+export function toVariants(raw: TcgdexApiVariants): TcgdexVariants {
+  return {
+    normal: raw.normal === true,
+    reverse: raw.reverse === true,
+    holo: raw.holo === true,
+    firstEdition: raw.firstEdition === true,
+  };
+}
+
+/** `undefined` sans prix, ou si la devise n'est pas l'euro. */
+export function toCardmarketPrices(
+  raw: TcgdexApiCardmarketPricing | null | undefined,
+): CardmarketPrices | undefined {
+  if (!raw || raw.unit !== 'EUR') {
+    return undefined;
+  }
+  return {
+    updated: raw.updated,
+    ...optional('idProduct', finite(raw.idProduct) ?? undefined),
+    normal: {
+      avg: price(raw.avg),
+      low: price(raw.low),
+      trend: price(raw.trend),
+      avg1: price(raw.avg1),
+      avg7: price(raw.avg7),
+      avg30: price(raw.avg30),
+    },
+    holo: {
+      avg: price(raw['avg-holo']),
+      low: price(raw['low-holo']),
+      trend: price(raw['trend-holo']),
+      avg1: price(raw['avg1-holo']),
+      avg7: price(raw['avg7-holo']),
+      avg30: price(raw['avg30-holo']),
+    },
+  };
+}
+
+/** Un prix négatif ou non numérique est une donnée invalide : `null`. */
+function price(value: unknown): number | null {
+  const n = finite(value);
+  return n !== null && n >= 0 ? n : null;
+}
+
+function finite(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+
+function count(value: unknown): number {
+  const n = finite(value);
+  return n !== null && n >= 0 ? Math.floor(n) : 0;
+}
+
+function nonEmpty(value: string | undefined): string | undefined {
+  return value?.trim() ? value : undefined;
+}
+
+/** `{ key: value }`, ou `{}` si la valeur est absente : pas de clés à `undefined`. */
+function optional<K extends string, V>(key: K, value: V | undefined): Partial<Record<K, V>> {
+  return value === undefined ? {} : ({ [key]: value } as Record<K, V>);
+}
