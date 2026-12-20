@@ -121,7 +121,7 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 
 | ID | Tâche | Dépend de | Statut |
 | --- | --- | --- | --- |
-| E7-01 | Écran de scan (réutilise viseur, OCR et parser de E3) | E3-12 | ⬜ |
+| E7-01 | Écran de scan plein écran, sans navigation (réutilise viseur, OCR et parser de E3) ; bouton « Fermer » bien visible et grand pour sortir | E3-12 | ⬜ |
 | E7-02 | Écran de choix : 1 à 3 candidats avec images TCGdex | E7-01, E5-06 | ⬜ |
 | E7-03 | Repli « recherche manuelle » (extension + numéro, ou nom) | E5-03 | ⬜ |
 | E7-04 | Choix de la variante + case « Édition 1 » | E7-02 | ⬜ |
