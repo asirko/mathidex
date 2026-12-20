@@ -9,7 +9,7 @@ Modèle : [`template.md`](template.md).
 | --- | --- | --- |
 | [0001](0001-stack-angular.md) | Angular 22 standalone, signals, sans SSR | Acceptée |
 | [0002](0002-firebase-spark-sans-serveur.md) | Firebase Spark, aucun code serveur, aucune photo stockée | Acceptée |
-| [0003](0003-liste-blanche-allowedusers.md) | Accès limité par une liste blanche `allowedUsers` dans Firestore | Acceptée |
+| [0003](0003-liste-blanche-allowedusers.md) | Accès limité par une liste blanche `allowedUsers` dans Firestore | Acceptée (en partie remplacée par 0017) |
 | [0004](0004-price-history-tableau.md) | `priceHistory` en tableau plafonné à 50 entrées | Acceptée |
 | [0005](0005-pas-d-app-check.md) | Pas d'App Check | Acceptée |
 | [0006](0006-ocr-tesseract-navigateur.md) | OCR Tesseract.js dans le navigateur, fichiers servis par notre Hosting | Acceptée |
@@ -18,7 +18,8 @@ Modèle : [`template.md`](template.md).
 | [0009](0009-deploiement-main-uniquement.md) | Déploiement à chaque push sur `main`, sans prévisualisation de PR | Acceptée |
 | [0010](0010-domaine-personnalise.md) | Domaine `mathidex.lets-code.fr` | Acceptée |
 | [0011](0011-design-arene.md) | Design « Arène » : thèmes clair et sombre, tablette et téléphone | Acceptée |
-| [0012](0012-collection-partagee.md) | Collection partagée : `collectionUid` dans `allowedUsers` | Acceptée |
+| [0012](0012-collection-partagee.md) | Collection partagée : `collectionUid` dans `allowedUsers` | Remplacée par 0017 |
 | [0013](0013-detection-carte-opencv.md) | Détection et redressement de la carte avec OpenCV.js | Acceptée |
 | [0014](0014-aucune-cle-api-versionnee.md) | Aucune clé API versionnée, config Firebase générée | Acceptée |
 | [0015](0015-styles-smacss.md) | Styles centralisés, organisés façon SMACSS | Acceptée |
+| [0017](0017-collections-et-membres.md) | Collections partagées : membres et rôles (`owner`, `editor`, `viewer`) | Acceptée |

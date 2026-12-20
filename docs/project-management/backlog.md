@@ -22,7 +22,7 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 | E0-05 | Dossier `docs/` : ADR, backlog, tâches ; `CLAUDE.md` | — | ✅ |
 | E0-06 | Firebase : `@angular/fire`, `firebase-tools`, `firebase.json`, `.firebaserc`, scripts npm | E0-01 | ✅ |
 | E0-07 | Émulateurs Auth + Firestore + Hosting configurés | E0-06 | ✅ |
-| E0-08 | Règles Firestore (liste blanche + `users/{uid}`) | E0-06 | ✅ |
+| E0-08 | Règles Firestore (liste blanche + `users/{uid}`, remplacé par `collections` en E4-05) | E0-06 | ✅ |
 | E0-09 | Tests des règles sur l'émulateur (Vitest, config Node séparée) | E0-07, E0-08 | ✅ |
 | E0-10 | README en français (installation, émulateurs, déploiement, domaine) | E0-06 | ✅ |
 | E0-11 | Shell de l'app : layout tablette (portrait/paysage), navigation, thème | E0-01, D-02 | ✅ |
@@ -95,9 +95,9 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 | E4-01 | `AuthService` (signals) : connexion Google, déconnexion, utilisateur courant | E0-06 | ⬜ |
 | E4-02 | Page de connexion + garde de route | E4-01, E0-11 | ⬜ |
 | E4-03 | Message clair « compte non autorisé » si l'e-mail n'est pas en liste blanche | E4-02, E0-08 | ⬜ |
-| E4-04 | Créer les documents `allowedUsers/{email}` dans la console (manuel) | E0-08 | ⬜ |
-| E4-05 | Collection partagée ([ADR 0012](../adr/0012-collection-partagee.md)) : règles `collectionUid` + lecture de son propre `allowedUsers`, tests des règles | E0-09 | ⬜ |
-| E4-06 | Ouvrir la collection de `collectionUid` à la connexion, bandeau « Collection de Mathis » | E4-01, E4-05 | ⬜ |
+| E4-04 | Créer dans la console les documents `allowedUsers/{email}` et la collection de Mathis avec ses membres (manuel) | E0-08, E4-05 | ⬜ |
+| E4-05 | Collections partagées ([ADR 0017](../adr/0017-collections-et-membres.md)) : règles `collections/{id}` et `cards` selon le rôle (`owner`, `editor`, `viewer`), requête « mes collections », tests des règles | E0-09 | ⬜ |
+| E4-06 | Collection active ([ADR 0017](../adr/0017-collections-et-membres.md)) : choix à la connexion (la sienne, sinon la seule, sinon écran de choix), changement depuis l'en-tête, bandeau « Tu modifies / Tu regardes la collection de Mathis », boutons masqués pour un lecteur | E4-01, E4-05, E4-02 | ⬜ |
 
 ## E5 — Données TCGdex
 
@@ -115,7 +115,7 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 | ID | Tâche | Dépend de | Statut |
 | --- | --- | --- | --- |
 | E6-01 | Modèle TypeScript `CollectionCard` (variant, prix, historique) | E0-01 | ⬜ |
-| E6-02 | `CollectionRepository` Firestore : lister, ajouter, incrémenter la quantité, supprimer | E6-01, E4-01 | ⬜ |
+| E6-02 | `CollectionRepository` Firestore sur `collections/{id}/cards` de la collection active : lister, ajouter, incrémenter la quantité, supprimer | E6-01, E4-06 | ⬜ |
 | E6-03 | Fusion des doublons : même `tcgdexId` + `variant` → quantité +1 | E6-02 | ⬜ |
 | E6-04 | Page collection : grille d'images, tri, recherche, total estimé | E6-02, E0-11 | ⬜ |
 | E6-05 | Fiche carte : quantité, état, variante, suppression | E6-04 | ⬜ |

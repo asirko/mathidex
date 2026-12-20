@@ -58,7 +58,10 @@ npm run deploy         # déploiement manuel
 
 ## Modèle de données
 
-`users/{uid}/cards/{docId}` : `tcgdexId`, `setId`, `localId`, `name`, `imageUrl`,
+`collections/{collectionId}` : `name`, `members: { <uid>: "owner" | "editor" | "viewer" }`
+(géré dans la console, [ADR 0017](docs/adr/0017-collections-et-membres.md)).
+
+`collections/{collectionId}/cards/{docId}` : `tcgdexId`, `setId`, `localId`, `name`, `imageUrl`,
 `variant` (`normal | reverse | holo | firstEdition`), `quantity`, `condition?`, `addedAt`,
 `estimatedPrice { eur, source: "cardmarket", fetchedAt }`,
 `verifiedPrice? { eur, verifiedAt }`, `priceHistory: { eur, date }[]` (≤ 50, ajout si

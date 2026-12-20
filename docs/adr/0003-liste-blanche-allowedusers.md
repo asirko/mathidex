@@ -1,6 +1,6 @@
 # 0003 — Accès limité par une liste blanche `allowedUsers` dans Firestore
 
-- **Statut** : Acceptée
+- **Statut** : Acceptée (dernier point remplacé par [0017](0017-collections-et-membres.md))
 - **Date** : 2026-12-17
 
 ## Contexte

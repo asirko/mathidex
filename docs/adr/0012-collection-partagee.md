@@ -1,6 +1,6 @@
 # 0012 — Collection partagée : rattacher un compte à la collection de Mathis
 
-- **Statut** : Acceptée
+- **Statut** : Remplacée par [0017](0017-collections-et-membres.md)
 - **Date** : 2026-12-17
 
 ## Contexte
