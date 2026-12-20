@@ -10,7 +10,11 @@ carte TCGdex → ajout en collection avec estimation de prix. Dépôt **public**
   Cloud Functions, **pas** de Cloud Storage. Aucune photo stockée ni envoyée.
 - **Aucune installation globale** : tout en devDependencies, via `npx` ou scripts npm.
   Node 24 (`.nvmrc`). La CI utilise `npm ci`.
-- **Aucun secret commité** (la config web Firebase n'en est pas un). Pas de données
+- 🚨 **TRÈS IMPORTANT : aucune clé API, d'aucune sorte, n'est JAMAIS versionnée.** Pas même
+  la clé web Firebase. Toute clé vit hors du dépôt : `.env` local ou fichier généré, tous
+  deux dans le `.gitignore`, et secrets GitHub pour la CI ([ADR 0014](docs/adr/0014-aucune-cle-api-versionnee.md)).
+  Avant chaque commit, vérifier qu'aucune clé (`AIza…`, `sk-…`, jetons…) n'est indexée.
+- **Aucun secret commité** de quelque nature que ce soit. Pas de données
   personnelles (e-mails…) dans le dépôt : la liste blanche est dans Firestore.
 - OCR : Tesseract.js chargé à la demande, fichiers servis par notre Hosting (pas de CDN).
 - Interface et textes en français.
@@ -47,7 +51,8 @@ npm run deploy         # déploiement manuel
 - [`README.md`](README.md) — installation, déploiement, liste blanche, domaine.
 - [`firestore.rules`](firestore.rules) et [`tests/rules/`](tests/rules/) — sécurité des données.
 - [`firebase.json`](firebase.json), [`.firebaserc`](.firebaserc) — config Firebase (projet `mathidex-5c8e4`).
-- [`src/environments/`](src/environments/) — config web Firebase, émulateurs en dev.
+- [`src/environments/`](src/environments/) — environnements ; `firebase-config.ts` y est
+  **généré** par [`scripts/firebase-config.mjs`](scripts/firebase-config.mjs) (ignoré par git).
 - [`src/app/app.config.ts`](src/app/app.config.ts) — providers (Firebase, service worker).
 - [`ngsw-config.json`](ngsw-config.json) — cache du service worker.
 

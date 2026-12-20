@@ -20,3 +20,4 @@ Modèle : [`template.md`](template.md).
 | [0011](0011-design-arene.md) | Design « Arène » : thèmes clair et sombre, tablette et téléphone | Acceptée |
 | [0012](0012-collection-partagee.md) | Collection partagée : `collectionUid` dans `allowedUsers` | Acceptée |
 | [0013](0013-detection-carte-opencv.md) | Détection et redressement de la carte avec OpenCV.js | Acceptée |
+| [0014](0014-aucune-cle-api-versionnee.md) | Aucune clé API versionnée, config Firebase générée | Acceptée |

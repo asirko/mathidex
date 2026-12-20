@@ -102,8 +102,19 @@ automatique ([ADR 0010](docs/adr/0010-domaine-personnalise.md)).
 
 ## Sécurité
 
-- La configuration web Firebase (`src/environments/firebase-config.ts`) est **publique par
-  nature** : elle identifie le projet, elle ne donne aucun droit. La protection repose sur
-  [`firestore.rules`](firestore.rules), testées dans [`tests/rules/`](tests/rules/).
+- 🚨 **Aucune clé API, d'aucune sorte, n'est jamais versionnée**
+  ([ADR 0014](docs/adr/0014-aucune-cle-api-versionnee.md)). `src/environments/firebase-config.ts`
+  est généré par `npm run config:firebase` (lancé avant `start`, `build`, `test`, `lint`) à
+  partir de la variable `FIREBASE_API_KEY` ou du fichier `.env` local, tous deux hors dépôt :
+
+  ```
+  FIREBASE_API_KEY=<clé web Firebase>
+  ```
+
+  Sans clé, une clé factice est utilisée : l'appli ne fonctionne alors qu'avec les émulateurs.
+  En CI, la clé vient du secret GitHub `FIREBASE_API_KEY`.
+- La clé web Firebase doit être restreinte dans Google Cloud (référents HTTP du site et API
+  Firebase uniquement). L'accès aux données repose sur [`firestore.rules`](firestore.rules),
+  testées dans [`tests/rules/`](tests/rules/).
 - Aucun autre secret n'est commité : le compte de service n'existe que dans les secrets
   GitHub. Le [`.gitignore`](.gitignore) exclut les fichiers `.env` et les clés de service.
