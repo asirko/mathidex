@@ -5,7 +5,7 @@
   align-items: baseline;
   gap: 16px;
   h1 { margin: 0; font-size: 1.4rem; }
-  small { font-size: 0.8rem; font-weight: 400; color: #666; }
+  small { font-size: 0.8rem; font-weight: 400; color: var(--texte-2); }
 }
 
 .controls {
@@ -21,15 +21,15 @@
 button {
   min-height: 44px;
   padding: 0 16px;
-  border: 1px solid #bbb;
+  border: 1px solid var(--trait);
   border-radius: 10px;
-  background: #fff;
+  background: var(--panneau);
   font-size: 1rem;
-  &.primary { background: #d62828; border-color: #d62828; color: #fff; font-weight: 600; }
+  &.primary { background: var(--action); border-color: var(--action); color: var(--action-texte); font-weight: 600; }
   &:disabled { opacity: 0.5; }
 }
 
-.hint { color: #666; font-size: 0.85rem; }
+.hint { color: var(--texte-2); font-size: 0.85rem; }
 
 .summary {
   display: grid;
@@ -37,15 +37,15 @@ button {
   gap: 8px;
   margin: 12px 0;
   &.running { opacity: 0.7; }
-  div { background: #f4f4f4; border-radius: 10px; padding: 8px 10px; display: grid; }
-  span { font-size: 0.75rem; color: #666; }
+  div { background: var(--panneau-2); border-radius: 10px; padding: 8px 10px; display: grid; }
+  span { font-size: 0.75rem; color: var(--texte-2); }
   strong { font-size: 1.3rem; }
-  em { font-size: 0.75rem; color: #666; font-style: normal; }
+  em { font-size: 0.75rem; color: var(--texte-2); font-style: normal; }
 }
 
 table { border-collapse: collapse; width: 100%; font-size: 0.8rem; }
-td, th { padding: 4px 6px; border-bottom: 1px solid #eee; text-align: left; vertical-align: top; }
+td, th { padding: 4px 6px; border-bottom: 1px solid var(--trait); text-align: left; vertical-align: top; }
 img { width: 48px; border-radius: 3px; }
 code { white-space: pre-wrap; font-size: 0.75rem; }
-.ok { color: #1b7f3b; font-weight: 600; }
-.ko { color: #b00020; font-weight: 600; }
+.ok { color: var(--succes); font-weight: 600; }
+.ko { color: var(--erreur); font-weight: 600; }

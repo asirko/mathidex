@@ -10,8 +10,8 @@
   align-items: baseline;
   gap: 12px;
   h1 { margin: 0; font-size: 1.4rem; }
-  .version { font-size: 0.8rem; font-weight: 400; color: #666; }
-  .status { color: #555; font-size: 0.9rem; }
+  .version { font-size: 0.8rem; font-weight: 400; color: var(--texte-2); }
+  .status { color: var(--texte-2); font-size: 0.9rem; }
 }
 
 .layout {
@@ -27,7 +27,7 @@
 .video-box {
   position: relative;
   height: min(70vh, 640px);
-  background: #111;
+  background: #111; // fond de la vidéo et repères du viseur : couleurs de mise au point, hors thème
   border-radius: 12px;
   overflow: hidden;
   &.hidden { display: none; }
@@ -62,14 +62,14 @@
 button, .button {
   min-height: 48px;
   padding: 0 18px;
-  border: 1px solid #bbb;
+  border: 1px solid var(--trait);
   border-radius: 10px;
-  background: #fff;
+  background: var(--panneau);
   font-size: 1rem;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  &.primary { background: #d62828; border-color: #d62828; color: #fff; font-weight: 600; }
+  &.primary { background: var(--action); border-color: var(--action); color: var(--action-texte); font-weight: 600; }
   &:disabled { opacity: 0.5; }
 }
 
@@ -82,16 +82,16 @@ button, .button {
   select { min-height: 36px; }
 }
 
-.hint { color: #666; font-size: 0.85rem; }
-.error { color: #b00020; font-weight: 600; }
+.hint { color: var(--texte-2); font-size: 0.85rem; }
+.error { color: var(--erreur); font-weight: 600; }
 .busy { font-weight: 600; }
 
 .parsed {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
   gap: 8px;
-  div { background: #f4f4f4; border-radius: 10px; padding: 8px 10px; display: grid; }
-  span { font-size: 0.75rem; color: #666; }
+  div { background: var(--panneau-2); border-radius: 10px; padding: 8px 10px; display: grid; }
+  span { font-size: 0.75rem; color: var(--texte-2); }
   strong { font-size: 1.3rem; overflow-wrap: anywhere; }
   .small { font-size: 0.95rem; }
 }
@@ -104,12 +104,12 @@ button, .button {
   .thumbs { width: 160px; flex: none; img { width: 100%; border-radius: 6px; } }
   .zones { min-width: 0; flex: 1; }
   figure { margin: 0 0 12px; }
-  figcaption { font-size: 0.8rem; color: #555; }
-  figure img { display: block; max-width: 100%; border: 1px solid #ddd; margin-top: 4px; }
-  pre { white-space: pre-wrap; background: #f4f4f4; padding: 6px; margin: 4px 0 0; font-size: 0.85rem; }
+  figcaption { font-size: 0.8rem; color: var(--texte-2); }
+  figure img { display: block; max-width: 100%; border: 1px solid var(--trait); margin-top: 4px; }
+  pre { white-space: pre-wrap; background: var(--panneau-2); padding: 6px; margin: 4px 0 0; font-size: 0.85rem; }
 }
 
 table { border-collapse: collapse; width: 100%; font-size: 0.85rem; margin-top: 8px; }
-td, th { padding: 4px 6px; border-bottom: 1px solid #eee; text-align: left; }
+td, th { padding: 4px 6px; border-bottom: 1px solid var(--trait); text-align: left; }
 
 h2 { font-size: 1.05rem; display: flex; align-items: center; gap: 12px; margin-top: 20px; }
