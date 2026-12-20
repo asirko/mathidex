@@ -92,7 +92,7 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 
 | ID | Tâche | Dépend de | Statut |
 | --- | --- | --- | --- |
-| E4-01 | `AuthService` (signals) : connexion Google, déconnexion, utilisateur courant | E0-06 | ⬜ |
+| E4-01 | `AuthService` (signals) : connexion Google, déconnexion, utilisateur courant | E0-06 | 🟦 |
 | E4-02 | Page de connexion + garde de route | E4-01, E0-11 | ⬜ |
 | E4-03 | Message clair « compte non autorisé » si l'e-mail n'est pas en liste blanche | E4-02, E0-08 | ⬜ |
 | E4-04 | Créer dans la console les documents `allowedUsers/{email}` et la collection de Mathis avec ses membres (manuel) | E0-08, E4-05 | ⬜ |
