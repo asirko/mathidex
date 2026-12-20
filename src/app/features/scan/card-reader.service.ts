@@ -67,6 +67,8 @@ export interface ParsedCard {
 export interface ReadResult {
   method: CardMethod;
   corners: Corners | null;
+  /** La carte redressée était à l'envers (carte couchée sur la photo) : relue après un demi-tour. */
+  flipped: boolean;
   detectionError: string | null;
   card: HTMLCanvasElement;
   bottom: ZoneRead;
@@ -117,11 +119,43 @@ export class CardReaderService {
       }
     }
     const found = corners;
-    const card = found
+    let card = found
       ? await time('Redressement', () => this.detector.warp(source, found))
       : await time('Recadrage', () => normalizeCard(source, fallback));
 
     // Phase 2 : lire les zones.
+    let zones = await this.readZones(card, settings, time, timings);
+    // Une carte couchée sur la photo est redressée dans un sens arbitraire : sans numéro lu,
+    // on retente à l'envers et on garde la lecture la plus complète.
+    let flipped = false;
+    if (found && !zones.parsed.number) {
+      const turned = rotate180(card);
+      const retry = await this.readZones(turned, settings, time, timings);
+      if (retry.parsed.number || (!zones.parsed.name && retry.parsed.name)) {
+        card = turned;
+        zones = retry;
+        flipped = true;
+      }
+    }
+
+    return {
+      method: found ? 'contour détecté' : 'repli',
+      corners: found,
+      flipped,
+      detectionError,
+      card,
+      ...zones,
+      timings,
+    };
+  }
+
+  /** Phase 2 : zones → prétraitement → OCR → parsing. */
+  private async readZones(
+    card: HTMLCanvasElement,
+    settings: ReadSettings,
+    time: <T>(label: string, fn: () => T | Promise<T>) => Promise<T>,
+    timings: ReadResult['timings'],
+  ): Promise<Pick<ReadResult, 'bottom' | 'name' | 'parsed'>> {
     const bottomParts = settings.splitBottom
       ? splitZone(settings.bottomZone)
       : [settings.bottomZone];
@@ -160,14 +194,9 @@ export class CardReaderService {
     }));
 
     return {
-      method: found ? 'contour détecté' : 'repli',
-      corners: found,
-      detectionError,
-      card,
       bottom: { ...bottomPrep, ocr: bottomOcr },
       name: namePrep && nameOcr ? { ...namePrep, ocr: nameOcr } : null,
       parsed,
-      timings,
     };
   }
 
@@ -180,6 +209,19 @@ export class CardReaderService {
     });
     return { raw, processed, threshold, inverted };
   }
+}
+
+/** Copie de la carte tournée d'un demi-tour. */
+function rotate180(card: HTMLCanvasElement): HTMLCanvasElement {
+  const out = document.createElement('canvas');
+  out.width = card.width;
+  out.height = card.height;
+  const ctx = out.getContext('2d');
+  if (!ctx) throw new Error('Canvas 2D indisponible');
+  ctx.translate(card.width, card.height);
+  ctx.rotate(Math.PI);
+  ctx.drawImage(card, 0, 0);
+  return out;
 }
 
 /** Coupe une zone en deux moitiés qui se chevauchent un peu. */

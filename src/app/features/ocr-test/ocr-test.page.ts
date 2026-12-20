@@ -41,7 +41,8 @@ interface ZoneAnalysis {
 }
 
 type SourceKind = 'photo' | 'vidéo' | 'fichier';
-type CardMethod = 'contour détecté' | 'cadre de visée' | 'image entière';
+type CardMethod =
+  'contour détecté' | 'contour détecté, carte retournée' | 'cadre de visée' | 'image entière';
 
 /** Image de départ, gardée pour relancer l'analyse ou la télécharger. */
 interface SourceImage {
@@ -279,11 +280,13 @@ export class OcrTestPage implements OnDestroy {
           read.corners ?? rectCorners(source.fallback),
           !!read.corners,
         ),
-        method: read.corners
-          ? 'contour détecté'
-          : source.kind === 'fichier'
-            ? 'image entière'
-            : 'cadre de visée',
+        method: read.flipped
+          ? 'contour détecté, carte retournée'
+          : read.corners
+            ? 'contour détecté'
+            : source.kind === 'fichier'
+              ? 'image entière'
+              : 'cadre de visée',
         detectionError: read.detectionError,
         cardUrl: this.drawCardPreview(read.card),
         bottom: zoneView(read.bottom),
