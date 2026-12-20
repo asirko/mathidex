@@ -1,0 +1,35 @@
+// Module puce : filtres et choix, enfoncés avec aria-pressed.
+
+.puces {
+  display: flex;
+  gap: var(--esp);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.puce {
+  flex: none;
+  min-height: 40px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--panneau);
+  border: 1px solid var(--trait);
+  color: var(--texte);
+  font-size: var(--t-petit);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.puce[aria-pressed='true'] {
+  background: var(--action-doux);
+  border-color: var(--action);
+}
+
+.puce__pastille {
+  width: 10px;
+  height: 10px;
+  background: var(--rarete);
+  transform: rotate(45deg);
+}

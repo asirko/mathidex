@@ -1,0 +1,48 @@
+// SMACSS — Layout : la coquille de l'application (composant shell).
+// Téléphone et tablette portrait : navigation en bas. Tablette paysage : sur le côté.
+
+.l-app {
+  display: grid;
+  grid-template-areas:
+    'bandeau'
+    'entete'
+    'contenu'
+    'nav';
+  grid-template-rows: auto auto 1fr auto;
+  height: 100dvh;
+}
+
+.l-app__bandeau {
+  grid-area: bandeau;
+}
+
+.l-app__entete {
+  grid-area: entete;
+}
+
+.l-app__nav {
+  grid-area: nav;
+}
+
+.l-app__contenu {
+  grid-area: contenu;
+  overflow-y: auto;
+  padding: 0 calc(var(--esp) * 2) calc(var(--esp) * 3);
+}
+
+@media (min-width: 600px) {
+  .l-app__contenu {
+    padding: 0 calc(var(--esp) * 3) calc(var(--esp) * 4);
+  }
+}
+
+@media (min-width: 900px) and (orientation: landscape) {
+  .l-app {
+    grid-template-areas:
+      'nav bandeau'
+      'nav entete'
+      'nav contenu';
+    grid-template-columns: 104px 1fr;
+    grid-template-rows: auto auto 1fr;
+  }
+}

@@ -1,2 +1,23 @@
-html, body { margin: 0; }
-body { background: #fafafa; color: #1a1a1a; }
+// Styles globaux de Mathidex, organisés façon SMACSS (ADR 0015).
+// Les composants n'ajoutent que leur placement dans leur contexte.
+
+@use 'styles/theme';
+@use 'styles/fonts';
+@use 'styles/base';
+
+@use 'styles/layout/app';
+
+@use 'styles/modules/texte';
+@use 'styles/modules/panneau';
+@use 'styles/modules/barre';
+@use 'styles/modules/carte';
+@use 'styles/modules/grille';
+@use 'styles/modules/puce';
+@use 'styles/modules/recherche';
+@use 'styles/modules/bouton';
+@use 'styles/modules/compteur';
+@use 'styles/modules/bandeau';
+@use 'styles/modules/entete';
+@use 'styles/modules/nav';
+
+@use 'styles/state';

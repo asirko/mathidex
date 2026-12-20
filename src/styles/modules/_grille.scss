@@ -1,0 +1,26 @@
+// Module grille : grille de cartes. 3 colonnes au téléphone, 4 à 5 en tablette portrait,
+// 6 en tablette paysage (ADR 0011). `--colonnes` permet de forcer une valeur.
+
+.grille {
+  display: grid;
+  grid-template-columns: repeat(var(--colonnes, 3), minmax(0, 1fr));
+  gap: calc(var(--esp) * 2) calc(var(--esp) * 1.5);
+}
+
+@media (min-width: 600px) {
+  .grille {
+    --colonnes: 4;
+  }
+}
+
+@media (min-width: 760px) {
+  .grille {
+    --colonnes: 5;
+  }
+}
+
+@media (min-width: 900px) and (orientation: landscape) {
+  .grille {
+    --colonnes: 6;
+  }
+}

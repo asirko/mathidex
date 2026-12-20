@@ -1,0 +1,24 @@
+// Module en-tête : titre de l'écran (ou logo) et boutons d'outils.
+
+.entete {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--esp) * 1.5);
+  padding: calc(var(--esp) * 1.5) calc(var(--esp) * 2);
+}
+
+.entete__titre {
+  flex: 1;
+  min-width: 0;
+}
+
+.entete__titre--logo {
+  font-size: var(--t-moyen);
+  letter-spacing: 0.04em;
+}
+
+@media (min-width: 600px) {
+  .entete {
+    padding: calc(var(--esp) * 2) calc(var(--esp) * 3);
+  }
+}

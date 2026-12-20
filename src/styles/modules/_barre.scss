@@ -1,0 +1,18 @@
+// Module barre : progression nette, or quand la série est complète.
+
+.barre {
+  height: 8px;
+  background: var(--panneau-2);
+  overflow: hidden;
+}
+
+.barre > span {
+  display: block;
+  height: 100%;
+  background: var(--action);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+}
+
+.barre--complete > span {
+  background: var(--or);
+}

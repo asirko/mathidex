@@ -1,0 +1,85 @@
+// SMACSS — Theme. Seul fichier où apparaissent des couleurs (ADR 0011, ADR 0015).
+// Le thème suit l'appareil ; `data-theme` sur <html> le force (ThemeService).
+
+@mixin sombre {
+  color-scheme: dark;
+  --fond: #0e1020;
+  --panneau: #1a1d36;
+  --panneau-2: #24284a;
+  --texte: #f2f3fa;
+  --texte-2: #8d92b5;
+  --trait: #2e3360;
+  --or: #f5b82e;
+  --or-doux: rgb(245 184 46 / 0.14);
+  // Action principale (Scanner, boutons, liens, focus) : jamais l'or.
+  --action: #3fd0e0;
+  --action-texte: #08111a;
+  --action-doux: rgb(63 208 224 / 0.14);
+  --erreur: #ff6b7a;
+  --succes: #4fd18b;
+  // Liserés de rareté
+  --rarete-commune: #6e7397;
+  --rarete-rare: #4c8dff;
+  --rarete-ultra: #a774ff;
+  --rarete-secrete: var(--or);
+  --ombre-carte: 0 6px 18px rgb(0 0 0 / 0.45);
+}
+
+@mixin clair {
+  color-scheme: light;
+  --fond: #f3f4f9;
+  --panneau: #ffffff;
+  --panneau-2: #e8eaf4;
+  --texte: #15172c;
+  --texte-2: #5e6386;
+  --trait: #d5d8e8;
+  --or: #8f5d00;
+  --or-doux: rgb(184 122 0 / 0.12);
+  --action: #00778a;
+  --action-texte: #ffffff;
+  --action-doux: rgb(0 119 138 / 0.1);
+  --erreur: #b00020;
+  --succes: #1b7f3b;
+  --rarete-commune: #a3a8c3;
+  --rarete-rare: #2f6fe0;
+  --rarete-ultra: #7b45e0;
+  --rarete-secrete: #c88a00;
+  --ombre-carte: 0 4px 12px rgb(21 23 44 / 0.16);
+}
+
+:root,
+[data-theme='sombre'] {
+  @include sombre;
+}
+
+[data-theme='clair'] {
+  @include clair;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    @include clair;
+  }
+}
+
+// Échelle et formes, communes aux deux thèmes.
+:root {
+  --police-titre: 'Chakra Petch', system-ui, sans-serif;
+  --police-texte: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --t-petit: 0.875rem; // 14 px, plancher
+  --t-normal: 1rem;
+  --t-moyen: 1.25rem;
+  --t-grand: 1.75rem;
+  --t-geant: clamp(2.75rem, 7vw, 4.5rem);
+  --esp: 8px;
+  --coupe: 14px;
+  --coupe-grande: 28px;
+  --cible: 48px; // zone tactile minimale
+  --forme-coupee: polygon(
+    0 0,
+    calc(100% - var(--coupe)) 0,
+    100% var(--coupe),
+    100% 100%,
+    0 100%
+  );
+}

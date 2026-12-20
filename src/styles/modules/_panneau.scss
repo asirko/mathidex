@@ -1,0 +1,51 @@
+// Module panneau : bloc à coin coupé en haut à droite.
+
+.panneau {
+  position: relative;
+  isolation: isolate;
+  padding: calc(var(--esp) * 2.5);
+}
+
+.panneau::before,
+.panneau::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  clip-path: var(--forme-coupee);
+}
+
+.panneau::before {
+  inset: 0;
+  background: var(--trait);
+}
+
+.panneau::after {
+  inset: 1px;
+  background: var(--panneau);
+}
+
+.panneau--fort {
+  --coupe: var(--coupe-grande);
+}
+
+.panneau--fort::before {
+  background: linear-gradient(135deg, var(--trait) 60%, var(--or));
+}
+
+.panneau__titre {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--esp);
+  margin-bottom: calc(var(--esp) * 2);
+}
+
+.panneau__titre a {
+  color: var(--action);
+  font-size: var(--t-petit);
+  font-weight: 600;
+  text-decoration: none;
+  min-height: var(--cible);
+  display: inline-flex;
+  align-items: center;
+}

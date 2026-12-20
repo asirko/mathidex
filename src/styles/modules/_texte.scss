@@ -1,0 +1,17 @@
+// Module texte : chiffres, montants, texte secondaire.
+
+.chiffre {
+  font-family: var(--police-titre);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+// L'or est réservé à la valeur et aux cartes rares (ADR 0011).
+.euros {
+  color: var(--or);
+}
+
+.discret {
+  color: var(--texte-2);
+  font-size: var(--t-petit);
+}

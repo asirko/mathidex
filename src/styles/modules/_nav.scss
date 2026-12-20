@@ -1,0 +1,83 @@
+// Module nav : navigation principale à 3 entrées, « Scanner » toujours mis en avant.
+// Barre horizontale en bas ; colonne sur le côté en tablette paysage.
+
+.nav {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: end;
+  gap: var(--esp);
+  padding: 6px calc(var(--esp) * 2) max(8px, env(safe-area-inset-bottom));
+  background: var(--panneau);
+  border-top: 1px solid var(--trait);
+}
+
+.nav__lien {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 56px;
+  color: var(--texte-2);
+  text-decoration: none;
+  font-size: var(--t-petit);
+  font-weight: 600;
+}
+
+.nav__lien[aria-current='page'] {
+  color: var(--texte);
+}
+
+.nav__lien[aria-current='page'] svg {
+  color: var(--action);
+}
+
+.nav__lien--scanner {
+  --coupe: 14px;
+  width: 120px;
+  min-height: 64px;
+  margin-top: -22px;
+  background: var(--action);
+  color: var(--action-texte);
+  font-family: var(--police-titre);
+  font-size: var(--t-normal);
+  font-weight: 700;
+  clip-path: polygon(
+    var(--coupe) 0,
+    calc(100% - var(--coupe)) 0,
+    100% var(--coupe),
+    100% 100%,
+    0 100%,
+    0 var(--coupe)
+  );
+}
+
+@media (min-width: 600px) {
+  .nav {
+    grid-template-columns: 1fr 160px 1fr;
+    padding-inline: 15%;
+  }
+
+  .nav__lien--scanner {
+    width: 160px;
+  }
+}
+
+@media (min-width: 900px) and (orientation: landscape) {
+  .nav {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: calc(var(--esp) * 1.5);
+    padding: calc(var(--esp) * 2) 10px;
+    border-top: 0;
+    border-right: 1px solid var(--trait);
+  }
+
+  .nav__lien--scanner {
+    order: -1;
+    width: 100%;
+    margin: calc(var(--esp) * 2) 0;
+    min-height: 84px;
+  }
+}

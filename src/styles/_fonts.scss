@@ -1,0 +1,12 @@
+// SMACSS — Base. Chakra Petch, copiée au build depuis @fontsource vers /fonts/
+// (angular.json) : servie par notre Hosting, mise en cache par le service worker.
+
+@each $graisse in 500, 600, 700 {
+  @font-face {
+    font-family: 'Chakra Petch';
+    font-style: normal;
+    font-weight: $graisse;
+    font-display: swap;
+    src: url('/fonts/chakra-petch-latin-#{$graisse}-normal.woff2') format('woff2');
+  }
+}

@@ -1,0 +1,109 @@
+// Module carte : vignette d'une carte Pokémon, liseré de rareté, emplacement manquant.
+
+.carte {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  text-decoration: none;
+  color: inherit;
+}
+
+.carte__visuel {
+  position: relative;
+  aspect-ratio: 63 / 88;
+  border-radius: 4.5% / 3.2%;
+  overflow: hidden;
+  background: var(--panneau-2);
+  box-shadow: var(--ombre-carte);
+}
+
+.carte__visuel img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.carte__lisere {
+  height: 4px;
+  background: var(--rarete);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 4px) 100%, 0 100%);
+}
+
+.carte__nom {
+  font-size: var(--t-petit);
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.carte__pied {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 6px;
+  font-size: var(--t-petit);
+}
+
+@media (max-width: 599px) {
+  .carte__pied {
+    flex-direction: column;
+  }
+}
+
+.carte__qte {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  min-width: 28px;
+  padding: 2px 6px;
+  background: var(--fond);
+  color: var(--texte);
+  font-family: var(--police-titre);
+  font-weight: 700;
+  font-size: var(--t-petit);
+  text-align: center;
+  clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 0 100%);
+}
+
+.carte__variante {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  padding: 1px 6px;
+  background: var(--fond);
+  color: var(--texte);
+  font-size: var(--t-petit);
+  font-weight: 600;
+}
+
+.carte--manquante .carte__visuel {
+  background: transparent;
+  box-shadow: none;
+  border: 2px dashed var(--trait);
+  display: grid;
+  place-items: center;
+  font-family: var(--police-titre);
+  font-size: 2rem;
+  color: var(--texte-2);
+}
+
+// Niveaux de rareté (table NIVEAU_RARETE des maquettes), repris par le liseré et les puces.
+.rarete-commune {
+  --rarete: var(--rarete-commune);
+}
+
+.rarete-rare {
+  --rarete: var(--rarete-rare);
+}
+
+.rarete-ultra {
+  --rarete: var(--rarete-ultra);
+}
+
+.rarete-secrete {
+  --rarete: var(--rarete-secrete);
+}

@@ -1,0 +1,14 @@
+// Module bandeau : rappel discret « Collection de Mathis » pour un parent (ADR 0012).
+
+.bandeau {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--esp);
+  padding: 6px 12px;
+  background: var(--panneau-2);
+  color: var(--texte);
+  font-size: var(--t-petit);
+  font-weight: 600;
+  border-bottom: 1px solid var(--trait);
+}

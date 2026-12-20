@@ -1,0 +1,64 @@
+// Module bouton : bouton d'action, bouton secondaire, lien, bouton à icône.
+
+.bouton {
+  --coupe: 12px;
+  min-height: var(--cible);
+  padding: 0 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 0;
+  background: var(--action);
+  color: var(--action-texte);
+  font-family: var(--police-titre);
+  font-size: var(--t-normal);
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  clip-path: var(--forme-coupee);
+}
+
+.bouton:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.bouton--grand {
+  min-height: 60px;
+  font-size: var(--t-moyen);
+}
+
+.bouton--second {
+  background: var(--panneau-2);
+  color: var(--texte);
+}
+
+.lien {
+  min-height: var(--cible);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--action);
+  font-weight: 600;
+  text-decoration: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.bouton-icone {
+  --coupe: 10px;
+  flex: none;
+  width: var(--cible);
+  height: var(--cible);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: var(--panneau);
+  border: 1px solid var(--trait);
+  color: var(--texte);
+  cursor: pointer;
+  clip-path: var(--forme-coupee);
+}
