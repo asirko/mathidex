@@ -11,6 +11,10 @@ jobs:
   verifier:
     name: Lint, tests, règles, build
     runs-on: ubuntu-latest
+    env:
+      # Clé API web Firebase : secret GitHub, jamais versionnée (ADR 0014).
+      # Au niveau du job : lint, test et build génèrent tous la config.
+      FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
     steps:
       - uses: actions/checkout@v7
 
@@ -34,9 +38,6 @@ jobs:
           VERSION="$(TZ=Europe/Paris date +'%d/%m %H:%M') · ${GITHUB_SHA::7}"
           echo "Version : $VERSION"
           npm run build -- --define "APP_VERSION=\"$VERSION\""
-        env:
-          # Clé API web Firebase : secret GitHub, jamais versionnée (ADR 0014).
-          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
 
       - uses: actions/upload-artifact@v7
         with:
