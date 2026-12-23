@@ -35,11 +35,12 @@ npm ci
 | `npm start` | Serveur de développement sur http://localhost:4200 (branché sur les émulateurs) |
 | `npm run emulators` | Émulateurs Auth, Firestore et Hosting (interface sur http://localhost:4000) |
 | `npm run emulators:seed` | Comptes et données de test fictifs dans les émulateurs (à lancer quand ils tournent) |
-| `npm test` | Tests unitaires (Vitest) |
+| `npm test` | Tests unitaires (Vitest), puis ceux des scripts (`npm run test:scripts`) |
 | `npm run test:rules` | Tests des règles Firestore (démarre l'émulateur Firestore tout seul) |
 | `npm run lint` | Lint (angular-eslint) |
 | `npm run build` | Build de production dans `dist/mathidex/browser` |
 | `npm run deploy` | Build puis déploiement manuel (Hosting + règles Firestore) |
+| `npm run fake-camera` | Chrome dédié avec une caméra simulée (voir [Tester le scan sans tablette](#tester-le-scan-sans-tablette)) |
 | `npm run firebase -- <commande>` | N'importe quelle commande Firebase CLI, ex. `npm run firebase -- login` |
 
 ### Développer en local
@@ -61,6 +62,39 @@ On peut aussi créer d'autres comptes dans la popup, puis leur document
 `allowedUsers/<e-mail en minuscules>` et une collection dans l'interface de l'émulateur
 (http://localhost:4000, voir [Collections et membres](#collections-et-membres)). Les données
 des émulateurs sont conservées dans `.emulators-data/` (ignoré par git).
+
+### Tester le scan sans tablette
+
+Une caméra simulée remplace celle de la tablette : une vidéo fabriquée à partir des photos
+de [`dataset/photos`](dataset/photos) est lue par Chrome à la place de la webcam
+([ADR 0020](docs/adr/0020-camera-simulee-y4m-sharp.md)).
+
+1. Dans un terminal : `npm start`.
+2. Dans un autre : `npm run fake-camera`.
+
+Le script fabrique la vidéo si besoin (une quinzaine de secondes la première fois, puis
+seulement si une photo change), puis ouvre un Chrome dédié, avec un profil temporaire
+supprimé à sa fermeture, sur http://localhost:4200/ocr-test. L'accès à la caméra y est
+accordé d'office : cliquer sur « Démarrer la caméra », puis « Capturer ». Chaque photo
+reste 3 s à l'écran et la vidéo tourne en boucle.
+
+| Option (après `--`) | Effet |
+| --- | --- |
+| `--portrait` (défaut) ou `--paysage` | Caméra arrière de tablette en 1080 × 1920 ou 1920 × 1080 |
+| `--secondes=5` | Durée d'affichage de chaque photo |
+| `--fps=2` | Images par seconde de la vidéo (1 par défaut : la photo est fixe) |
+| `--forcer` | Refaire la vidéo même si elle est à jour |
+| `--url=http://localhost:4200/` | Page ouverte au démarrage |
+
+Exemple : `npm run fake-camera -- --paysage --secondes=5`. Pour fabriquer la vidéo sans
+lancer Chrome : `npm run fake-camera:video`.
+
+Chrome (ou Chromium) est cherché aux emplacements habituels sous Windows, macOS et Linux ;
+sinon, donner son chemin dans `CHROME_PATH`, par exemple en PowerShell :
+`$env:CHROME_PATH = "D:\Apps\Chrome\chrome.exe"; npm run fake-camera`.
+
+La vidéo (environ 500 Mo en 1080p) est écrite dans `tmp/fake-camera/`, ignoré par git :
+elle ne quitte jamais la machine et ce dossier peut être supprimé sans risque.
 
 ## Donner accès à quelqu'un (liste blanche)
 

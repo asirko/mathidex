@@ -26,4 +26,5 @@ Modèle : [`template.md`](template.md).
 | [0017](0017-collections-et-membres.md) | Collections partagées : membres et rôles (`owner`, `editor`, `viewer`) | Acceptée |
 | [0018](0018-index-local-des-cartes.md) | Index local des cartes TCGdex (`/cards`) pour la recherche de candidats | Acceptée |
 | [0019](0019-modele-carte-collection.md) | Modèle d'une carte de la collection : états Cardmarket, prix absent, lecture défensive | Acceptée |
+| [0020](0020-camera-simulee-y4m-sharp.md) | Caméra simulée : vidéo Y4M fabriquée avec `sharp` | Acceptée |
 | [0021](0021-recherche-manuelle-approximative.md) | Recherche manuelle : correspondance approximative maison, sans bibliothèque | Acceptée |
