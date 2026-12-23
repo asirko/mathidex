@@ -1,0 +1,75 @@
+<div class="l-series">
+  <div class="puces" role="group" aria-label="Séries à afficher">
+    @for (f of filtres; track f) {
+      <button class="puce" type="button" [attr.aria-pressed]="filtre() === f" (click)="filtre.set(f)">
+        {{ libellesFiltre[f] }}
+      </button>
+    }
+  </div>
+
+  @switch (statut()) {
+    @case ('erreur') {
+      <div class="panneau" role="alert">
+        <strong>Impossible de charger les séries</strong>
+        <p class="discret">Vérifie la connexion à Internet, puis réessaie.</p>
+        <button class="bouton" type="button" (click)="reessayer()">Réessayer</button>
+      </div>
+    }
+    @case ('chargement') {
+      <p class="discret" role="status">Chargement des séries…</p>
+    }
+    @default {
+      @if (sansCarte() && filtre() === 'commencees') {
+        <div class="panneau" role="status">
+          <strong>Aucune série commencée</strong>
+          @if (collections.peutModifier()) {
+            <p class="discret">Scanne une carte : sa série apparaîtra ici.</p>
+            <a class="bouton" routerLink="/scanner">Scanner une carte</a>
+          } @else {
+            <p class="discret">Les séries apparaîtront ici dès que des cartes seront ajoutées.</p>
+          }
+        </div>
+      }
+      @for (bloc of blocs(); track bloc.id) {
+        <section class="l-series__bloc" [attr.aria-labelledby]="'bloc-' + $index">
+          <h2 class="l-series__titre" [id]="'bloc-' + $index">
+            <span>{{ bloc.nom }}</span>
+            <span class="discret chiffre">{{ bloc.progression.possedees }} / {{ bloc.progression.total }}</span>
+          </h2>
+          <ul class="l-series__liste">
+            @for (e of bloc.extensions; track e.id) {
+              <li>
+                <a class="serie panneau" [routerLink]="['/series', e.id]">
+                  <div class="serie__haut">
+                    <span class="serie__nom">{{ e.nom }}</span>
+                    <span class="serie__compte">
+                      <span class="chiffre">{{ e.progression.possedees }}</span>
+                      <span class="discret"> / {{ e.progression.total }}</span>
+                    </span>
+                  </div>
+                  <div
+                    class="barre"
+                    [class.barre--complete]="e.progression.complete"
+                    role="progressbar"
+                    aria-valuemin="0"
+                    aria-valuemax="100"
+                    [attr.aria-valuenow]="e.progression.pourcentage"
+                    [attr.aria-label]="e.nom"
+                  >
+                    <span [style.width.%]="e.progression.pourcentage"></span>
+                  </div>
+                  <div class="serie__bas">
+                    <span class="discret">{{ e.manque }}</span>
+                    @if (e.valeur; as valeur) {
+                      <span class="chiffre euros">{{ valeur }}</span>
+                    }
+                  </div>
+                </a>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    }
+  }
+</div>

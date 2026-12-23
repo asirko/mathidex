@@ -1,0 +1,119 @@
+<div class="l-serie">
+  <a class="l-serie__retour" routerLink="/series">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
+    Toutes mes séries
+  </a>
+
+  @switch (statut()) {
+    @case ('erreur') {
+      <div class="panneau" role="alert">
+        <strong>Impossible de charger cette série</strong>
+        <p class="discret">Vérifie la connexion à Internet, puis réessaie.</p>
+        <button class="bouton" type="button" (click)="reessayer()">Réessayer</button>
+      </div>
+    }
+    @case ('chargement') {
+      <p class="discret" role="status">Chargement de la série…</p>
+    }
+    @case ('inconnue') {
+      <div class="panneau" role="alert">
+        <strong>Série introuvable</strong>
+        <p class="discret">Elle n'existe pas, ou plus, dans la liste des cartes.</p>
+      </div>
+    }
+    @default {
+      @if (extension(); as extension) {
+        @if (resume(); as resume) {
+          <section class="panneau l-serie__tete" aria-labelledby="titre-serie">
+            <div>
+              <h2 id="titre-serie" class="l-serie__nom">{{ extension.name }}</h2>
+              @if (extension.serie; as bloc) {
+                <div class="discret">{{ bloc.name }}</div>
+              }
+              <div class="l-serie__compte">
+                <span class="chiffre">{{ resume.progression.possedees }}</span>
+                <span class="discret">/ {{ resume.progression.total }} cartes</span>
+              </div>
+              <div class="discret">{{ resume.manque }}</div>
+            </div>
+            <div>
+              <div
+                class="barre l-serie__barre"
+                [class.barre--complete]="resume.progression.complete"
+                role="progressbar"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                [attr.aria-valuenow]="resume.progression.pourcentage"
+                [attr.aria-label]="'Progression de ' + extension.name"
+              >
+                <span [style.width.%]="resume.progression.pourcentage"></span>
+              </div>
+              <div class="l-serie__valeur">
+                <span class="discret">Valeur de tes cartes de cette série</span>
+                <span class="chiffre euros">{{ resume.valeur }}</span>
+              </div>
+            </div>
+          </section>
+
+          <div class="l-serie__outils">
+            <div class="puces" role="group" aria-label="Cartes à afficher">
+              <button class="puce" type="button" [attr.aria-pressed]="filtre() === 'toutes'" (click)="filtre.set('toutes')">
+                Toutes
+              </button>
+              <button class="puce" type="button" [attr.aria-pressed]="filtre() === 'manquantes'" (click)="filtre.set('manquantes')">
+                Il me manque ({{ resume.progression.manquantes }})
+              </button>
+              <button class="puce" type="button" [attr.aria-pressed]="filtre() === 'possedees'" (click)="filtre.set('possedees')">
+                Celles que j'ai
+              </button>
+            </div>
+          </div>
+        }
+
+        @if (vide(); as vide) {
+          <p class="discret" role="status">{{ vide }}</p>
+        }
+        <div class="grille" role="list" [attr.aria-label]="'Cartes de ' + extension.name">
+          @for (e of emplacements(); track e.id) {
+            <ng-container *ngTemplateOutlet="vignette; context: { $implicit: e }" />
+          }
+        </div>
+
+        @if (speciales().length > 0) {
+          <h2 class="l-serie__speciales">Cartes spéciales</h2>
+          <p class="discret">
+            Numérotées après {{ extension.cardCount.official }} : elles ne comptent pas pour compléter la série.
+          </p>
+          <div class="grille" role="list" aria-label="Cartes spéciales">
+            @for (e of speciales(); track e.id) {
+              <ng-container *ngTemplateOutlet="vignette; context: { $implicit: e }" />
+            }
+          </div>
+        }
+      }
+    }
+  }
+</div>
+
+<ng-template #vignette let-e>
+  @if (e.possedee) {
+    <div class="carte" role="listitem">
+      <div class="carte__visuel">
+        @if (e.image) {
+          <img [src]="e.image" [alt]="e.nom" loading="lazy" decoding="async" />
+        }
+        @if (e.quantite > 1) {
+          <span class="carte__qte" [attr.aria-label]="e.quantite + ' exemplaires'">×{{ e.quantite }}</span>
+        }
+      </div>
+      <div class="carte__nom" [title]="e.nom">{{ e.nom }}</div>
+      <div class="carte__pied"><span class="discret">{{ e.numero }}</span></div>
+    </div>
+  } @else {
+    <div class="carte carte--manquante" role="listitem" [attr.aria-label]="e.nom + ', ' + e.numero + ' : tu ne l’as pas encore'">
+      <div class="carte__visuel" aria-hidden="true">?</div>
+      <div class="carte__nom" [title]="e.nom">{{ e.nom }}</div>
+      <div class="carte__pied"><span class="discret">{{ e.numero }}</span></div>
+    </div>
+  }
+</ng-template>

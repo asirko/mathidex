@@ -2,6 +2,8 @@ import {
   TcgdexApiCard,
   TcgdexApiCardBrief,
   TcgdexApiCardmarketPricing,
+  TcgdexApiSerie,
+  TcgdexApiSerieBrief,
   TcgdexApiSet,
   TcgdexApiSetBrief,
   TcgdexApiVariants,
@@ -10,12 +12,22 @@ import {
   CardmarketPrices,
   TcgdexCard,
   TcgdexCardSummary,
+  TcgdexSerie,
+  TcgdexSerieSummary,
   TcgdexSet,
   TcgdexSetSummary,
   TcgdexVariants,
 } from './tcgdex.models';
 
 /** Conversion des réponses brutes TCGdex (voir `tcgdex-api.types.ts`). Fonctions pures. */
+
+export function toSerieSummary(raw: TcgdexApiSerieBrief): TcgdexSerieSummary {
+  return { id: raw.id, name: raw.name };
+}
+
+export function toSerie(raw: TcgdexApiSerie): TcgdexSerie {
+  return { ...toSerieSummary(raw), sets: (raw.sets ?? []).map(toSetSummary) };
+}
 
 export function toSetSummary(raw: TcgdexApiSetBrief): TcgdexSetSummary {
   return {

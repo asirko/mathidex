@@ -1,0 +1,38 @@
+// Module serie : une extension dans la liste des séries, avec sa progression (E6-07,
+// maquette D-02 series.html).
+
+.serie {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.serie__haut {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--esp);
+  margin-bottom: 10px;
+}
+
+.serie__nom {
+  font-family: var(--police-titre);
+  font-size: var(--t-moyen);
+  font-weight: 700;
+}
+
+.serie__compte {
+  flex: none;
+}
+
+.serie__compte .chiffre {
+  font-size: var(--t-moyen);
+}
+
+.serie__bas {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--esp);
+  margin-top: 8px;
+}

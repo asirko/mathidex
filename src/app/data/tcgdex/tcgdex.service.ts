@@ -6,11 +6,27 @@ import { APP_CACHE } from '../cache/app-cache';
 import {
   TcgdexApiCard,
   TcgdexApiCardBrief,
+  TcgdexApiSerie,
+  TcgdexApiSerieBrief,
   TcgdexApiSet,
   TcgdexApiSetBrief,
 } from './tcgdex-api.types';
-import { toCard, toCardSummary, toSet, toSetSummary } from './tcgdex-mappers';
-import { TcgdexCard, TcgdexCardSummary, TcgdexSet, TcgdexSetSummary } from './tcgdex.models';
+import {
+  toCard,
+  toCardSummary,
+  toSerie,
+  toSerieSummary,
+  toSet,
+  toSetSummary,
+} from './tcgdex-mappers';
+import {
+  TcgdexCard,
+  TcgdexCardSummary,
+  TcgdexSerie,
+  TcgdexSerieSummary,
+  TcgdexSet,
+  TcgdexSetSummary,
+} from './tcgdex.models';
 
 export const TCGDEX_API_URL = 'https://api.tcgdex.net/v2/fr';
 
@@ -29,6 +45,8 @@ export const TCGDEX_TTL = {
   cardIndex: 7 * DAY,
   /** Extensions trouvées par un filtre (code d'extension, série). */
   setFilter: 7 * DAY,
+  /** Séries (blocs) et leurs extensions. */
+  series: 7 * DAY,
 } as const;
 
 /**
@@ -51,6 +69,21 @@ export class TcgdexService {
   async getSet(id: string): Promise<TcgdexSet | undefined> {
     const raw = await this.fetch<TcgdexApiSet>(`/sets/${encodeURIComponent(id)}`, TCGDEX_TTL.set);
     return raw && toSet(raw);
+  }
+
+  /** Toutes les séries (blocs), de la plus ancienne à la plus récente. */
+  async getSeries(): Promise<TcgdexSerieSummary[]> {
+    const raw = await this.fetch<TcgdexApiSerieBrief[]>('/series', TCGDEX_TTL.series);
+    return (raw ?? []).map(toSerieSummary);
+  }
+
+  /** Une série (bloc) et ses extensions ; `undefined` si l'id est inconnu. */
+  async getSerie(id: string): Promise<TcgdexSerie | undefined> {
+    const raw = await this.fetch<TcgdexApiSerie>(
+      `/series/${encodeURIComponent(id)}`,
+      TCGDEX_TTL.series,
+    );
+    return raw && toSerie(raw);
   }
 
   /** Une carte (avec ses prix Cardmarket) ; `undefined` si l'id est inconnu. */

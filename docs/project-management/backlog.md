@@ -155,7 +155,7 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 | E6-04 | Page collection : grille d'images, tri, recherche, total estimé | E6-02, E0-11 | ✅ |
 | E6-05 | Fiche carte : quantité, état, variante, suppression | E6-04 | ✅ |
 | E6-06 | Mode hors ligne : persistance Firestore locale activée | E6-02 | ⬜ |
-| E6-07 | Vue « séries » : progression par bloc et par série, cartes manquantes (listes TCGdex) | E6-04, E5-03 | ⬜ |
+| E6-07 | Vue « séries » : progression par bloc et par série, cartes manquantes (listes TCGdex) | E6-04, E5-03 | ✅ |
 
 ## E7 — Flux de scan complet
 

@@ -1,0 +1,102 @@
+// SMACSS — Layout : vue « séries » (E6-07, maquettes D-02 series.html et serie.html).
+
+.l-series,
+.l-serie {
+  display: grid;
+  align-content: start;
+  gap: calc(var(--esp) * 2);
+}
+
+.l-series__titre {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--esp);
+  margin: calc(var(--esp) * 1) 0 calc(var(--esp) * 1.5);
+  color: var(--texte-2);
+  font-size: var(--t-normal);
+}
+
+.l-series__liste {
+  display: grid;
+  gap: calc(var(--esp) * 1.5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// Les panneaux d'une même rangée prennent la même hauteur.
+.l-series__liste > li {
+  display: grid;
+}
+
+// Détail d'une extension.
+.l-serie__retour {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--cible);
+  color: var(--action);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.l-serie__tete {
+  display: grid;
+  gap: 12px;
+}
+
+.l-serie__nom {
+  margin: 0;
+  font-size: var(--t-moyen);
+}
+
+.l-serie__compte {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.l-serie__compte .chiffre {
+  font-size: var(--t-grand);
+}
+
+.l-serie__barre {
+  height: 12px;
+}
+
+.l-serie__valeur {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--esp);
+  margin-top: 8px;
+}
+
+// Les filtres restent visibles en faisant défiler la grille.
+.l-serie__outils {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 4px 0 var(--esp);
+  background: var(--fond);
+}
+
+.l-serie__speciales {
+  margin: calc(var(--esp) * 2) 0 0;
+}
+
+@media (min-width: 600px) {
+  .l-series__liste {
+    grid-template-columns: 1fr 1fr;
+    gap: calc(var(--esp) * 2);
+  }
+
+  .l-serie__tete {
+    grid-template-columns: 1fr minmax(0, 1.4fr);
+    align-items: center;
+    column-gap: calc(var(--esp) * 4);
+  }
+}

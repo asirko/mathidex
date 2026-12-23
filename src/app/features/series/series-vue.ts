@@ -1,0 +1,274 @@
+/**
+ * Calculs de la vue « séries » (E6-07) : progression de la collection par bloc et par
+ * extension, cartes manquantes d'une extension. Fonctions pures.
+ *
+ * Vocabulaire : un « bloc » est une série TCGdex (« Écarlate et Violet ») ; une
+ * « extension » (appelée « série » à l'écran, comme dans les maquettes D-02) est un set
+ * TCGdex (« 151 »).
+ */
+
+import { CollectionCard } from '../../data/cartes/collection-card.models';
+import { TcgdexSerieSummary, TcgdexSet, TcgdexSetSummary } from '../../data/tcgdex/tcgdex.models';
+import { resumer, urlVignette } from '../collection/collection-vue';
+
+/** Série TCGdex « TCG Pocket » : jeu mobile, sans cartes physiques à collectionner. */
+export const SERIE_POCKET = 'tcgp';
+
+/** Bloc des extensions dont TCGdex ne donne pas la série. */
+export const BLOC_AUTRES: TcgdexSerieSummary = { id: '', name: 'Autres extensions' };
+
+export interface Progression {
+  /** Cartes différentes possédées parmi celles qui comptent. */
+  possedees: number;
+  /** Cartes à réunir pour compléter. */
+  total: number;
+  manquantes: number;
+  /** De 0 à 100, arrondi à l'inférieur : 100 seulement si c'est complet. */
+  pourcentage: number;
+  complete: boolean;
+}
+
+export function progression(possedees: number, total: number): Progression {
+  const p = Math.max(0, Math.min(possedees, total));
+  return {
+    possedees: p,
+    total,
+    manquantes: total - p,
+    pourcentage: total > 0 ? Math.floor((100 * p) / total) : 0,
+    complete: total > 0 && p === total,
+  };
+}
+
+/** Nombre de cartes qui comptent pour compléter l'extension : les officielles. */
+export function totalACompleter(set: Pick<TcgdexSetSummary, 'cardCount'>): number {
+  return set.cardCount.official || set.cardCount.total;
+}
+
+/**
+ * Une carte compte pour compléter l'extension si son numéro est entre 1 et le nombre de
+ * cartes officielles (« 165 » dans « 151/165 »). Les autres (« 199/165 », « TG05 ») sont des
+ * cartes spéciales. Sans nombre officiel connu (0), toutes comptent.
+ */
+export function estOfficielle(localId: string, officielles: number): boolean {
+  if (officielles <= 0) return true;
+  if (!/^\d+$/.test(localId.trim())) return false;
+  const n = Number(localId);
+  return n >= 1 && n <= officielles;
+}
+
+function cartesDe(cartes: readonly CollectionCard[], setId: string): CollectionCard[] {
+  return cartes.filter((c) => c.setId === setId);
+}
+
+/** Ids TCGdex des cartes officielles possédées : les variantes ne comptent qu'une fois. */
+function officiellesPossedees(cartes: readonly CollectionCard[], officielles: number): Set<string> {
+  return new Set(
+    cartes.filter((c) => estOfficielle(c.localId, officielles)).map((c) => c.tcgdexId),
+  );
+}
+
+/** Une extension dans la liste des séries. */
+export interface ExtensionVue {
+  id: string;
+  nom: string;
+  progression: Progression;
+  /** Cartes différentes possédées, spéciales comprises. */
+  differentes: number;
+  /** Valeur des cartes possédées de l'extension (prix affiché × quantité). */
+  valeurEur: number;
+}
+
+export function vueExtension(set: TcgdexSetSummary, cartes: readonly CollectionCard[]): ExtensionVue {
+  const siennes = cartesDe(cartes, set.id);
+  const officielles = set.cardCount.official;
+  return {
+    id: set.id,
+    nom: set.name,
+    progression: progression(
+      officiellesPossedees(siennes, officielles).size,
+      totalACompleter(set),
+    ),
+    differentes: new Set(siennes.map((c) => c.tcgdexId)).size,
+    valeurEur: resumer(siennes).totalEur,
+  };
+}
+
+/** Un bloc et ses extensions, de la plus ancienne à la plus récente. */
+export interface BlocSource {
+  id: string;
+  nom: string;
+  extensions: TcgdexSetSummary[];
+}
+
+export interface BlocVue {
+  id: string;
+  nom: string;
+  extensions: ExtensionVue[];
+  /** Cumul des extensions affichées. */
+  progression: Progression;
+}
+
+/** « Commencées » : les extensions dont on a au moins une carte ; « Toutes » : tout. */
+export type FiltreSeries = 'commencees' | 'toutes';
+
+export const FILTRES_SERIES: readonly FiltreSeries[] = ['commencees', 'toutes'];
+
+export const LIBELLES_FILTRE_SERIES: Readonly<Record<FiltreSeries, string>> = {
+  commencees: 'Commencées',
+  toutes: 'Toutes les séries',
+};
+
+/**
+ * Blocs à afficher, du plus récent au plus ancien (`blocs` arrive du plus ancien au plus
+ * récent, comme chez TCGdex). Dans un bloc, les extensions les plus avancées d'abord
+ * (maquette D-02), puis les plus récentes. Les blocs sans extension à montrer disparaissent.
+ */
+export function vueBlocs(
+  blocs: readonly BlocSource[],
+  cartes: readonly CollectionCard[],
+  filtre: FiltreSeries,
+): BlocVue[] {
+  return blocs
+    .map((bloc): BlocVue => {
+      const extensions = bloc.extensions
+        .map((set, rang) => ({ vue: vueExtension(set, cartes), rang }))
+        .filter(({ vue }) => filtre === 'toutes' || vue.differentes > 0)
+        .sort(
+          (a, b) =>
+            b.vue.progression.pourcentage - a.vue.progression.pourcentage ||
+            b.vue.progression.possedees - a.vue.progression.possedees ||
+            b.rang - a.rang,
+        )
+        .map(({ vue }) => vue);
+      return {
+        id: bloc.id,
+        nom: bloc.nom,
+        extensions,
+        progression: progression(
+          somme(extensions, (e) => e.progression.possedees),
+          somme(extensions, (e) => e.progression.total),
+        ),
+      };
+    })
+    .filter((bloc) => bloc.extensions.length > 0)
+    .reverse();
+}
+
+function somme<T>(liste: readonly T[], valeur: (element: T) => number): number {
+  return liste.reduce((total, element) => total + valeur(element), 0);
+}
+
+/** Extensions distinctes de la collection, dans l'ordre de leur première carte. */
+export function extensionsPossedees(cartes: readonly CollectionCard[]): string[] {
+  return [...new Set(cartes.map((c) => c.setId))];
+}
+
+/**
+ * Range des extensions détaillées (`getSet`, qui donne leur série) dans leurs blocs, dans
+ * l'ordre des séries TCGdex. Une extension sans série connue va dans `BLOC_AUTRES`, placé
+ * en premier (donc affiché en dernier). L'ordre des extensions d'un bloc suit `sets`.
+ */
+export function blocsDesExtensions(
+  series: readonly TcgdexSerieSummary[],
+  sets: readonly TcgdexSet[],
+): BlocSource[] {
+  const connues = new Set(series.map((s) => s.id));
+  const ordre = [BLOC_AUTRES, ...series];
+  return ordre.map((serie) => ({
+    id: serie.id,
+    nom: serie.name,
+    extensions: sets.filter((set) =>
+      serie === BLOC_AUTRES
+        ? !set.serie || !connues.has(set.serie.id)
+        : set.serie?.id === serie.id,
+    ),
+  }));
+}
+
+/** Une case de la grille d'une extension. */
+export interface Emplacement {
+  /** Id TCGdex de la carte. */
+  id: string;
+  nom: string;
+  /** « 006/165 » pour une officielle, le numéro seul pour une spéciale. */
+  numero: string;
+  possedee: boolean;
+  /** Exemplaires possédés, toutes variantes confondues. */
+  quantite: number;
+  /** Image en petite taille de la carte possédée ; `null` pour une manquante. */
+  image: string | null;
+}
+
+export interface DetailExtension {
+  progression: Progression;
+  valeurEur: number;
+  /** Toutes les cartes qui comptent, dans l'ordre de l'extension. */
+  officielles: Emplacement[];
+  /** Cartes spéciales possédées (les manquantes ne sont pas montrées). */
+  speciales: Emplacement[];
+}
+
+/**
+ * Grille d'une extension : ses cartes officielles, possédées ou manquantes, puis les
+ * cartes spéciales possédées. Une carte de la collection absente de la liste TCGdex est
+ * ajoutée à la fin de la grille qui lui revient.
+ */
+export function detailExtension(set: TcgdexSet, cartes: readonly CollectionCard[]): DetailExtension {
+  const siennes = cartesDe(cartes, set.id);
+  const officielles = set.cardCount.official;
+  const parId = new Map<string, CollectionCard[]>();
+  for (const carte of siennes) {
+    parId.set(carte.tcgdexId, [...(parId.get(carte.tcgdexId) ?? []), carte]);
+  }
+
+  const emplacement = (id: string, localId: string, nom: string): Emplacement => {
+    const exemplaires = parId.get(id) ?? [];
+    const officielle = estOfficielle(localId, officielles) && officielles > 0;
+    return {
+      id,
+      nom,
+      numero: officielle ? `${localId}/${officielles}` : localId,
+      possedee: exemplaires.length > 0,
+      quantite: somme(exemplaires, (c) => c.quantity),
+      image: exemplaires.length > 0 ? urlVignette(exemplaires[0].imageUrl) : null,
+    };
+  };
+
+  const liste = [
+    ...set.cards.map((c) => ({ id: c.id, localId: c.localId, nom: c.name })),
+    ...[...parId.entries()]
+      .filter(([id]) => !set.cards.some((c) => c.id === id))
+      .map(([id, [carte]]) => ({ id, localId: carte.localId, nom: carte.name })),
+  ];
+  const cases = liste.map((c) => ({
+    officielle: estOfficielle(c.localId, officielles),
+    vue: emplacement(c.id, c.localId, c.nom),
+  }));
+
+  return {
+    progression: progression(
+      officiellesPossedees(siennes, officielles).size,
+      totalACompleter(set),
+    ),
+    valeurEur: resumer(siennes).totalEur,
+    officielles: cases.filter((c) => c.officielle).map((c) => c.vue),
+    speciales: cases.filter((c) => !c.officielle && c.vue.possedee).map((c) => c.vue),
+  };
+}
+
+/** Choix d'affichage de la grille d'une extension. */
+export type FiltreCartes = 'toutes' | 'manquantes' | 'possedees';
+
+export function filtrerEmplacements(
+  emplacements: readonly Emplacement[],
+  filtre: FiltreCartes,
+): Emplacement[] {
+  switch (filtre) {
+    case 'toutes':
+      return [...emplacements];
+    case 'manquantes':
+      return emplacements.filter((e) => !e.possedee);
+    case 'possedees':
+      return emplacements.filter((e) => e.possedee);
+  }
+}

@@ -74,8 +74,14 @@ export const routes: Routes = [
       {
         path: 'series',
         title: 'Séries — Mathidex',
-        loadComponent: () => import('./features/a-venir/a-venir.page').then((m) => m.AVenirPage),
-        data: { titre: 'Séries', message: 'Les séries à compléter et les cartes qui te manquent.' },
+        loadComponent: () => import('./features/series/series.page').then((m) => m.SeriesPage),
+        data: { titre: 'Séries' },
+      },
+      {
+        path: 'series/:id',
+        title: 'Série — Mathidex',
+        loadComponent: () => import('./features/series/serie.page').then((m) => m.SeriePage),
+        data: { titre: 'Séries' },
       },
       { path: '', pathMatch: 'full', redirectTo: 'collection' },
     ],

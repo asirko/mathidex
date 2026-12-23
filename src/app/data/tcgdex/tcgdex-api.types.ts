@@ -6,7 +6,21 @@
  * - `/sets` → `TcgdexApiSetBrief[]`
  * - `/sets/{id}` → `TcgdexApiSet`
  * - `/cards/{id}` → `TcgdexApiCard`
+ * - `/series` → `TcgdexApiSerieBrief[]` (vérifiée le 2026-12-23)
+ * - `/series/{id}` → `TcgdexApiSerie`
  */
+
+/** Série TCGdex, appelée « bloc » dans l'interface (« Écarlate et Violet »). */
+export interface TcgdexApiSerieBrief {
+  id: string;
+  name: string;
+  logo?: string;
+}
+
+export interface TcgdexApiSerie extends TcgdexApiSerieBrief {
+  /** Extensions du bloc, de la plus ancienne à la plus récente. */
+  sets: TcgdexApiSetBrief[];
+}
 
 /** URL de base d'une image : ajouter `/high.webp` (carte) ou `.webp` (logo, symbole). */
 export type TcgdexAssetBase = string;

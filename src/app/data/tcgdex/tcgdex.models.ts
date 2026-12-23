@@ -1,5 +1,16 @@
 /** Données TCGdex telles que l'application les utilise (voir `tcgdex-mappers.ts`). */
 
+/** Série TCGdex, appelée « bloc » dans l'interface (« Écarlate et Violet »). */
+export interface TcgdexSerieSummary {
+  id: string;
+  name: string;
+}
+
+export interface TcgdexSerie extends TcgdexSerieSummary {
+  /** De la plus ancienne à la plus récente. */
+  sets: TcgdexSetSummary[];
+}
+
 /** Pour les images de carte et les logos, utiliser `tcgdex-assets.ts`. */
 export interface TcgdexSetSummary {
   id: string;

@@ -139,6 +139,46 @@ describe('TcgdexService', () => {
     });
   });
 
+  describe('getSeries et getSerie', () => {
+    it('appelle /v2/fr/series et garde l’id et le nom', async () => {
+      const result = service.getSeries();
+      (await expectRequest(`${TCGDEX_API_URL}/series`)).flush([
+        { id: 'sv', name: 'Écarlate et Violet', logo: 'https://assets.tcgdex.net/fr/sv/sv01/logo' },
+      ]);
+      expect(await result).toEqual([{ id: 'sv', name: 'Écarlate et Violet' }]);
+    });
+
+    it('appelle /v2/fr/series/{id} et convertit ses extensions', async () => {
+      const result = service.getSerie('sv');
+      (await expectRequest(`${TCGDEX_API_URL}/series/sv`)).flush({
+        id: 'sv',
+        name: 'Écarlate et Violet',
+        sets: [SETS[1]],
+      });
+      const serie = await result;
+      expect(serie?.sets.map((s) => s.id)).toEqual(['sv01']);
+      expect(serie?.sets[0]?.cardCount).toEqual({ total: 258, official: 198 });
+    });
+
+    it('sert une série depuis le cache pendant 7 jours', async () => {
+      const first = service.getSerie('sv');
+      (await expectRequest(`${TCGDEX_API_URL}/series/sv`)).flush({ id: 'sv', name: 'EV', sets: [] });
+      await first;
+
+      now += TCGDEX_TTL.series - 1;
+      expect((await settle(service.getSerie('sv')))?.name).toBe('EV');
+    });
+
+    it('renvoie undefined sur un 404', async () => {
+      const result = service.getSerie('inconnue');
+      (await expectRequest(`${TCGDEX_API_URL}/series/inconnue`)).flush(
+        { status: 404 },
+        { status: 404, statusText: 'Not Found' },
+      );
+      expect(await result).toBeUndefined();
+    });
+  });
+
   describe('getCard', () => {
     it('appelle /v2/fr/cards/{id} et lit les prix Cardmarket', async () => {
       const result = service.getCard('sv01-001');
