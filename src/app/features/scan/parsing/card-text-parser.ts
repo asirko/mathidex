@@ -51,6 +51,7 @@ export function parseBottomText(text: string): BottomTextResult {
 export function parseCardNumber(text: string): CardNumber | null {
   let best: { value: CardNumber; realDigits: number } | null = null;
   for (const match of text.matchAll(NUMBER_PATTERN)) {
+    if (afterCopyrightYear(text, match.index ?? 0)) continue;
     const [, prefix = '', rawId, totalPrefix = '', rawTotal] = match;
     const realDigits = countDigits(rawId) + countDigits(rawTotal);
     // Chaque partie doit contenir au moins un vrai chiffre : on ne devine pas « S/1B ».
@@ -78,8 +79,13 @@ export function parseCardNumber(text: string): CardNumber | null {
 export function parseNumberLine(text: string): CardNumber | null {
   const direct = parseCardNumber(text);
   if (direct) return direct;
-  const separator = /(?<![0-9])([0-9]{1,3})\s*[,|]\s*([0-9]{2,3})(?![0-9])/.exec(text);
-  const glued = /(?<![0-9])([0-9]{3})[71]([0-9]{3})(?![0-9])/.exec(text);
+  const notCopyright = (m: RegExpMatchArray) => !afterCopyrightYear(text, m.index ?? 0);
+  const separator = [
+    ...text.matchAll(/(?<![0-9])([0-9]{1,3})\s*[,|]\s*([0-9]{2,3})(?![0-9])/g),
+  ].find(notCopyright);
+  const glued = [...text.matchAll(/(?<![0-9])([0-9]{3})[71]([0-9]{3})(?![0-9])/g)].find(
+    notCopyright,
+  );
   const match = separator ?? glued;
   if (!match) return null;
   return {
@@ -105,6 +111,22 @@ export function parseSetCode(text: string): string | null {
 
   return null;
 }
+
+/**
+ * Année de copyright la plus récente lue en bas de la carte (« ©1995, 96, 98 Nintendo …
+ * ©1999 Wizards » → 1999, « ©2023 Pokémon » → 2023). Indique l'époque de la carte quand
+ * son numéro est illisible. Un « Wizards » sans année lisible signifie 2003 au plus tard.
+ */
+export function parseCopyrightYear(text: string): number | null {
+  const years = [...text.matchAll(/(?<![0-9])(199[5-9]|20[0-4][0-9])(?![0-9])/g)].map((m) =>
+    Number(m[1]),
+  );
+  if (years.length) return Math.max(...years);
+  return /wizard/i.test(text) ? WIZARDS_LAST_YEAR : null;
+}
+
+/** Dernière année où Wizards of the Coast éditait les cartes. */
+export const WIZARDS_LAST_YEAR = 2003;
 
 /** Mots qui accompagnent le nom en haut de la carte sans en faire partie. */
 const NAME_NOISE = /\b(PV|HP|BASE|Pok[ée]mon de base|Pok[ée]mon|Niv\.?|Niveau|Stade\s*\d?)\b/gi;
@@ -149,6 +171,19 @@ function extractName(tokens: string[]): string | null {
     else break;
   }
   return parts.join(' ');
+}
+
+/**
+ * Le nombre qui commence à `index` suit-il une année de copyright ? Les vieilles cartes
+ * portent « ©1995, 96, 98 Nintendo » sur la ligne du numéro : « 96, 98 » n'est pas « 96/98 ».
+ * L'année est parfois tronquée (« 995. 96, ») ou suivie d'un simple espace : on refuse un
+ * nombre précédé de 3 ou 4 chiffres, ou d'un « © », et d'au plus 3 signes. Un vrai numéro
+ * suit plutôt un code, « No. 25 » (2 chiffres) ou rien.
+ */
+function afterCopyrightYear(text: string, index: number): boolean {
+  return /(?:(?<![0-9])[0-9]{3,4}|©)[^0-9A-Za-z]{0,3}$/.test(
+    text.slice(Math.max(0, index - 8), index),
+  );
 }
 
 function countDigits(value: string): number {

@@ -65,6 +65,8 @@
     <div><span>Nom</span><strong>{{ ratio(s.name) | percent }}</strong><em>{{ s.name.ok }}/{{ s.name.total }}</em></div>
     <div><span>Nom retrouvable</span><strong>{{ ratio(s.nameInText) | percent }}</strong><em>{{ s.nameInText.ok }}/{{ s.nameInText.total }}</em></div>
     <div><span>Numéro ou nom</span><strong>{{ ratio(s.found) | percent }}</strong><em>{{ s.found.ok }}/{{ s.found.total }}</em></div>
+    <div><span>Bonne carte 1re</span><strong>{{ ratio(s.first) | percent }}</strong><em>{{ s.first.ok }}/{{ s.first.total }}</em></div>
+    <div><span>Bonne carte dans les 3</span><strong>{{ ratio(s.top3) | percent }}</strong><em>{{ s.top3.ok }}/{{ s.top3.total }}</em></div>
     <div><span>Carte détectée</span><strong>{{ ratio(s.detected) | percent }}</strong><em>{{ s.detected.ok }}/{{ s.detected.total }}</em></div>
     <div><span>Numéro récentes / anciennes</span><strong>{{ ratio(s.recentNumber) | percent }} / {{ ratio(s.oldNumber) | percent }}</strong></div>
     <div><span>Temps moyen</span><strong>{{ s.avgMs | number: '1.0-0' }} ms</strong></div>
@@ -72,7 +74,7 @@
 
   <table>
     <thead>
-      <tr><th></th><th>Carte</th><th>Attendu</th><th>Lu</th><th>Texte bas</th><th>Texte nom</th><th>ms</th></tr>
+      <tr><th></th><th>Carte</th><th>Attendu</th><th>Lu</th><th>Candidats</th><th>Texte bas</th><th>Texte nom</th><th>ms</th></tr>
     </thead>
     <tbody>
       @for (r of rows(); track $index) {
@@ -94,6 +96,13 @@
                 <span [class.ok]="sc.code" [class.ko]="!sc.code">{{ r.parsed.setCode ?? '—' }}</span>
               }
               <br /><span [class.ok]="sc.name" [class.ko]="!sc.name">{{ r.parsed.name ?? '—' }}</span>
+            }
+          </td>
+          <td>
+            @for (c of r.candidates; track c.card.id) {
+              <span [class.ok]="c.card.id === r.card.id">{{ c.card.id }}</span> <small>{{ c.score }}</small><br />
+            } @empty {
+              @if (!r.error) { <span class="ko">aucun</span> }
             }
           </td>
           <td><code>{{ r.bottomText }}</code></td>

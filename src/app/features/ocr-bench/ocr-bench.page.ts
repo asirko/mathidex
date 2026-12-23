@@ -3,7 +3,10 @@ import { DecimalPipe, PercentPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
 import { appVersion } from '../../core/app-version';
+import { CardCandidatesService } from '../scan/card-candidates.service';
 import { CardReaderService, DEFAULT_READ_SETTINGS, ParsedCard } from '../scan/card-reader.service';
+import { CardCandidate } from '../scan/matching/candidate-ranking';
+import { parseCopyrightYear } from '../scan/parsing/card-text-parser';
 import { BENCH_CARDS, BenchCard } from './bench-cards';
 import { Expected, Score, score } from './bench-scoring';
 import { REAL_PHOTOS } from './real-photos';
@@ -25,6 +28,10 @@ interface BenchRow {
   bottomText: string;
   nameText: string;
   ms: number;
+  /** Au plus 3 cartes proposées (E5-06). */
+  candidates: CardCandidate[];
+  /** Rang de la bonne carte parmi les candidats (1 à 3), null si absente. */
+  rank: number | null;
   error: string | null;
 }
 
@@ -49,6 +56,7 @@ const API = 'https://api.tcgdex.net/v2/fr';
 })
 export class OcrBenchPage {
   private readonly reader = inject(CardReaderService);
+  private readonly candidateSearch = inject(CardCandidatesService);
   protected readonly version = appVersion;
 
   protected readonly mode = signal<BenchMode>('photo');
@@ -98,6 +106,8 @@ export class OcrBenchPage {
       name: rate((s) => s.name),
       nameInText: rate((s) => s.nameInText),
       found: rate((s) => s.number || s.nameInText),
+      first: { ok: done.filter((r) => r.rank === 1).length, total: done.length },
+      top3: { ok: done.filter((r) => r.rank !== null).length, total: done.length },
       detected: { ok: done.filter((r) => r.detected).length, total: done.length },
       recentNumber: rate((s) => s.number, byEra('récente')),
       oldNumber: rate((s) => s.number, byEra('ancienne')),
@@ -119,6 +129,8 @@ export class OcrBenchPage {
     this.running.set(true);
     this.stopRequested = false;
     this.rows.set([]);
+    // L'index des cartes (2 Mo la première fois) ne doit pas fausser le temps de la 1re carte.
+    await this.candidateSearch.loadIndex();
     const sets = new Map<string, Promise<string[]>>();
     const cards = this.cards();
     for (const [index, card] of cards.entries()) {
@@ -168,6 +180,8 @@ export class OcrBenchPage {
       detectee: r.detected,
       texteBas: r.bottomText,
       texteNom: r.nameText,
+      candidats: r.candidates.map((c) => `${c.card.id} ${c.score}`),
+      rang: r.rank,
       ms: Math.round(r.ms),
       erreur: r.error,
     }));
@@ -188,6 +202,8 @@ export class OcrBenchPage {
       bottomText: '',
       nameText: '',
       ms: 0,
+      candidates: [],
+      rank: null,
       error: null,
     };
     try {
@@ -227,6 +243,13 @@ export class OcrBenchPage {
       row.bottomText = read.bottom.ocr.text.trim();
       row.nameText = read.name?.ocr.text.trim() ?? '';
       row.score = score(read.parsed, row.expected, row.nameText);
+      row.candidates = await this.candidateSearch.find({
+        ...read.parsed,
+        nameText: row.nameText,
+        copyrightYear: parseCopyrightYear(row.bottomText),
+      });
+      const rank = row.candidates.findIndex((c) => c.card.id === card.id);
+      row.rank = rank < 0 ? null : rank + 1;
     } catch (e) {
       row.error = e instanceof Error ? e.message : String(e);
     }

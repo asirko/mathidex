@@ -3,6 +3,7 @@ import {
   parseBottomText,
   parseCardName,
   parseCardNumber,
+  parseCopyrightYear,
   parseNumberLine,
   parseSetCode,
 } from './card-text-parser';
@@ -129,6 +130,23 @@ describe('parseBottomText', () => {
   });
 });
 
+describe('parseCopyrightYear', () => {
+  it('garde l’année la plus récente du copyright', () => {
+    expect(parseCopyrightYear('©1995. 96, 98 Nincendo. Creatures. ©1999 Wizards')).toBe(1999);
+    expect(parseCopyrightYear('Mus. Sumiyoshi Kizuki D 1995-2001 Nince')).toBe(2001);
+    expect(parseCopyrightYear('©2023 Pokémon / Nintendo / Creatures / GAME FREAK')).toBe(2023);
+  });
+
+  it('déduit l’époque Wizards sans année lisible', () => {
+    expect(parseCopyrightYear('GAMEFREAK ©19 Wizards.')).toBe(2003);
+  });
+
+  it('ignore les nombres qui ne sont pas des années', () => {
+    expect(parseCopyrightYear('NIV.12 No. 25 58/102 PV 120 12345')).toBeNull();
+    expect(parseCopyrightYear('')).toBeNull();
+  });
+});
+
 describe('parseNumberLine', () => {
   it('lit un numéro bien formé', () => {
     expect(parseNumberLine('| 033/182 @')?.localId).toBe('033');
@@ -148,5 +166,23 @@ describe('parseNumberLine', () => {
 
   it('ne trouve rien sans numéro', () => {
     expect(parseNumberLine('HYOGONOSUKE')).toBeNull();
+  });
+
+  it('ignore les années du copyright des vieilles cartes (« ©1995, 96, 98 »)', () => {
+    expect(parseNumberLine('©1995, 96, 98 Nincendo. Creatures.')).toBeNull();
+    expect(parseNumberLine('Mus. Arita ©1995. 96. 98 Nintendo')).toBeNull();
+    expect(parseNumberLine('©1995, 96/98 Nintendo')).toBeNull();
+    expect(parseNumberLine('©1995 96/98 Nintendo')).toBeNull();
+    expect(parseNumberLine('rr! ww 995. 96/98')).toBeNull();
+    expect(parseNumberLine('© 96/98 Nintendo')).toBeNull();
+    expect(parseNumberLine('NIV.12 No. 25 58/102')).toMatchObject({ localId: '58' });
+    expect(parseNumberLine('No. 25 58/102 ©1995, 96, 98 Nintendo')).toMatchObject({
+      localId: '58',
+      total: '102',
+    });
+    expect(parseNumberLine('©1995, 96, 98 Nintendo 25,102')).toMatchObject({
+      localId: '25',
+      total: '102',
+    });
   });
 });

@@ -196,4 +196,45 @@ describe('TcgdexService', () => {
       expect(await second).toBeUndefined();
     });
   });
+
+  describe('getCardIndex', () => {
+    it('appelle /v2/fr/cards et garde la liste 7 jours', async () => {
+      const url = `${TCGDEX_API_URL}/cards`;
+      const first = service.getCardIndex();
+      (await expectRequest(url)).flush([
+        { id: 'base1-4', localId: '4', name: 'Dracaufeu' },
+        { id: 'sv01-025', localId: '025', name: 'Pikachu', image: '' },
+      ]);
+      expect(await first).toEqual([
+        { id: 'base1-4', localId: '4', name: 'Dracaufeu' },
+        { id: 'sv01-025', localId: '025', name: 'Pikachu' },
+      ]);
+
+      now += TCGDEX_TTL.cardIndex - 1;
+      expect(await settle(service.getCardIndex())).toHaveLength(2);
+    });
+  });
+
+  describe('findSetsByCode', () => {
+    it('cherche le code officiel et le code localisé en majuscules, sans doublon', async () => {
+      const result = service.findSetsByCode(' svi ');
+      (await expectRequest(`${TCGDEX_API_URL}/sets?abbreviation.official=eq%3ASVI`)).flush(
+        SETS.slice(1),
+      );
+      (await expectRequest(`${TCGDEX_API_URL}/sets?abbreviation.localized=eq%3ASVI`)).flush(
+        SETS.slice(1),
+      );
+      expect((await result).map((s) => s.id)).toEqual(['sv01']);
+    });
+  });
+
+  describe('getSerieSets', () => {
+    it('filtre les extensions sur la série', async () => {
+      const result = service.getSerieSets('tcgp');
+      (await expectRequest(`${TCGDEX_API_URL}/sets?serie.id=eq%3Atcgp`)).flush([
+        { id: 'A1', name: 'Puissance Génétique', cardCount: { total: 286, official: 226 } },
+      ]);
+      expect((await result).map((s) => s.id)).toEqual(['A1']);
+    });
+  });
 });

@@ -106,9 +106,19 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 | E5-01 | Évaluer `@tcgdex/sdk` (taille, cache) vs `HttpClient` ; ADR si on écarte le SDK | E0-01 | ✅ |
 | E5-02 | Cache IndexedDB générique (clé, TTL) — testé | E0-01 | ✅ |
 | E5-03 | `TcgdexService` : extensions, cartes d'une extension, carte par id (langue `fr`) | E5-01, E5-02 | ✅ |
-| E5-04 | Recherche de candidats : code d'extension + numéro (cartes récentes) | E5-03, E3-08 | ⬜ |
-| E5-05 | Recherche de candidats : nom + numéro + total (cartes sans code), comparaison sans accents (l'OCR lit « Salameche ») | E5-03, E3-08 | ⬜ |
-| E5-06 | Classement et limitation à 3 candidats (score) | E5-04, E5-05 | ⬜ |
+| E5-04 | Recherche de candidats : code d'extension + numéro (cartes récentes) | E5-03, E3-08 | ✅ |
+| E5-05 | Recherche de candidats : nom + numéro + total (cartes sans code), comparaison sans accents (l'OCR lit « Salameche ») | E5-03, E3-08 | ✅ |
+| E5-06 | Classement et limitation à 3 candidats (score) | E5-04, E5-05 | ✅ |
+
+> Candidats TCGdex (E5-04 à E5-06, [ADR 0018](../adr/0018-index-local-des-cartes.md)), mesurés
+> au banc le 2026-12-23. **Photo simulée, 41 cartes** : bonne carte 1re 28/41 (68 %), dans les
+> 3 candidats 31/41 (76 %), à comparer au « numéro ou nom lu » de 35/41 (37/41 depuis que le
+> copyright « ©1995, 96, 98 » n'est plus lu comme un numéro). Récentes : 20/21 1re ;
+> anciennes : 8/20 1re, 11/20 dans les 3. **Vraies photos, 55** : 1re 34/55 (62 %), dans les 3
+> 36/55 (65 %), pour un « numéro ou nom lu » de 34/55 ; quand le numéro est lu (28/55), la
+> bonne carte est 1re 27 fois sur 28. Échecs restants : rien d'exploitable lu (9 photos sans
+> candidat), nom seul d'un Pokémon imprimé dans des dizaines d'extensions (« Balbuto »,
+> « Dracaufeu » sans numéro), code d'extension jamais lu (E3-14).
 
 ## E6 — Collection
 
@@ -129,7 +139,7 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 | E7-01 | Écran de scan plein écran, sans navigation (réutilise viseur, OCR et parser de E3) ; bouton « Fermer » bien visible et grand pour sortir | E3-12 | ⬜ |
 | E7-06 | Guidage en direct : contour de la carte détecté sur le flux (images réduites, quelques fois par seconde), consignes « rapproche-toi », « mets-toi plus de face », « ne bouge plus », déclenchement automatique quand le contour est stable, net et assez grand ; vérifier la fluidité sur la tablette | E7-01 | ⬜ |
 | E7-02 | Écran de choix : 1 à 3 candidats avec images TCGdex | E7-01, E5-06 | ⬜ |
-| E7-03 | Repli « recherche manuelle » (extension + numéro, ou nom) | E5-03 | ⬜ |
+| E7-03 | Repli « recherche manuelle » (extension + numéro, ou nom) : nom avec autocomplétion, tolérant aux accents, à la casse et aux fautes, sur l'index local en cache (ADR 0018), sans appel réseau de plus | E5-03 | ⬜ |
 | E7-04 | Choix de la variante + case « Édition 1 » | E7-02 | ⬜ |
 | E7-05 | Ajout à la collection et retour au scan (enchaînement rapide) | E7-04, E6-03 | ⬜ |
 

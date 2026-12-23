@@ -3,9 +3,14 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { APP_CACHE } from '../cache/app-cache';
-import { TcgdexApiCard, TcgdexApiSet, TcgdexApiSetBrief } from './tcgdex-api.types';
-import { toCard, toSet, toSetSummary } from './tcgdex-mappers';
-import { TcgdexCard, TcgdexSet, TcgdexSetSummary } from './tcgdex.models';
+import {
+  TcgdexApiCard,
+  TcgdexApiCardBrief,
+  TcgdexApiSet,
+  TcgdexApiSetBrief,
+} from './tcgdex-api.types';
+import { toCard, toCardSummary, toSet, toSetSummary } from './tcgdex-mappers';
+import { TcgdexCard, TcgdexCardSummary, TcgdexSet, TcgdexSetSummary } from './tcgdex.models';
 
 export const TCGDEX_API_URL = 'https://api.tcgdex.net/v2/fr';
 
@@ -20,6 +25,10 @@ export const TCGDEX_TTL = {
   set: 7 * DAY,
   /** Une carte porte ses prix Cardmarket, mis à jour par TCGdex plusieurs fois par jour. */
   card: DAY,
+  /** Toutes les cartes en version courte (2,1 Mo, ADR 0018) : nouvelles cartes en ≤ 7 jours. */
+  cardIndex: 7 * DAY,
+  /** Extensions trouvées par un filtre (code d'extension, série). */
+  setFilter: 7 * DAY,
 } as const;
 
 /**
@@ -51,6 +60,43 @@ export class TcgdexService {
       TCGDEX_TTL.card,
     );
     return raw && toCard(raw);
+  }
+
+  /**
+   * Toutes les cartes françaises en version courte (id, numéro, nom, image), pour la
+   * recherche de candidats et la recherche manuelle (ADR 0018). L'id d'une carte est
+   * `<id de l'extension>-<localId>`.
+   */
+  async getCardIndex(): Promise<TcgdexCardSummary[]> {
+    const raw = await this.fetch<TcgdexApiCardBrief[]>('/cards', TCGDEX_TTL.cardIndex);
+    return (raw ?? []).map(toCardSummary);
+  }
+
+  /**
+   * Extensions dont le code imprimé (officiel, ex. « SVI », ou localisé, ex. « STA ») est
+   * `code`. Le filtre `eq:` de TCGdex distingue la casse : les codes sont en majuscules.
+   */
+  async findSetsByCode(code: string): Promise<TcgdexSetSummary[]> {
+    const value = encodeURIComponent(`eq:${code.trim().toUpperCase()}`);
+    const [official, localized] = await Promise.all([
+      this.fetch<TcgdexApiSetBrief[]>(`/sets?abbreviation.official=${value}`, TCGDEX_TTL.setFilter),
+      this.fetch<TcgdexApiSetBrief[]>(
+        `/sets?abbreviation.localized=${value}`,
+        TCGDEX_TTL.setFilter,
+      ),
+    ]);
+    const sets = [...(official ?? []), ...(localized ?? [])].map(toSetSummary);
+    return sets.filter((set, i) => sets.findIndex((s) => s.id === set.id) === i);
+  }
+
+  /** Extensions d'une série (ex. `tcgp` : TCG Pocket, jeu mobile sans cartes physiques). */
+  async getSerieSets(serieId: string): Promise<TcgdexSetSummary[]> {
+    const value = encodeURIComponent(`eq:${serieId}`);
+    const raw = await this.fetch<TcgdexApiSetBrief[]>(
+      `/sets?serie.id=${value}`,
+      TCGDEX_TTL.setFilter,
+    );
+    return (raw ?? []).map(toSetSummary);
   }
 
   /** Réponse brute (cache ou réseau) ; `undefined` sur un 404, qui n'est pas mis en cache. */
