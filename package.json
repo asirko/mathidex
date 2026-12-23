@@ -23,7 +23,8 @@
     "icones": "node scripts/icones.mjs",
     "emulators:seed": "node scripts/seed-emulators.mjs",
     "fake-camera": "node scripts/fake-camera.mjs",
-    "fake-camera:video": "node scripts/fake-camera.mjs --video-seulement"
+    "fake-camera:video": "node scripts/fake-camera.mjs --video-seulement",
+    "firestore": "node scripts/firestore-prod.mjs"
   },
   "private": true,
   "packageManager": "npm@11.16.0",
@@ -54,6 +55,7 @@
     "angular-eslint": "22.8.0",
     "eslint": "^10.14.0",
     "fake-indexeddb": "^6.2.9",
+    "firebase-admin": "^14.7.0",
     "firebase-tools": "^15.40.0",
     "jsdom": "^31.0.0",
     "prettier": "^3.8.1",

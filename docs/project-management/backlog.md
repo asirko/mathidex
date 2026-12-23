@@ -46,6 +46,7 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 | E1-03 | Compte de service `github-deploy` en secret GitHub (rôles minimaux) | E1-01 | ✅ |
 | E1-04 | Workflow de déploiement sur push `main` (Hosting + règles), après la CI | E1-02, E1-03 | ✅ |
 | E1-05 | Protection de la branche `main` (CI obligatoire) | E1-02 | ✅ |
+| E1-06 | Accès de Claude à Firestore en production ([ADR 0027](../adr/0027-acces-firestore-production.md)) : comptes de service `claude-lecture` (Lecteur Cloud Datastore) et `claude-ecriture` (Utilisateur Cloud Datastore), clés hors du dépôt ; script `npm run firestore` (lire, écrire sur accord) | E1-03 | ✅ |
 
 ## E2 — Domaine personnalisé (actions manuelles)
 

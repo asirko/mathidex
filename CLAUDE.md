@@ -44,6 +44,7 @@ npm run test:rules     # tests des règles Firestore (émulateur lancé automati
 npm run lint
 npm run build
 npm run deploy         # déploiement manuel
+npm run firestore -- lire <chemin>   # Firestore en production, lecture seule (ADR 0027)
 ```
 
 ## Fichiers importants
@@ -52,7 +53,7 @@ npm run deploy         # déploiement manuel
 - [`docs/adr/README.md`](docs/adr/README.md) — décisions d'architecture (lire avant de modifier l'architecture).
 - [`docs/project-management/backlog.md`](docs/project-management/backlog.md) — backlog, tâches et dépendances.
 - [`docs/tasks/`](docs/tasks/README.md) — tâches en cours.
-- [`README.md`](README.md) — installation, déploiement, liste blanche, domaine.
+- [`README.md`](README.md) — installation, déploiement, liste blanche, domaine, accès de Claude à Firestore.
 - [`firestore.rules`](firestore.rules) et [`tests/rules/`](tests/rules/) — sécurité des données.
 - [`firebase.json`](firebase.json), [`.firebaserc`](.firebaserc) — config Firebase (projet `mathidex-5c8e4`).
 - [`src/environments/`](src/environments/) — environnements ; `firebase-config.ts` y est

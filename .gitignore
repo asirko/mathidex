@@ -58,6 +58,8 @@ database-debug.log*
 !.env.example
 *service-account*.json
 serviceAccountKey*.json
+claude-lecture*.json
+claude-ecriture*.json
 
 # Claude Code (réglages personnels)
 .claude/settings.local.json

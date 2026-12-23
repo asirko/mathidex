@@ -191,6 +191,45 @@ automatique ([ADR 0010](docs/adr/0010-domaine-personnalise.md)).
    - Paramètres → **Domaines autorisés** → ajouter `mathidex.lets-code.fr`, sinon la
      connexion Google y échouera.
 
+## Accès de Claude à Firestore (production)
+
+Claude lit la base de production avec un compte de service en **lecture seule**, et n'écrit
+qu'avec un second compte, sur accord explicite ([ADR 0027](docs/adr/0027-acces-firestore-production.md)).
+
+### Créer les comptes et les clés (une fois, à la main)
+
+Dans la [console Google Cloud](https://console.cloud.google.com/iam-admin/serviceaccounts?project=mathidex-5c8e4),
+projet `mathidex-5c8e4`, **IAM et administration → Comptes de service** :
+
+1. **Créer un compte de service** `claude-lecture`, rôle **Lecteur Cloud Datastore**
+   (`roles/datastore.viewer`), rien d'autre.
+2. Sur ce compte, **Clés → Ajouter une clé → Créer une clé → JSON**, et enregistrer le
+   fichier sous `%USERPROFILE%\.mathidex\claude-lecture.json` (hors du dépôt).
+3. Pour l'écriture, idem avec `claude-ecriture`, rôle **Utilisateur Cloud Datastore**
+   (`roles/datastore.user`), clé dans `%USERPROFILE%\.mathidex\claude-ecriture.json`. On
+   peut ne la créer qu'au moment d'en avoir besoin, et la supprimer ensuite.
+
+Autre emplacement : variables `MATHIDEX_CLE_LECTURE` et `MATHIDEX_CLE_ECRITURE`. Couper
+l'accès : supprimer la clé (ou le compte) dans la console.
+
+### Utilisation
+
+```powershell
+npm run firestore -- lire admins/<uid>
+```
+
+```powershell
+npm run firestore -- lire invitations --ou "usedBy==null" --limite 20
+```
+
+`ecrire <document> '<json>'` (fusion, `--remplacer` pour remplacer) et `supprimer <document>`
+utilisent la clé d'écriture et affichent le document avant et après. Le SDK Admin ignore
+`firestore.rules`. `npm run firestore` sans argument affiche l'aide.
+
+Règles de permission de Claude Code (`.claude/settings.json`) : `lire` est autorisé,
+`ecrire` et `supprimer` demandent confirmation, et les fichiers de `~/.mathidex` sont
+illisibles pour Claude.
+
 ## Sécurité
 
 - 🚨 **Aucune clé API, d'aucune sorte, n'est jamais versionnée**
@@ -207,5 +246,7 @@ automatique ([ADR 0010](docs/adr/0010-domaine-personnalise.md)).
 - La clé web Firebase doit être restreinte dans Google Cloud (référents HTTP du site et API
   Firebase uniquement). L'accès aux données repose sur [`firestore.rules`](firestore.rules),
   testées dans [`tests/rules/`](tests/rules/).
-- Aucun autre secret n'est commité : le compte de service n'existe que dans les secrets
-  GitHub. Le [`.gitignore`](.gitignore) exclut les fichiers `.env` et les clés de service.
+- Aucun autre secret n'est commité : le compte de service de déploiement n'existe que dans
+  les secrets GitHub, et les clés de Claude dans `~/.mathidex` sur le poste
+  ([ADR 0027](docs/adr/0027-acces-firestore-production.md)). Le [`.gitignore`](.gitignore)
+  exclut les fichiers `.env` et les clés de service.

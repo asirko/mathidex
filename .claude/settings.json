@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run firestore -- lire:*)"
+    ],
+    "ask": [
+      "Bash(npm run firestore -- ecrire:*)",
+      "Bash(npm run firestore -- supprimer:*)",
+      "Bash(node scripts/firestore-prod.mjs:*)"
+    ],
+    "deny": [
+      "Read(~/.mathidex/**)"
+    ]
+  }
+}

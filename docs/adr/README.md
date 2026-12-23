@@ -33,3 +33,4 @@ Modèle : [`template.md`](template.md).
 | [0024](0024-invitations-par-lien.md) | Invitations par lien à usage unique, super-admin `admins/{uid}`, membres gérés par le propriétaire | Acceptée |
 | [0025](0025-rafraichissement-prix-client.md) | Rafraîchissement des prix estimés côté client, au plus une fois par jour | Acceptée |
 | [0026](0026-firebase-a-la-demande.md) | Firebase chargé à la demande dans un injecteur créé au premier besoin, adaptateurs `*.firebase.ts` | Acceptée |
+| [0027](0027-acces-firestore-production.md) | Accès de Claude à Firestore en production : compte de service en lecture seule, un second pour écrire sur accord | Acceptée |
