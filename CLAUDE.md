@@ -62,8 +62,22 @@ npm run deploy         # déploiement manuel
 
 ## Modèle de données
 
+`admins/{uid}` : aucun champ ; super-admin, créé à la main dans la console, lisible par
+lui seul ([ADR 0024](docs/adr/0024-invitations-par-lien.md)).
+
+`allowedUsers/{e-mail en minuscules}` : liste blanche ([ADR 0003](docs/adr/0003-liste-blanche-allowedusers.md)),
+jamais lisible ; `{}` (console) ou `{ invitation: <jeton> }` (écrit en acceptant une invitation).
+
+`invitations/{jeton}` (jeton = 32 octets aléatoires en base64url, 43 caractères) : `kind`
+(`collection | member`), `collectionId`, `collectionName`, `role` (`owner` pour `collection`,
+`editor | viewer` pour `member`), `createdBy`, `createdByName`, `createdAt`, `expiresAt`
+(≤ 7 j), `usedBy`, `usedAt` (`null` tant qu'elle n'a pas servi). Usage unique ; acceptation
+en un seul `writeBatch` avec `allowedUsers` et `collections` ([ADR 0024](docs/adr/0024-invitations-par-lien.md)).
+
 `collections/{collectionId}` : `name`, `members: { <uid>: "owner" | "editor" | "viewer" }`
-(géré dans la console, [ADR 0017](docs/adr/0017-collections-et-membres.md)).
+([ADR 0017](docs/adr/0017-collections-et-membres.md)), `memberNames: { <uid>: nom affiché }`,
+`lastInvitation` (jeton de la dernière acceptation). Créée ou rejointe par invitation ; le
+`owner` peut retirer un membre ([ADR 0024](docs/adr/0024-invitations-par-lien.md)).
 
 `collections/{collectionId}/cards/{docId}` : `tcgdexId`, `setId`, `localId`, `name`, `imageUrl`,
 `variant` (`normal | reverse | holo | firstEdition`), `quantity`, `condition?` (grille Cardmarket,

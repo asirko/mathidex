@@ -1,15 +1,38 @@
 rules_version = '2';
 
-// Voir docs/adr/0003-liste-blanche-allowedusers.md et docs/adr/0017-collections-et-membres.md
+// Voir docs/adr/0003-liste-blanche-allowedusers.md, docs/adr/0017-collections-et-membres.md
+// et docs/adr/0024-invitations-par-lien.md
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Connecté avec un e-mail vérifié présent dans allowedUsers (créé à la main dans la console).
-    function isAllowed() {
+    // ---------------------------------------------------------------------------------------
+    // Identité
+    // ---------------------------------------------------------------------------------------
+
+    // Compte Google connecté avec un e-mail vérifié, en liste blanche ou non (invité).
+    function isVerified() {
       return request.auth != null
         && request.auth.token.email_verified == true
-        && exists(/databases/$(database)/documents/allowedUsers/$(request.auth.token.email.lower()));
+        && request.auth.token.email is string;
     }
+
+    function emailKey() {
+      return request.auth.token.email.lower();
+    }
+
+    // Connecté avec un e-mail vérifié présent dans allowedUsers.
+    function isAllowed() {
+      return isVerified()
+        && exists(/databases/$(database)/documents/allowedUsers/$(emailKey()));
+    }
+
+    function isSuperAdmin() {
+      return exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // Collections et rôles
+    // ---------------------------------------------------------------------------------------
 
     // Rôle de l'utilisateur dans une collection, d'après sa table `members` ; null s'il n'y est pas.
     function roleIn(collectionData) {
@@ -24,15 +47,185 @@ service cloud.firestore {
       return roleIn(collectionData) in ['owner', 'editor'];
     }
 
-    function collectionData(collectionId) {
-      return get(/databases/$(database)/documents/collections/$(collectionId)).data;
+    function collectionPath(collectionId) {
+      return /databases/$(database)/documents/collections/$(collectionId);
     }
 
-    // Collections et membres sont gérés dans la console : lecture seule pour les membres.
-    // La requête « mes collections » doit filtrer sur members.<uid> (in ['owner', 'editor', 'viewer']).
+    function collectionData(collectionId) {
+      return get(collectionPath(collectionId)).data;
+    }
+
+    function invitationPath(jeton) {
+      return /databases/$(database)/documents/invitations/$(jeton);
+    }
+
+    function isShortString(value) {
+      return value is string && value.size() > 0 && value.size() <= 100;
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // Acceptation d'une invitation (ADR 0024)
+    // ---------------------------------------------------------------------------------------
+
+    // L'invitation `jeton` est consommée par l'utilisateur dans cette même requête : son
+    // état après le lot porte son uid et l'heure de la requête. Un jeton déjà utilisé ne
+    // peut pas être rejoué (la règle de mise à jour d'`invitations` exige usedBy == null).
+    function consumedNow(jeton) {
+      return jeton is string
+        && getAfter(invitationPath(jeton)) != null
+        && getAfter(invitationPath(jeton)).data.usedBy == request.auth.uid
+        && getAfter(invitationPath(jeton)).data.usedAt == request.time;
+    }
+
+    // Ajout de l'invité à une collection existante (invitation « member »).
+    function joinsAsMember(collectionId) {
+      let jeton = request.resource.data.get('lastInvitation', null);
+      let inv = getAfter(invitationPath(jeton)).data;
+      let membres = request.resource.data.members.diff(resource.data.members);
+      let noms = request.resource.data.get('memberNames', {})
+        .diff(resource.data.get('memberNames', {}));
+      return isVerified()
+        && consumedNow(jeton)
+        && inv.kind == 'member'
+        && inv.collectionId == collectionId
+        && !(request.auth.uid in resource.data.members)
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['members', 'memberNames', 'lastInvitation'])
+        && membres.addedKeys() == [request.auth.uid].toSet()
+        && membres.changedKeys().size() == 0
+        && membres.removedKeys().size() == 0
+        && request.resource.data.members[request.auth.uid] == inv.role
+        && noms.affectedKeys() == [request.auth.uid].toSet()
+        && noms.removedKeys().size() == 0
+        && isShortString(request.resource.data.memberNames[request.auth.uid]);
+    }
+
+    // Création de la collection par l'invité, qui en devient owner (invitation « collection »).
+    function createsAsOwner(collectionId) {
+      let jeton = request.resource.data.get('lastInvitation', null);
+      let inv = getAfter(invitationPath(jeton)).data;
+      let data = request.resource.data;
+      return isVerified()
+        && consumedNow(jeton)
+        && inv.kind == 'collection'
+        && inv.collectionId == collectionId
+        && data.keys().hasOnly(['name', 'members', 'memberNames', 'lastInvitation'])
+        && data.name == inv.collectionName
+        && data.members.keys() == [request.auth.uid]
+        && data.members[request.auth.uid] == 'owner'
+        && data.memberNames.keys() == [request.auth.uid]
+        && isShortString(data.memberNames[request.auth.uid]);
+    }
+
+    // Retrait d'un membre par le owner : une seule clé supprimée de `members` (et de
+    // `memberNames` si elle y figure), jamais la sienne, rien d'autre modifié.
+    function removesOneMember() {
+      let membres = request.resource.data.members.diff(resource.data.members);
+      let nomsApres = request.resource.data.get('memberNames', {});
+      let noms = nomsApres.diff(resource.data.get('memberNames', {}));
+      return isAllowed()
+        && roleIn(resource.data) == 'owner'
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['members', 'memberNames'])
+        && membres.removedKeys().size() == 1
+        && membres.addedKeys().size() == 0
+        && membres.changedKeys().size() == 0
+        && !(request.auth.uid in membres.removedKeys())
+        && noms.addedKeys().size() == 0
+        && noms.changedKeys().size() == 0
+        && noms.removedKeys().difference(membres.removedKeys()).size() == 0
+        && nomsApres.keys().toSet().intersection(membres.removedKeys()).size() == 0;
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // Chemins
+    // ---------------------------------------------------------------------------------------
+
+    // Super-admin : document créé à la main dans la console, lisible par lui seul.
+    match /admins/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow list, write: if false;
+    }
+
+    // Liste blanche : jamais lisible ; écrite seulement en acceptant une invitation, pour
+    // soi-même, avec le seul champ `invitation` (set, que le document existe ou non).
+    match /allowedUsers/{email} {
+      allow read, delete: if false;
+      allow create, update: if isVerified()
+        && email == emailKey()
+        && request.resource.data.keys().hasOnly(['invitation'])
+        && consumedNow(request.resource.data.invitation);
+    }
+
+    // Invitations par lien : l'identifiant du document est le jeton (32 octets aléatoires
+    // en base64url, sans remplissage : 43 caractères).
+    match /invitations/{jeton} {
+      // Lecture par jeton : tout compte vérifié (l'invité n'est pas encore en liste blanche).
+      allow get: if isVerified();
+      // Liste : seulement ses propres invitations (requête filtrée sur createdBy).
+      allow list: if isAllowed() && resource.data.createdBy == request.auth.uid;
+
+      allow create: if isAllowed()
+        && jeton.matches('^[A-Za-z0-9_-]{43}$')
+        && request.resource.data.keys().hasOnly([
+             'kind', 'collectionId', 'collectionName', 'role', 'createdBy', 'createdByName',
+             'createdAt', 'expiresAt', 'usedBy', 'usedAt'])
+        && request.resource.data.createdBy == request.auth.uid
+        && isShortString(request.resource.data.createdByName)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.expiresAt is timestamp
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.expiresAt <= request.time + duration.value(7, 'd')
+        && request.resource.data.usedBy == null
+        && request.resource.data.usedAt == null
+        && isShortString(request.resource.data.collectionId)
+        && isShortString(request.resource.data.collectionName)
+        && (
+          // Nouvelle collection : super-admin seulement, collection encore inexistante.
+          (request.resource.data.kind == 'collection'
+            && request.resource.data.role == 'owner'
+            && isSuperAdmin()
+            && !exists(collectionPath(request.resource.data.collectionId)))
+          ||
+          // Nouveau membre : owner de la collection, en editor ou viewer, avec son vrai nom.
+          (request.resource.data.kind == 'member'
+            && request.resource.data.role in ['editor', 'viewer']
+            && exists(collectionPath(request.resource.data.collectionId))
+            && roleIn(collectionData(request.resource.data.collectionId)) == 'owner'
+            && request.resource.data.collectionName
+                 == collectionData(request.resource.data.collectionId).name)
+        );
+
+      // Acceptation seulement : non utilisée et non expirée avant ; après, usedBy et usedAt
+      // seuls modifiés. Dans le même lot, l'invité doit entrer en liste blanche et dans la
+      // collection avec le rôle de l'invitation.
+      allow update: if isVerified()
+        && resource.data.usedBy == null
+        && request.time < resource.data.expiresAt
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usedBy', 'usedAt'])
+        && request.resource.data.usedBy == request.auth.uid
+        && request.resource.data.usedAt == request.time
+        && getAfter(/databases/$(database)/documents/allowedUsers/$(emailKey())).data
+             .get('invitation', null) == jeton
+        && getAfter(collectionPath(resource.data.collectionId)).data
+             .get('lastInvitation', null) == jeton
+        && getAfter(collectionPath(resource.data.collectionId)).data
+             .members.get(request.auth.uid, null) == resource.data.role;
+
+      // Révocation : par son auteur, tant qu'elle n'a pas servi.
+      allow delete: if isAllowed()
+        && resource.data.createdBy == request.auth.uid
+        && resource.data.usedBy == null;
+    }
+
+    // Collections : lecture par les membres. Écriture seulement pour accepter une invitation
+    // ou, pour le owner, retirer un membre. La requête « mes collections » doit filtrer sur
+    // members.<uid> (in ['owner', 'editor', 'viewer']).
     match /collections/{collectionId} {
       allow get, list: if isAllowed() && isMember(resource.data);
-      allow write: if false;
+      allow create: if createsAsOwner(collectionId);
+      allow update: if joinsAsMember(collectionId) || removesOneMember();
+      allow delete: if false;
 
       // Cartes : lecture par tout membre, écriture par owner et editor.
       match /cards/{cardId} {
@@ -41,6 +234,6 @@ service cloud.firestore {
       }
     }
 
-    // Tout le reste (dont allowedUsers) est inaccessible aux clients.
+    // Tout le reste est inaccessible aux clients.
   }
 }
