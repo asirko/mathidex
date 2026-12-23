@@ -25,6 +25,10 @@ carte TCGdex → ajout en collection avec estimation de prix. Dépôt **public**
 - Logique métier (prétraitement d'image, parsing OCR, calculs de prix) en **fonctions
   pures testées**.
 - Commits **petits, en français, au format Conventional Commits** (`feat(scan): …`).
+- Récupérer les évolutions de `main` sur une branche : **toujours par un rebase**, jamais
+  par un merge.
+- Fusionner une feature dans `main` : **toujours en squash, en avance rapide** (un seul
+  commit `chore: fusionner …` au-dessus de `main`, après rebase).
 - Toute décision structurante → nouvel ADR dans `docs/adr/`. Poser la question à
   l'utilisateur plutôt que deviner.
 - Suivi : mettre à jour le statut dans le backlog et la fiche dans `docs/tasks/` au début et
