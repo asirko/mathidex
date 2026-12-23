@@ -1,7 +1,7 @@
 import { Routes } from '@angular/router';
 
 import { connecteEnProductionGuard, connecteGuard, deconnecteGuard } from './core/auth.guards';
-import { collectionActiveGuard } from './core/collection-active.guard';
+import { collectionActiveGuard, modificationGuard } from './core/collection-active.guard';
 import { Shell } from './layout/shell/shell';
 
 export const routes: Routes = [
@@ -19,6 +19,13 @@ export const routes: Routes = [
     canActivate: [connecteGuard],
     loadComponent: () =>
       import('./features/collections/collections.page').then((m) => m.CollectionsPage),
+  },
+  // Scan plein écran, hors coquille (E7-01) : réservé à qui peut modifier la collection.
+  {
+    path: 'scanner',
+    title: 'Scanner — Mathidex',
+    canActivate: [connecteGuard, modificationGuard],
+    loadComponent: () => import('./features/scan/ecran/scan.page').then((m) => m.ScanPage),
   },
   {
     path: '',

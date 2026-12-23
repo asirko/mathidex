@@ -1,0 +1,86 @@
+<div class="l-scan" [class.l-scan--lecture]="etape() === 'lecture'">
+  <video #video class="l-scan__video" playsinline muted></video>
+
+  <div class="l-scan__viseur viseur" #viseur [style.aspect-ratio]="ratio" aria-hidden="true">
+    <div
+      class="viseur__zone"
+      [style.left.%]="zones.name.x * 100"
+      [style.top.%]="zones.name.y * 100"
+      [style.width.%]="zones.name.width * 100"
+      [style.height.%]="zones.name.height * 100"
+    >
+      <span class="viseur__etiquette viseur__etiquette--dessous">Nom</span>
+    </div>
+    <div
+      class="viseur__zone"
+      [style.left.%]="zones.bottom.x * 100"
+      [style.top.%]="zones.bottom.y * 100"
+      [style.width.%]="zones.bottom.width * 100"
+      [style.height.%]="zones.bottom.height * 100"
+    >
+      <span class="viseur__etiquette viseur__etiquette--dessus">Numéro</span>
+    </div>
+  </div>
+
+  <div class="l-scan__haut">
+    <a class="bouton bouton--second l-scan__fermer" routerLink="/collection">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+      Fermer
+    </a>
+    <p class="l-scan__consigne" aria-live="polite">{{ consigne() }}</p>
+  </div>
+
+  <div class="l-scan__bas">
+    @if (etape() === 'visee' || etape() === 'lecture') {
+      <button
+        class="declencheur"
+        type="button"
+        aria-label="Prendre la photo"
+        [disabled]="etape() === 'lecture'"
+        (click)="declencher()"
+      ></button>
+    }
+    <a class="lien l-scan__lien" routerLink="/recherche">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="1.5" /><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10" /></svg>
+      Chercher à la main
+    </a>
+  </div>
+
+  @switch (etape()) {
+    @case ('lecture') {
+      <div class="l-scan__panneau panneau" role="status">
+        <strong>Je lis la carte…</strong>
+        <div class="barre barre--attente"><span></span></div>
+      </div>
+    }
+    @case ('resultat') {
+      <div class="l-scan__panneau panneau" role="status">
+        @if (resume(); as resume) {
+          @if (resume.rien) {
+            <strong>Je n’ai rien pu lire.</strong>
+            <p class="discret">Rapproche-toi, avec une carte bien à plat et bien éclairée.</p>
+          } @else {
+            <strong class="l-scan__titre">{{ resume.titre }}</strong>
+            @for (detail of resume.details; track detail) {
+              <p class="discret">{{ detail }}</p>
+            }
+          }
+        } @else {
+          <strong>{{ erreurLecture() }}</strong>
+        }
+        <div class="l-scan__actions">
+          <button class="bouton" type="button" (click)="recommencer()">Recommencer</button>
+        </div>
+      </div>
+    }
+    @case ('erreurCamera') {
+      <div class="l-scan__panneau panneau" role="alert">
+        <strong>Je ne peux pas utiliser la caméra.</strong>
+        <p class="discret">{{ camera.error() }}</p>
+        <div class="l-scan__actions">
+          <button class="bouton" type="button" (click)="demarrerCamera()">Réessayer</button>
+        </div>
+      </div>
+    }
+  }
+</div>

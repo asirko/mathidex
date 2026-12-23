@@ -1,0 +1,131 @@
+// SMACSS — Layout : écran de scan plein écran, hors coquille (maquette ecrans/scan.html).
+// Sombre quel que soit le thème : c'est une image de caméra. Portrait : commandes en bas ;
+// tablette paysage : colonne de commandes à droite.
+
+.l-scan {
+  --colonne: 0px;
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  overflow: hidden;
+  color: #f2f3fa;
+  background: #0e1020;
+}
+
+.l-scan__video {
+  position: absolute;
+  inset: 0 var(--colonne) 0 0;
+  width: calc(100% - var(--colonne));
+  height: 100%;
+  object-fit: cover;
+}
+
+.l-scan__viseur {
+  position: absolute;
+  left: calc((100% - var(--colonne)) / 2);
+  top: 50%;
+  height: min(68dvh, 125vw);
+  translate: -50% -50%;
+}
+
+.l-scan__haut,
+.l-scan__bas {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+}
+
+.l-scan__haut {
+  padding-top: max(14px, env(safe-area-inset-top));
+}
+
+// « Fermer » : grand et lisible, pour qu'un enfant sache toujours comment sortir.
+.l-scan__fermer {
+  min-height: 56px;
+  font-size: var(--t-moyen);
+  background: rgb(14 16 32 / 0.78);
+  color: #f2f3fa;
+}
+
+.l-scan__consigne {
+  flex: 1;
+  margin: 0;
+  text-align: center;
+  font-family: var(--police-titre);
+  font-size: var(--t-moyen);
+  font-weight: 600;
+  text-shadow: 0 1px 4px rgb(0 0 0 / 0.8);
+}
+
+.l-scan__bas {
+  grid-row: 3;
+  flex-direction: column;
+  justify-content: center;
+  padding-bottom: max(20px, env(safe-area-inset-bottom));
+}
+
+.l-scan__lien {
+  color: #f2f3fa;
+}
+
+.l-scan__panneau {
+  position: absolute;
+  z-index: 2;
+  left: calc((100% - var(--colonne)) / 2);
+  top: 96px;
+  translate: -50% 0;
+  width: min(360px, 88vw);
+  padding: 16px 20px;
+  text-align: center;
+  color: var(--texte);
+}
+
+.l-scan__panneau p {
+  margin: 6px 0 0;
+}
+
+.l-scan__panneau .barre {
+  margin-top: 10px;
+}
+
+.l-scan__titre {
+  font-family: var(--police-titre);
+  font-size: var(--t-grand);
+}
+
+.l-scan__actions {
+  display: flex;
+  justify-content: center;
+  margin-top: 14px;
+}
+
+.l-scan--lecture .viseur {
+  --couleur-viseur: #f5b82e;
+}
+
+@media (min-width: 900px) and (orientation: landscape) {
+  .l-scan {
+    --colonne: 220px;
+    grid-template-columns: 1fr var(--colonne);
+    grid-template-rows: auto 1fr;
+  }
+
+  .l-scan__haut {
+    grid-column: 1;
+  }
+
+  .l-scan__bas {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    gap: 24px;
+    background: rgb(14 16 32 / 0.78);
+  }
+
+  .l-scan__viseur {
+    height: 70dvh;
+  }
+}

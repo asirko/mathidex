@@ -1,0 +1,90 @@
+// Module viseur : cadre de visée au ratio d'une carte, coins marqués, extérieur assombri,
+// zones lues par l'OCR. Module déclencheur : gros bouton octogonal de prise de vue.
+
+.viseur {
+  --couleur-viseur: #3fd0e0;
+  box-shadow: 0 0 0 100vmax rgb(6 7 16 / 0.62);
+}
+
+.viseur::before {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  --c: var(--couleur-viseur);
+  background:
+    linear-gradient(var(--c), var(--c)) top left / 34px 5px,
+    linear-gradient(var(--c), var(--c)) top left / 5px 34px,
+    linear-gradient(var(--c), var(--c)) top right / 34px 5px,
+    linear-gradient(var(--c), var(--c)) top right / 5px 34px,
+    linear-gradient(var(--c), var(--c)) bottom left / 34px 5px,
+    linear-gradient(var(--c), var(--c)) bottom left / 5px 34px,
+    linear-gradient(var(--c), var(--c)) bottom right / 34px 5px,
+    linear-gradient(var(--c), var(--c)) bottom right / 5px 34px;
+  background-repeat: no-repeat;
+}
+
+.viseur__zone {
+  position: absolute;
+  border: 2px dashed rgb(63 208 224 / 0.8);
+  background: rgb(63 208 224 / 0.08);
+}
+
+.viseur__etiquette {
+  position: absolute;
+  left: 6px;
+  padding: 0 6px;
+  background: #0e1020;
+  color: #f2f3fa;
+  font-size: var(--t-petit);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.viseur__etiquette--dessous {
+  top: calc(100% + 4px);
+}
+
+.viseur__etiquette--dessus {
+  bottom: calc(100% + 4px);
+}
+
+.declencheur {
+  width: 84px;
+  height: 84px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: #3fd0e0;
+  cursor: pointer;
+  clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%);
+}
+
+.declencheur::after {
+  content: '';
+  width: 62px;
+  height: 62px;
+  border: 3px solid #08111a;
+  clip-path: inherit;
+}
+
+.declencheur:disabled {
+  background: #f5b82e;
+  cursor: default;
+}
+
+// Barre de progression sans valeur connue : un segment qui va et vient.
+.barre--attente > span {
+  width: 40%;
+  animation: barre-attente 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes barre-attente {
+  from {
+    translate: -10% 0;
+  }
+  to {
+    translate: 160% 0;
+  }
+}

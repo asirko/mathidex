@@ -4,7 +4,7 @@ import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
 import { CollectionPartagee } from '../data/collections/collections.models';
-import { collectionActiveGuard } from './collection-active.guard';
+import { collectionActiveGuard, modificationGuard } from './collection-active.guard';
 import { CollectionActiveService } from './collection-active.service';
 
 @Component({ template: 'page' })
@@ -55,5 +55,50 @@ describe('collectionActiveGuard', () => {
 
   it("renvoie vers le choix sans paramètre pour l'accueil", async () => {
     expect(await naviguer('/collection')).toBe('/collections');
+  });
+});
+
+describe('modificationGuard', () => {
+  let active: ReturnType<typeof signal<CollectionPartagee | null>>;
+
+  async function naviguer(url: string): Promise<string> {
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: CollectionActiveService,
+          useValue: {
+            active,
+            assurerChargement: async () => undefined,
+            peutModifier: () => active()?.role === 'owner' || active()?.role === 'editor',
+          },
+        },
+        provideRouter([
+          { path: 'collections', component: Page },
+          { path: 'collection', component: Page },
+          { path: 'scanner', component: Page, canActivate: [modificationGuard] },
+        ]),
+      ],
+    });
+    await RouterTestingHarness.create(url);
+    return TestBed.inject(Router).url;
+  }
+
+  beforeEach(() => {
+    TestBed.resetTestingModule();
+    active = signal(null);
+  });
+
+  it('laisse passer un membre qui peut modifier', async () => {
+    active.set({ id: 'm', name: 'Mathis', role: 'editor' });
+    expect(await naviguer('/scanner')).toBe('/scanner');
+  });
+
+  it('renvoie un lecteur à l’accueil', async () => {
+    active.set({ id: 'm', name: 'Mathis', role: 'viewer' });
+    expect(await naviguer('/scanner')).toBe('/collection');
+  });
+
+  it('renvoie vers le choix sans collection ouverte', async () => {
+    expect(await naviguer('/scanner')).toBe('/collections?retour=%2Fscanner');
   });
 });

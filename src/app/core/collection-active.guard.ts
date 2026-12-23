@@ -1,22 +1,42 @@
 import { inject } from '@angular/core';
-import { CanActivateChildFn, Router } from '@angular/router';
+import { CanActivateChildFn, CanActivateFn, Router, UrlTree } from '@angular/router';
 
-import { parametresConnexion } from './auth.guards';
+import { URL_ACCUEIL, parametresConnexion } from './auth.guards';
 import { CollectionActiveService } from './collection-active.service';
 
 /** Écran de choix de la collection, hors coquille. */
 export const URL_COLLECTIONS = '/collections';
+
+/** `true` si une collection est ouverte après chargement, sinon le choix de la collection. */
+async function collectionOuverte(
+  collections: CollectionActiveService,
+  router: Router,
+  url: string,
+): Promise<true | UrlTree> {
+  await collections.assurerChargement();
+  return collections.active()
+    ? true
+    : router.createUrlTree([URL_COLLECTIONS], { queryParams: parametresConnexion(url) });
+}
 
 /**
  * Pages de la coquille : il faut une collection ouverte (E4-06). Sinon (choix à faire,
  * aucune collection, erreur de chargement), direction `/collections?retour=<url>`.
  * Placée en `canActivateChild`, elle passe après `connecteGuard` de la coquille.
  */
-export const collectionActiveGuard: CanActivateChildFn = async (_route, etat) => {
+export const collectionActiveGuard: CanActivateChildFn = (_route, etat) =>
+  collectionOuverte(inject(CollectionActiveService), inject(Router), etat.url);
+
+/**
+ * Pages qui ajoutent des cartes (le scan) : il faut une collection ouverte, comme
+ * `collectionActiveGuard`, et pouvoir la modifier. Un lecteur repart à l'accueil
+ * (ADR 0017). À placer après `connecteGuard`.
+ */
+export const modificationGuard: CanActivateFn = async (_route, etat) => {
+  // inject() avant tout await : le contexte d'injection ne survit pas à l'attente.
   const collections = inject(CollectionActiveService);
   const router = inject(Router);
-  await collections.assurerChargement();
-  return collections.active()
-    ? true
-    : router.createUrlTree([URL_COLLECTIONS], { queryParams: parametresConnexion(etat.url) });
+  const ouverte = await collectionOuverte(collections, router, etat.url);
+  if (ouverte !== true) return ouverte;
+  return collections.peutModifier() ? true : router.parseUrl(URL_ACCUEIL);
 };

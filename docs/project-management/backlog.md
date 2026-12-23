@@ -147,7 +147,7 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 
 | ID | Tâche | Dépend de | Statut |
 | --- | --- | --- | --- |
-| E7-01 | Écran de scan plein écran, sans navigation (réutilise viseur, OCR et parser de E3) ; bouton « Fermer » bien visible et grand pour sortir | E3-09 | ⬜ |
+| E7-01 | Écran de scan plein écran, sans navigation (réutilise viseur, OCR et parser de E3) ; bouton « Fermer » bien visible et grand pour sortir | E3-09 | ✅ |
 | E7-06 | Guidage en direct : contour de la carte détecté sur le flux (images réduites, quelques fois par seconde), consignes « rapproche-toi », « mets-toi plus de face », « ne bouge plus », déclenchement automatique quand le contour est stable, net et assez grand ; vérifier la fluidité dans Chrome avec le processeur ralenti (×4 à ×6), en attendant une tablette | E7-01 | ⬜ |
 | E7-07 | Caméra simulée pour tester le scan sans appareil : vidéo fabriquée à partir de `dataset/photos` et lue par Chrome à la place de la caméra (`--use-fake-device-for-media-stream`, `--use-file-for-fake-video-capture`), script npm pour la générer et lancer le navigateur ; aucune photo envoyée ni stockée hors du dépôt | E3-03 | ✅ |
 | E7-02 | Écran de choix : 1 à 3 candidats avec images TCGdex | E7-01, E5-06 | ⬜ |

@@ -8,10 +8,12 @@
 @use 'styles/layout/app';
 @use 'styles/layout/connexion';
 @use 'styles/layout/collections';
+@use 'styles/layout/scan';
 
 @use 'styles/modules/texte';
 @use 'styles/modules/panneau';
 @use 'styles/modules/barre';
+@use 'styles/modules/viseur';
 @use 'styles/modules/carte';
 @use 'styles/modules/grille';
 @use 'styles/modules/puce';
