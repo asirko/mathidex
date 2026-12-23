@@ -20,6 +20,7 @@
     "firebase": "firebase",
     "emulators": "firebase emulators:start --import=.emulators-data --export-on-exit",
     "deploy": "npm run build && firebase deploy --only hosting,firestore",
+    "icones": "node scripts/icones.mjs",
     "emulators:seed": "node scripts/seed-emulators.mjs",
     "fake-camera": "node scripts/fake-camera.mjs",
     "fake-camera:video": "node scripts/fake-camera.mjs --video-seulement"
