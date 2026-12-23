@@ -11,8 +11,10 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRouteSnapshot, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 
-import { URL_CONNEXION, versConnexion } from '../../core/auth.guards';
+import { URL_CONNEXION, parametresConnexion, versConnexion } from '../../core/auth.guards';
 import { AuthService } from '../../core/auth.service';
+import { URL_COLLECTIONS } from '../../core/collection-active.guard';
+import { CollectionActiveService } from '../../core/collection-active.service';
 import { ThemeService } from '../../core/theme.service';
 
 /** Titre affiché dans l'en-tête : `data.titre` de la route la plus profonde, sinon le logo. */
@@ -24,6 +26,8 @@ function titreDeLaRoute(route: ActivatedRouteSnapshot): string | null {
 
 /**
  * Coquille de l'application (ADR 0011) : en-tête, contenu, navigation à 3 entrées.
+ * Bandeau quand la collection ouverte n'est pas la sienne, bouton pour en changer et
+ * « Scanner » masqué pour un lecteur (E4-06, ADR 0017).
  * La mise en page vient des styles globaux (`l-app`, modules `entete`, `nav`, `dialogue`).
  */
 @Component({
@@ -37,6 +41,7 @@ export class Shell {
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
   protected readonly theme = inject(ThemeService);
+  protected readonly collections = inject(CollectionActiveService);
 
   private readonly confirmation = viewChild.required<ElementRef<HTMLDialogElement>>('confirmation');
   private deconnexionDemandee = false;
@@ -63,6 +68,12 @@ export class Shell {
     });
   }
 
+  protected changerDeCollection(): void {
+    void this.router.navigate([URL_COLLECTIONS], {
+      queryParams: parametresConnexion(this.router.url),
+    });
+  }
+
   protected demanderDeconnexion(): void {
     this.confirmation().nativeElement.showModal();
   }
@@ -74,6 +85,7 @@ export class Shell {
   protected async seDeconnecter(): Promise<void> {
     this.deconnexionDemandee = true;
     this.confirmation().nativeElement.close();
+    this.collections.oublier();
     await this.auth.seDeconnecter();
   }
 }

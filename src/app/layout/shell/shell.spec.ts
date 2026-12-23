@@ -4,6 +4,7 @@ import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
 import { AuthService } from '../../core/auth.service';
+import { CollectionActiveService } from '../../core/collection-active.service';
 import { ThemeService } from '../../core/theme.service';
 import { Shell } from './shell';
 
@@ -13,13 +14,21 @@ class PageVide {}
 describe('Shell', () => {
   let connecte: ReturnType<typeof signal<boolean>>;
   let seDeconnecter: ReturnType<typeof vi.fn>;
+  let collections: {
+    bandeau: ReturnType<typeof signal<string | null>>;
+    plusieurs: ReturnType<typeof signal<boolean>>;
+    peutModifier: ReturnType<typeof signal<boolean>>;
+    oublier: ReturnType<typeof vi.fn>;
+  };
 
   async function demarrer(url: string): Promise<{ el: HTMLElement; harness: RouterTestingHarness }> {
     TestBed.configureTestingModule({
       providers: [
         { provide: AuthService, useValue: { pret: signal(true), connecte, seDeconnecter } },
+        { provide: CollectionActiveService, useValue: collections },
         provideRouter([
           { path: 'connexion', component: PageVide },
+          { path: 'collections', component: PageVide },
           {
             path: '',
             component: Shell,
@@ -45,6 +54,12 @@ describe('Shell', () => {
     TestBed.resetTestingModule();
     connecte = signal(true);
     seDeconnecter = vi.fn(async () => connecte.set(false));
+    collections = {
+      bandeau: signal(null),
+      plusieurs: signal(false),
+      peutModifier: signal(true),
+      oublier: vi.fn(),
+    };
     vi.stubGlobal('matchMedia', () => ({
       matches: false,
       addEventListener: () => undefined,
@@ -109,6 +124,7 @@ describe('Shell', () => {
     bouton(el, 'Se déconnecter').click();
     bouton(el, 'Me déconnecter').click();
     expect(seDeconnecter).toHaveBeenCalledTimes(1);
+    expect(collections.oublier).toHaveBeenCalledTimes(1);
 
     await vi.waitFor(async () => {
       await harness.fixture.whenStable();
@@ -122,6 +138,37 @@ describe('Shell', () => {
     await vi.waitFor(async () => {
       await harness.fixture.whenStable();
       expect(url()).toBe('/connexion?retour=%2Fseries');
+    });
+  });
+
+  it("n'affiche ni bandeau ni bouton de changement dans sa seule collection", async () => {
+    const { el } = await demarrer('/collection');
+    expect(el.querySelector('.bandeau')).toBeNull();
+    expect(bouton(el, 'Changer de collection')).toBeUndefined();
+  });
+
+  it('affiche le bandeau quand la collection ouverte est celle de quelqu\'un d\'autre', async () => {
+    collections.bandeau.set('Tu modifies la collection de Mathis');
+    const { el } = await demarrer('/collection');
+    expect(el.querySelector('.bandeau')?.textContent?.trim()).toBe(
+      'Tu modifies la collection de Mathis',
+    );
+  });
+
+  it('masque « Scanner » pour un lecteur', async () => {
+    collections.peutModifier.set(false);
+    const { el } = await demarrer('/collection');
+    const liens = [...el.querySelectorAll('nav a')].map((a) => a.textContent?.trim());
+    expect(liens).toEqual(['Collection', 'Séries']);
+  });
+
+  it('change de collection en gardant la page courante', async () => {
+    collections.plusieurs.set(true);
+    const { el, harness } = await demarrer('/series');
+    bouton(el, 'Changer de collection').click();
+    await vi.waitFor(async () => {
+      await harness.fixture.whenStable();
+      expect(url()).toBe('/collections?retour=%2Fseries');
     });
   });
 });

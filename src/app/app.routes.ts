@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 
 import { connecteEnProductionGuard, connecteGuard, deconnecteGuard } from './core/auth.guards';
+import { collectionActiveGuard } from './core/collection-active.guard';
 import { Shell } from './layout/shell/shell';
 
 export const routes: Routes = [
@@ -11,10 +12,20 @@ export const routes: Routes = [
     canActivate: [deconnecteGuard],
     loadComponent: () => import('./features/connexion/connexion.page').then((m) => m.ConnexionPage),
   },
+  // Choix de la collection (E4-06), hors coquille : réservé aux utilisateurs connectés.
+  {
+    path: 'collections',
+    title: 'Choisir une collection — Mathidex',
+    canActivate: [connecteGuard],
+    loadComponent: () =>
+      import('./features/collections/collections.page').then((m) => m.CollectionsPage),
+  },
   {
     path: '',
     component: Shell,
     canActivate: [connecteGuard],
+    // Une collection doit être ouverte, sinon direction /collections.
+    canActivateChild: [collectionActiveGuard],
     children: [
       {
         path: 'collection',

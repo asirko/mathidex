@@ -68,6 +68,10 @@ collections/{collectionId}/cards/{docId}  les cartes (remplace users/{uid}/cards
 
 Sans aucune collection : message « Aucune collection pour l'instant ».
 
+Mise en œuvre (E4-06) : le choix est retenu dans le navigateur pour cet utilisateur, pour
+le rouvrir après un rechargement ou hors ligne, et oublié à la déconnexion : une nouvelle
+connexion suit de nouveau la règle ci-dessus.
+
 Quand la collection ouverte n'est pas la sienne, un bandeau bien visible le dit :
 « Tu modifies la collection de Mathis » (`editor`) ou « Tu regardes la collection de
 Mathis » (`viewer`). Un lecteur ne voit ni bouton d'ajout ni bouton de suppression.

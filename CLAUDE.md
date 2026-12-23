@@ -66,7 +66,8 @@ npm run deploy         # déploiement manuel
 (géré dans la console, [ADR 0017](docs/adr/0017-collections-et-membres.md)).
 
 `collections/{collectionId}/cards/{docId}` : `tcgdexId`, `setId`, `localId`, `name`, `imageUrl`,
-`variant` (`normal | reverse | holo | firstEdition`), `quantity`, `condition?`, `addedAt`,
-`estimatedPrice { eur, source: "cardmarket", fetchedAt }`,
+`variant` (`normal | reverse | holo | firstEdition`), `quantity`, `condition?` (grille Cardmarket,
+[ADR 0019](docs/adr/0019-modele-carte-collection.md)), `addedAt`,
+`estimatedPrice { eur, source: "cardmarket", fetchedAt } | null`,
 `verifiedPrice? { eur, verifiedAt }`, `priceHistory: { eur, date }[]` (≤ 50, ajout si
 changement). Affichage : `verifiedPrice` prime sur `estimatedPrice`.

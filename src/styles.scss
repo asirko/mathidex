@@ -7,6 +7,7 @@
 
 @use 'styles/layout/app';
 @use 'styles/layout/connexion';
+@use 'styles/layout/collections';
 
 @use 'styles/modules/texte';
 @use 'styles/modules/panneau';
@@ -14,6 +15,7 @@
 @use 'styles/modules/carte';
 @use 'styles/modules/grille';
 @use 'styles/modules/puce';
+@use 'styles/modules/choix';
 @use 'styles/modules/recherche';
 @use 'styles/modules/bouton';
 @use 'styles/modules/compteur';

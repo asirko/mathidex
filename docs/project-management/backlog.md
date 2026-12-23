@@ -100,7 +100,7 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 | E4-03 | Message clair « compte non autorisé » si l'e-mail n'est pas en liste blanche | E4-02, E0-08 | ✅ |
 | E4-04 | Créer dans la console les documents `allowedUsers/{email}` et la collection de Mathis avec ses membres (manuel) | E0-08, E4-05 | ⬜ |
 | E4-05 | Collections partagées ([ADR 0017](../adr/0017-collections-et-membres.md)) : règles `collections/{id}` et `cards` selon le rôle (`owner`, `editor`, `viewer`), requête « mes collections », tests des règles | E0-09 | ✅ |
-| E4-06 | Collection active ([ADR 0017](../adr/0017-collections-et-membres.md)) : choix à la connexion (la sienne, sinon la seule, sinon écran de choix), changement depuis l'en-tête, bandeau « Tu modifies / Tu regardes la collection de Mathis », boutons masqués pour un lecteur | E4-01, E4-05, E4-02 | ⬜ |
+| E4-06 | Collection active ([ADR 0017](../adr/0017-collections-et-membres.md)) : choix à la connexion (la sienne, sinon la seule, sinon écran de choix), changement depuis l'en-tête, bandeau « Tu modifies / Tu regardes la collection de Mathis », boutons masqués pour un lecteur | E4-01, E4-05, E4-02 | ✅ |
 
 ## E5 — Données TCGdex
 
@@ -127,7 +127,7 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 
 | ID | Tâche | Dépend de | Statut |
 | --- | --- | --- | --- |
-| E6-01 | Modèle TypeScript `CollectionCard` (variant, prix, historique) | E0-01 | ⬜ |
+| E6-01 | Modèle TypeScript `CollectionCard` (variant, prix, historique) → [ADR 0019](../adr/0019-modele-carte-collection.md) | E0-01 | ✅ |
 | E6-02 | `CollectionRepository` Firestore sur `collections/{id}/cards` de la collection active : lister, ajouter, incrémenter la quantité, supprimer | E6-01, E4-06 | ⬜ |
 | E6-03 | Fusion des doublons : même `tcgdexId` + `variant` → quantité +1 | E6-02 | ⬜ |
 | E6-04 | Page collection : grille d'images, tri, recherche, total estimé | E6-02, E0-11 | ⬜ |

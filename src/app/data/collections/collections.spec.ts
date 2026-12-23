@@ -1,8 +1,11 @@
 import { TestBed } from '@angular/core/testing';
 
 import {
+  LIBELLES_ROLE,
+  collectionAOuvrir,
   estRole,
   peutModifier,
+  texteBandeau,
   trierCollections,
   versCollectionPartagee,
 } from './collections.models';
@@ -86,5 +89,34 @@ describe('CollectionsService', () => {
       ],
     });
     await expect(TestBed.inject(CollectionsService).mesCollections('moi')).rejects.toBe(refus);
+  });
+});
+
+describe('collection à ouvrir (ADR 0017)', () => {
+  const mathis = { id: 'm', name: 'Mathis', role: 'editor' } as const;
+  const zoe = { id: 'z', name: 'Zoé', role: 'viewer' } as const;
+  const moi = { id: 'p', name: 'Papa', role: 'owner' } as const;
+
+  it('préfère la collection retenue, puis la sienne, puis la seule', () => {
+    expect(collectionAOuvrir([mathis, moi, zoe], 'z')).toBe(zoe);
+    expect(collectionAOuvrir([mathis, moi, zoe], 'disparue')).toBe(moi);
+    expect(collectionAOuvrir([mathis, moi, zoe], null)).toBe(moi);
+    expect(collectionAOuvrir([zoe], null)).toBe(zoe);
+  });
+
+  it('demande un choix entre plusieurs collections qui ne sont pas les siennes', () => {
+    expect(collectionAOuvrir([mathis, zoe], null)).toBeNull();
+    expect(collectionAOuvrir([], null)).toBeNull();
+  });
+
+  it('affiche le bandeau seulement hors de sa propre collection', () => {
+    expect(texteBandeau(moi)).toBeNull();
+    expect(texteBandeau(null)).toBeNull();
+    expect(texteBandeau(mathis)).toBe('Tu modifies la collection de Mathis');
+    expect(texteBandeau(zoe)).toBe('Tu regardes la collection de Zoé');
+  });
+
+  it('a un libellé français pour chaque rôle', () => {
+    expect(LIBELLES_ROLE).toEqual({ owner: 'Propriétaire', editor: 'Éditeur', viewer: 'Lecteur' });
   });
 });
