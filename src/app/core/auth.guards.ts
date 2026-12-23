@@ -50,6 +50,17 @@ export const connecteGuard: CanActivateFn = async (_route, etat) => {
 export const connecteEnProductionGuard: CanActivateFn = (route, etat) =>
   environment.production ? connecteGuard(route, etat) : true;
 
+/**
+ * Page d'invitation (E4-09, ADR 0024) : ouverte à tous, mais un compte hors liste blanche
+ * doit y rester connecté pour accepter. Posé en garde, avant le chargement de la page, pour
+ * précéder la restauration de la session au démarrage : sinon `AuthService` la fermerait.
+ * La page lève ce réglage en se fermant.
+ */
+export const invitationGuard: CanActivateFn = () => {
+  inject(AuthService).garderSessionHorsListe(true);
+  return true;
+};
+
 /** Garde inverse de `/connexion` : un utilisateur déjà connecté repart vers sa page. */
 export const deconnecteGuard: CanActivateFn = async (route) => {
   const auth = inject(AuthService);

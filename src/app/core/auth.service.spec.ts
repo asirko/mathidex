@@ -216,6 +216,78 @@ describe('AuthService', () => {
     });
   });
 
+  describe('page d’invitation (session hors liste blanche gardée)', () => {
+    beforeEach(() => {
+      api.connexionGoogle.mockImplementation(async () => {
+        notifier(intrus);
+        return intrus;
+      });
+    });
+
+    it('garde connecté un compte refusé, sans refus affiché', async () => {
+      mesCollections.mockRejectedValue(REFUS);
+      const auth = creer();
+      auth.garderSessionHorsListe(true);
+      notifier(null);
+
+      await expect(auth.seConnecter()).resolves.toBe(false);
+      expect(api.deconnexion).not.toHaveBeenCalled();
+      expect(auth.utilisateur()).toBe(intrus);
+      expect(auth.acces()).toBe('refuse');
+      expect(auth.connecte()).toBe(false);
+      expect(auth.refus()).toBeNull();
+    });
+
+    it('garde aussi une session restaurée refusée', async () => {
+      mesCollections.mockRejectedValue(REFUS);
+      const auth = creer();
+      auth.garderSessionHorsListe(true);
+      notifier(intrus);
+      await auth.attendrePret();
+      await attendre();
+      expect(api.deconnexion).not.toHaveBeenCalled();
+      expect(auth.utilisateur()).toBe(intrus);
+    });
+
+    it('déconnecte le compte toujours refusé quand on quitte la page', async () => {
+      mesCollections.mockRejectedValue(REFUS);
+      const auth = creer();
+      auth.garderSessionHorsListe(true);
+      notifier(null);
+      await auth.seConnecter();
+
+      auth.garderSessionHorsListe(false);
+      await attendre();
+      expect(api.deconnexion).toHaveBeenCalledOnce();
+      expect(auth.utilisateur()).toBeNull();
+    });
+
+    it('reverifier : autorisé après acceptation, la sortie ne déconnecte plus', async () => {
+      mesCollections.mockRejectedValueOnce(REFUS);
+      const auth = creer();
+      auth.garderSessionHorsListe(true);
+      notifier(null);
+      await auth.seConnecter();
+
+      await expect(auth.reverifier()).resolves.toBe(true);
+      expect(auth.connecte()).toBe(true);
+      auth.garderSessionHorsListe(false);
+      await attendre();
+      expect(api.deconnexion).not.toHaveBeenCalled();
+    });
+
+    it("reverifier lève l'erreur si le contrôle n'aboutit pas, et renvoie faux sans session", async () => {
+      const auth = creer();
+      notifier(null);
+      await expect(auth.reverifier()).resolves.toBe(false);
+
+      mesCollections.mockRejectedValueOnce(REFUS).mockRejectedValueOnce(HORS_LIGNE);
+      auth.garderSessionHorsListe(true);
+      await auth.seConnecter();
+      await expect(auth.reverifier()).rejects.toBe(HORS_LIGNE);
+    });
+  });
+
   it('seDeconnecter déconnecte de Firebase', async () => {
     await creer().seDeconnecter();
     expect(api.deconnexion).toHaveBeenCalledOnce();

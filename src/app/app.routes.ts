@@ -1,6 +1,11 @@
 import { Routes } from '@angular/router';
 
-import { connecteEnProductionGuard, connecteGuard, deconnecteGuard } from './core/auth.guards';
+import {
+  connecteEnProductionGuard,
+  connecteGuard,
+  deconnecteGuard,
+  invitationGuard,
+} from './core/auth.guards';
 import { collectionActiveGuard, modificationGuard } from './core/collection-active.guard';
 import { Shell } from './layout/shell/shell';
 
@@ -19,6 +24,15 @@ export const routes: Routes = [
     canActivate: [connecteGuard],
     loadComponent: () =>
       import('./features/collections/collections.page').then((m) => m.CollectionsPage),
+  },
+  // Invitation par lien (E4-09, ADR 0024), hors coquille : ouverte sans session et à un
+  // compte hors liste blanche, qui doit pouvoir accepter.
+  {
+    path: 'invitation/:jeton',
+    title: 'Invitation — Mathidex',
+    canActivate: [invitationGuard],
+    loadComponent: () =>
+      import('./features/invitation/invitation.page').then((m) => m.InvitationPage),
   },
   // Scan plein écran, hors coquille (E7-01) : réservé à qui peut modifier la collection.
   {

@@ -87,6 +87,8 @@ export class AuthService {
 
   /** Popup Google ouverte : `seConnecter` fera lui-même le contrôle. */
   private connexionEnCours = false;
+  /** Page d'invitation ouverte : un compte refusé reste connecté (ADR 0024). */
+  private garderHorsListe = false;
   /** Change avec l'utilisateur : un contrôle d'un utilisateur précédent est ignoré. */
   private generation = 0;
 
@@ -134,6 +136,28 @@ export class AuthService {
     return this.firebase.deconnexion();
   }
 
+  /**
+   * Page d'invitation (E4-09, ADR 0024) : tant que `actif` est vrai, un compte hors liste
+   * blanche reste connecté (`utilisateur()` renseigné, `acces()` à `refuse`, `connecte()`
+   * faux) pour pouvoir accepter. À la sortie, un compte toujours refusé est déconnecté.
+   */
+  garderSessionHorsListe(actif: boolean): void {
+    this.garderHorsListe = actif;
+    if (!actif && this._utilisateur() !== null && this._acces() === 'refuse') {
+      void this.firebase.deconnexion().catch(() => undefined);
+    }
+  }
+
+  /**
+   * Relance le contrôle d'accès de l'utilisateur courant, par exemple juste après avoir
+   * accepté une invitation. Renvoie `true` s'il est désormais autorisé ; lève l'erreur si
+   * le contrôle n'aboutit pas (réseau…).
+   */
+  reverifier(): Promise<boolean> {
+    const utilisateur = this._utilisateur();
+    return utilisateur ? this.controlerConnexion(utilisateur) : Promise.resolve(false);
+  }
+
   private surChangement(utilisateur: User | null): void {
     const memeUtilisateur = utilisateur?.uid === this._utilisateur()?.uid;
     this.changerUtilisateur(utilisateur);
@@ -179,7 +203,7 @@ export class AuthService {
 
     const etat = etatApresVerification(resultat, origine);
     this._acces.set(etat);
-    if (etat === 'refuse') {
+    if (etat === 'refuse' && !this.garderHorsListe) {
       this._refus.set({ email: utilisateur.email });
       try {
         await this.firebase.deconnexion();
