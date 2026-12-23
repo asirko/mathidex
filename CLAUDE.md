@@ -57,7 +57,10 @@ npm run deploy         # déploiement manuel
 - [`firebase.json`](firebase.json), [`.firebaserc`](.firebaserc) — config Firebase (projet `mathidex-5c8e4`).
 - [`src/environments/`](src/environments/) — environnements ; `firebase-config.ts` y est
   **généré** par [`scripts/firebase-config.mjs`](scripts/firebase-config.mjs) (ignoré par git).
-- [`src/app/app.config.ts`](src/app/app.config.ts) — providers (Firebase, service worker).
+- [`src/app/app.config.ts`](src/app/app.config.ts) — providers (routeur, HTTP, service worker).
+- [`src/app/core/firebase/`](src/app/core/firebase/) — Firebase chargé à la demande : jamais
+  `inject(Auth|Firestore)` en root, passer par un adaptateur `*.firebase.ts`
+  ([ADR 0026](docs/adr/0026-firebase-a-la-demande.md)).
 - [`ngsw-config.json`](ngsw-config.json) — cache du service worker.
 
 ## Modèle de données

@@ -33,6 +33,31 @@ module.exports = defineConfig([
       ],
     },
   },
+  // Firebase chargé à la demande (ADR 0026) : Firebase ne s'importe que dans les
+  // adaptateurs `*.firebase.ts` et les providers, importés par `import()`. Ailleurs, seuls
+  // les types (`import type`) : un import de valeur remettrait Firebase dans le bundle
+  // initial, et `inject(Auth | Firestore)` hors de l'injecteur Firebase échouerait.
+  {
+    files: ['src/app/**/*.ts'],
+    ignores: ['src/app/**/*.firebase.ts', 'src/app/core/firebase/firebase.providers.ts'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              // Paquets seulement : `./firebase/firebase.service` reste permis.
+              regex: '^(@angular/fire|firebase)(/.*)?$',
+              allowTypeImports: true,
+              message:
+                'Firebase est chargé à la demande (ADR 0026) : passer par un adaptateur ' +
+                '`*.firebase.ts` et FirebaseService ; ici, seulement `import type`.',
+            },
+          ],
+        },
+      ],
+    },
+  },
   {
     files: ['**/*.html'],
     extends: [angular.configs.templateRecommended, angular.configs.templateAccessibility],

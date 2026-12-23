@@ -26,7 +26,7 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 | E0-09 | Tests des règles sur l'émulateur (Vitest, config Node séparée) | E0-07, E0-08 | ✅ |
 | E0-10 | README en français (installation, émulateurs, déploiement, domaine) | E0-06 | ✅ |
 | E0-11 | Shell de l'app : layout tablette (portrait/paysage), navigation, thème | E0-01, D-02 | ✅ |
-| E0-12 | Charger Firebase à la demande (routes lazy) pour respecter le budget de 500 kB | E4-02 | ⬜ |
+| E0-12 | Charger Firebase à la demande (routes lazy) pour respecter le budget de 500 kB → [ADR 0026](../adr/0026-firebase-a-la-demande.md) | E4-02 | ✅ |
 
 ## D — Design (dans une session/discussion séparée)
 

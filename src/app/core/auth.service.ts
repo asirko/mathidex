@@ -1,14 +1,8 @@
 import { DestroyRef, Injectable, InjectionToken, computed, inject, signal } from '@angular/core';
-import {
-  Auth,
-  GoogleAuthProvider,
-  onAuthStateChanged,
-  signInWithPopup,
-  signOut,
-  type User,
-} from '@angular/fire/auth';
+import type { User } from '@angular/fire/auth';
 
 import { CollectionsService } from '../data/collections/collections.service';
+import { FirebaseService, abonnementDiffere } from './firebase/firebase.service';
 import {
   EtatAcces,
   OrigineVerification,
@@ -26,19 +20,23 @@ export interface AuthFirebase {
   deconnexion(): Promise<void>;
 }
 
+/** Firebase Auth chargé à la demande (ADR 0026) : l'adaptateur vit dans `auth.firebase.ts`. */
 export const AUTH_FIREBASE = new InjectionToken<AuthFirebase>('AUTH_FIREBASE', {
   providedIn: 'root',
   factory: () => {
-    const auth = inject(Auth);
+    const api = inject(FirebaseService).adaptateur(() =>
+      import('./auth.firebase').then((m) => m.authFirebase),
+    );
     return {
-      surChangement: (cb) => onAuthStateChanged(auth, cb),
-      connexionGoogle: async () => {
-        const fournisseur = new GoogleAuthProvider();
-        // Toujours proposer le choix du compte : la tablette peut être partagée.
-        fournisseur.setCustomParameters({ prompt: 'select_account' });
-        return (await signInWithPopup(auth, fournisseur)).user;
-      },
-      deconnexion: () => signOut(auth),
+      surChangement: (cb) =>
+        abonnementDiffere(api(), (a) => a.surChangement(cb), (erreur) => {
+          // Firebase introuvable (hors ligne sans cache) : on part déconnecté plutôt que
+          // de bloquer les gardes de route.
+          console.error('Firebase Auth indisponible', erreur);
+          cb(null);
+        }),
+      connexionGoogle: async () => (await api()).connexionGoogle(),
+      deconnexion: async () => (await api()).deconnexion(),
     };
   },
 });

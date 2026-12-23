@@ -2,6 +2,7 @@ import { inject } from '@angular/core';
 import { CanActivateChildFn, CanActivateFn, Router, UrlTree } from '@angular/router';
 
 import { URL_ACCUEIL, parametresConnexion } from './auth.guards';
+import { AuthService } from './auth.service';
 import { CollectionActiveService } from './collection-active.service';
 
 /** Écran de choix de la collection, hors coquille. */
@@ -36,6 +37,9 @@ export const modificationGuard: CanActivateFn = async (_route, etat) => {
   // inject() avant tout await : le contexte d'injection ne survit pas à l'attente.
   const collections = inject(CollectionActiveService);
   const router = inject(Router);
+  // Les gardes `canActivate` d'une route démarrent ensemble : on attend l'état initial
+  // d'Auth (chargé à la demande, ADR 0026), sans quoi la collection paraîtrait absente.
+  await inject(AuthService).attendrePret();
   const ouverte = await collectionOuverte(collections, router, etat.url);
   if (ouverte !== true) return ouverte;
   return collections.peutModifier() ? true : router.parseUrl(URL_ACCUEIL);

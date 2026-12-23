@@ -1,16 +1,7 @@
 import { Injectable, InjectionToken, inject } from '@angular/core';
-import {
-  FieldPath,
-  Firestore,
-  collection,
-  getDocsFromServer,
-  query,
-  where,
-} from '@angular/fire/firestore';
-
+import { FirebaseService } from '../../core/firebase/firebase.service';
 import {
   CollectionPartagee,
-  ROLES,
   trierCollections,
   versCollectionPartagee,
 } from './collections.models';
@@ -37,18 +28,13 @@ export const COLLECTIONS_FIRESTORE = new InjectionToken<CollectionsFirestore>(
   'COLLECTIONS_FIRESTORE',
   {
     providedIn: 'root',
+    // Firestore chargé à la demande (ADR 0026) : l'adaptateur vit dans `collections.firebase.ts`.
     factory: () => {
-      const firestore = inject(Firestore);
+      const api = inject(FirebaseService).adaptateur(() =>
+        import('./collections.firebase').then((m) => m.collectionsFirestore),
+      );
       return {
-        lireMesCollections: async (uid) => {
-          const requete = query(
-            collection(firestore, 'collections'),
-            // FieldPath : l'uid est un segment, jamais interprété (points, etc.).
-            where(new FieldPath('members', uid), 'in', [...ROLES]),
-          );
-          const snap = await getDocsFromServer(requete);
-          return snap.docs.map((d) => ({ id: d.id, donnees: d.data() }));
-        },
+        lireMesCollections: async (uid) => (await api()).lireMesCollections(uid),
       };
     },
   },

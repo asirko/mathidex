@@ -4,6 +4,7 @@ import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
 import { CollectionPartagee } from '../data/collections/collections.models';
+import { AuthService } from './auth.service';
 import { collectionActiveGuard, modificationGuard } from './collection-active.guard';
 import { CollectionActiveService } from './collection-active.service';
 
@@ -60,10 +61,12 @@ describe('collectionActiveGuard', () => {
 
 describe('modificationGuard', () => {
   let active: ReturnType<typeof signal<CollectionPartagee | null>>;
+  let authPrete: Promise<void>;
 
   async function naviguer(url: string): Promise<string> {
     TestBed.configureTestingModule({
       providers: [
+        { provide: AuthService, useValue: { attendrePret: () => authPrete } },
         {
           provide: CollectionActiveService,
           useValue: {
@@ -86,6 +89,7 @@ describe('modificationGuard', () => {
   beforeEach(() => {
     TestBed.resetTestingModule();
     active = signal(null);
+    authPrete = Promise.resolve();
   });
 
   it('laisse passer un membre qui peut modifier', async () => {
@@ -100,5 +104,16 @@ describe('modificationGuard', () => {
 
   it('renvoie vers le choix sans collection ouverte', async () => {
     expect(await naviguer('/scanner')).toBe('/collections?retour=%2Fscanner');
+  });
+
+  it("attend l'état initial d'Auth avant de lire la collection (rechargement)", async () => {
+    // La session est restaurée, puis la collection ouverte, après le départ de la garde.
+    authPrete = new Promise((resoudre) =>
+      setTimeout(() => {
+        active.set({ id: 'm', name: 'Mathis', role: 'owner' });
+        resoudre();
+      }),
+    );
+    expect(await naviguer('/scanner')).toBe('/scanner');
   });
 });

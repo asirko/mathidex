@@ -32,3 +32,4 @@ Modèle : [`template.md`](template.md).
 | [0023](0023-id-carte-deterministe.md) | Id de carte déterministe `<tcgdexId>_<variant>`, fusion des doublons après confirmation | Acceptée |
 | [0024](0024-invitations-par-lien.md) | Invitations par lien à usage unique, super-admin `admins/{uid}`, membres gérés par le propriétaire | Acceptée |
 | [0025](0025-rafraichissement-prix-client.md) | Rafraîchissement des prix estimés côté client, au plus une fois par jour | Acceptée |
+| [0026](0026-firebase-a-la-demande.md) | Firebase chargé à la demande dans un injecteur créé au premier besoin, adaptateurs `*.firebase.ts` | Acceptée |

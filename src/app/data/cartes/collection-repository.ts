@@ -1,21 +1,9 @@
 import { Injectable, InjectionToken, inject } from '@angular/core';
 import { toObservable } from '@angular/core/rxjs-interop';
-import {
-  Firestore,
-  collection,
-  deleteDoc,
-  doc,
-  getDoc,
-  increment,
-  onSnapshot,
-  orderBy,
-  query,
-  setDoc,
-  updateDoc,
-} from '@angular/fire/firestore';
 import { Observable, of, switchMap } from 'rxjs';
 
 import { CollectionActiveService } from '../../core/collection-active.service';
+import { FirebaseService, abonnementDiffere } from '../../core/firebase/firebase.service';
 import { DocumentBrut } from '../collections/collections.service';
 import {
   CollectionCard,
@@ -147,28 +135,22 @@ export type PrixCarte = Pick<CollectionCardData, 'estimatedPrice' | 'priceHistor
 
 export const CARTES_FIRESTORE = new InjectionToken<CartesFirestore>('CARTES_FIRESTORE', {
   providedIn: 'root',
+  // Firestore chargé à la demande (ADR 0026) : l'adaptateur vit dans `cartes.firebase.ts`.
   factory: () => {
-    const firestore = inject(Firestore);
-    const cartes = (collectionId: string) =>
-      collection(firestore, 'collections', collectionId, 'cards');
+    const api = inject(FirebaseService).adaptateur(() =>
+      import('./cartes.firebase').then((m) => m.cartesFirestore),
+    );
     return {
       ecouter: (collectionId, suivant, erreur) =>
-        onSnapshot(
-          query(cartes(collectionId), orderBy('addedAt', 'desc')),
-          (snap) => suivant(snap.docs.map((d) => ({ id: d.id, donnees: d.data() }))),
-          erreur,
-        ),
-      lire: async (collectionId, carteId) => {
-        const snap = await getDoc(doc(cartes(collectionId), carteId));
-        return snap.exists() ? snap.data() : null;
-      },
-      creer: (collectionId, carteId, donnees) =>
-        setDoc(doc(cartes(collectionId), carteId), donnees),
-      incrementer: (collectionId, carteId, n) =>
-        updateDoc(doc(cartes(collectionId), carteId), { quantity: increment(n) }),
-      majPrix: (collectionId, carteId, { estimatedPrice, priceHistory }) =>
-        updateDoc(doc(cartes(collectionId), carteId), { estimatedPrice, priceHistory }),
-      supprimer: (collectionId, carteId) => deleteDoc(doc(cartes(collectionId), carteId)),
+        abonnementDiffere(api(), (a) => a.ecouter(collectionId, suivant, erreur), erreur),
+      lire: async (collectionId, carteId) => (await api()).lire(collectionId, carteId),
+      creer: async (collectionId, carteId, donnees) =>
+        (await api()).creer(collectionId, carteId, donnees),
+      incrementer: async (collectionId, carteId, n) =>
+        (await api()).incrementer(collectionId, carteId, n),
+      majPrix: async (collectionId, carteId, prix) =>
+        (await api()).majPrix(collectionId, carteId, prix),
+      supprimer: async (collectionId, carteId) => (await api()).supprimer(collectionId, carteId),
     };
   },
 });
