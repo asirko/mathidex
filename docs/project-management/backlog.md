@@ -70,10 +70,13 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 | E3-09 | Page `/ocr-test` : photo → zone recadrée, texte lu, champs parsés, temps par étape | E3-05, E3-06, E3-07, E3-08 | ✅ |
 | E3-10 | Import d'une photo depuis un fichier (repli sans caméra, tests sur PC) | E3-09 | ✅ |
 | E3-11 | Réglages de debug sur la page (seuil, zone, langue) pour ajuster sur la tablette | E3-09 | ✅ |
-| E3-12 | Campagne de test sur tablette : 20 cartes récentes + 20 cartes 1re génération, résultats notés | E3-09, E1-04 | ⬜ |
 | E3-13 | Banc d'essai `/ocr-bench` : 41 cartes TCGdex en « photo simulée », score numéro / code / nom | E3-09 | ✅ |
 | E3-14 | Lire le code d'extension (lettres blanches dans un cartouche noir) : 0/21 au banc | E3-13 | ⬜ |
 | E3-15 | Numéro des vieilles cartes (bas à droite, petit et flou) : 35 % au banc | E3-13 | ⬜ |
+
+> Pas de tablette disponible pour l'instant : la campagne de test sur tablette (ancienne E3-12)
+> passe dans « Plus tard ». La mesure de référence est le banc `/ocr-bench` sur les vraies
+> photos de `dataset/photos`, et le flux de scan se teste avec la caméra simulée (E7-07).
 
 > Banc d'essai (photo simulée, 41 cartes) : au départ numéro 15/41, nom 7/41. Après réglages
 > (zones resserrées, lecture en niveaux de gris sans liste blanche, lignes d'évolution
@@ -136,8 +139,9 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 
 | ID | Tâche | Dépend de | Statut |
 | --- | --- | --- | --- |
-| E7-01 | Écran de scan plein écran, sans navigation (réutilise viseur, OCR et parser de E3) ; bouton « Fermer » bien visible et grand pour sortir | E3-12 | ⬜ |
-| E7-06 | Guidage en direct : contour de la carte détecté sur le flux (images réduites, quelques fois par seconde), consignes « rapproche-toi », « mets-toi plus de face », « ne bouge plus », déclenchement automatique quand le contour est stable, net et assez grand ; vérifier la fluidité sur la tablette | E7-01 | ⬜ |
+| E7-01 | Écran de scan plein écran, sans navigation (réutilise viseur, OCR et parser de E3) ; bouton « Fermer » bien visible et grand pour sortir | E3-09 | ⬜ |
+| E7-06 | Guidage en direct : contour de la carte détecté sur le flux (images réduites, quelques fois par seconde), consignes « rapproche-toi », « mets-toi plus de face », « ne bouge plus », déclenchement automatique quand le contour est stable, net et assez grand ; vérifier la fluidité dans Chrome avec le processeur ralenti (×4 à ×6), en attendant une tablette | E7-01 | ⬜ |
+| E7-07 | Caméra simulée pour tester le scan sans appareil : vidéo fabriquée à partir de `dataset/photos` et lue par Chrome à la place de la caméra (`--use-fake-device-for-media-stream`, `--use-file-for-fake-video-capture`), script npm pour la générer et lancer le navigateur ; aucune photo envoyée ni stockée hors du dépôt | E3-03 | ⬜ |
 | E7-02 | Écran de choix : 1 à 3 candidats avec images TCGdex | E7-01, E5-06 | ⬜ |
 | E7-03 | Repli « recherche manuelle » (extension + numéro, ou nom) : nom avec autocomplétion, tolérant aux accents, à la casse et aux fautes, sur l'index local en cache (ADR 0018), sans appel réseau de plus | E5-03 | ⬜ |
 | E7-04 | Choix de la variante + case « Édition 1 » | E7-02 | ⬜ |
@@ -159,3 +163,5 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 
 - Détection automatique du tampon « Édition 1 » par comparaison d'image.
 - Statistiques à partir de `priceHistory`.
+- Campagne de test sur tablette (ancienne E3-12) : 20 cartes récentes + 20 cartes 1re
+  génération, résultats notés ; vérifier aussi la fluidité du guidage en direct (E7-06).
