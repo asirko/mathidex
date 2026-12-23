@@ -1,0 +1,134 @@
+// Choix de la variante (E7-04) : placement des modules globaux `entete`, `carte`, `panneau`,
+// `puce` et `bouton` (ADR 0015). Couvre l'écran de scan, comme le choix des candidats.
+// Portrait : la carte puis le panneau ; tablette paysage : côte à côte.
+
+:host {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  display: block;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--fond);
+  color: var(--texte);
+}
+
+.entete {
+  padding-top: max(calc(var(--esp) * 1.5), env(safe-area-inset-top));
+}
+
+.choix-variante__retour {
+  min-height: 56px;
+}
+
+.choix-variante__titre {
+  margin: 0;
+  text-align: right;
+}
+
+.choix-variante__contenu {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0 calc(var(--esp) * 2) calc(var(--esp) * 3);
+  display: grid;
+  gap: calc(var(--esp) * 2);
+  justify-items: center;
+}
+
+.choix-variante__carte {
+  width: min(62vw, 300px, 38dvh);
+}
+
+.choix-variante__panneau {
+  width: 100%;
+  max-width: 560px;
+  display: grid;
+  gap: calc(var(--esp) * 2);
+}
+
+.choix-variante__nom {
+  margin: 0;
+}
+
+.choix-variante__label {
+  margin-bottom: 8px;
+}
+
+// Gros boutons pour un enfant : la puce du module, agrandie et étirée sur la ligne.
+.choix-variante__puces {
+  flex-wrap: wrap;
+}
+
+.choix-variante__puce {
+  flex: 1 1 0;
+  min-width: 96px;
+  min-height: 64px;
+  justify-content: center;
+  border-width: 2px;
+  font-family: var(--police-titre);
+  font-size: var(--t-moyen);
+}
+
+.choix-variante__edition {
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  border: 2px solid var(--trait);
+  cursor: pointer;
+}
+
+.choix-variante__edition:has(input:checked) {
+  border-color: var(--action);
+  background: var(--action-doux);
+}
+
+.choix-variante__edition input {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  margin: 0;
+  accent-color: var(--action);
+}
+
+.choix-variante__edition > span {
+  display: grid;
+  gap: 2px;
+  font-size: var(--t-moyen);
+}
+
+.choix-variante__valider {
+  width: 100%;
+}
+
+@media (max-width: 599px) {
+  .entete {
+    flex-wrap: wrap;
+  }
+
+  .choix-variante__titre {
+    flex-basis: 100%;
+    text-align: left;
+  }
+}
+
+@media (min-width: 600px) {
+  .choix-variante__contenu {
+    padding: 0 calc(var(--esp) * 3) calc(var(--esp) * 4);
+  }
+}
+
+@media (min-width: 900px) and (orientation: landscape) {
+  .choix-variante__contenu {
+    grid-template-columns: auto minmax(0, 420px);
+    justify-content: center;
+    align-items: start;
+    gap: calc(var(--esp) * 4);
+  }
+
+  .choix-variante__carte {
+    width: min(30vw, 320px, 60dvh);
+  }
+}

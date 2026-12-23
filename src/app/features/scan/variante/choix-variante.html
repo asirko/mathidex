@@ -1,0 +1,72 @@
+<header class="entete">
+  <button class="bouton bouton--second choix-variante__retour" type="button" (click)="changerDeCarte.emit()">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+    Changer de carte
+  </button>
+  <h1 class="entete__titre choix-variante__titre">Quelle version ?</h1>
+</header>
+
+<main class="choix-variante__contenu">
+  <div class="carte choix-variante__carte" [class.carte--manquante]="!image()">
+    <div class="carte__visuel">
+      @if (image(); as image) {
+        <img [src]="image" [alt]="carte().name" />
+      } @else {
+        <span aria-hidden="true">{{ carte().localId }}</span>
+      }
+    </div>
+  </div>
+
+  <section class="panneau choix-variante__panneau">
+    <div>
+      <h2 class="choix-variante__nom">{{ carte().name }}</h2>
+      <div class="discret">
+        @if (extension(); as extension) {
+          {{ extension }},
+        }
+        <span class="chiffre">{{ numero() }}</span>
+      </div>
+    </div>
+
+    @if (enChargement()) {
+      <div role="status">
+        <p class="discret">Je regarde les versions de cette carte…</p>
+        <div class="barre barre--attente"><span></span></div>
+      </div>
+    } @else {
+      <div role="group" aria-labelledby="choix-variante-version">
+        <div class="discret choix-variante__label" id="choix-variante-version">Version</div>
+        <div class="puces choix-variante__puces">
+          @for (f of proposees().finitions; track f) {
+            <button
+              class="puce choix-variante__puce"
+              type="button"
+              [attr.aria-pressed]="f === finition()"
+              (click)="choisirFinition(f)"
+            >
+              {{ libelles[f] }}
+            </button>
+          }
+        </div>
+      </div>
+
+      @if (proposees().editionUn) {
+        <label class="choix-variante__edition">
+          <input
+            type="checkbox"
+            [checked]="editionUn()"
+            (change)="basculerEditionUn($any($event.target).checked)"
+          />
+          <span>
+            <strong>{{ libelles.firstEdition }}</strong>
+            <span class="discret">Le petit tampon « Édition 1 » à gauche, sous le dessin</span>
+          </span>
+        </label>
+      }
+
+      <button class="bouton bouton--grand choix-variante__valider" type="button" (click)="valider()">
+        C’est celle-ci
+      </button>
+    }
+  </section>
+</main>

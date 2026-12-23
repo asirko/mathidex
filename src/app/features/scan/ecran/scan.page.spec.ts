@@ -2,6 +2,7 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
+import { TcgdexService } from '../../../data/tcgdex/tcgdex.service';
 import { CameraService, CameraState } from '../camera.service';
 import { CardCandidatesService } from '../card-candidates.service';
 import { CardDetectorService } from '../card-detector.service';
@@ -27,6 +28,7 @@ describe('ScanPage', () => {
   let read: ReturnType<typeof vi.fn>;
   let loadIndex: ReturnType<typeof vi.fn>;
   let find: ReturnType<typeof vi.fn<() => Promise<CardCandidate[]>>>;
+  let getCard: ReturnType<typeof vi.fn>;
 
   const proposes = rankCandidates(index, { name: 'Dracaufeu', number: null, setCode: null });
 
@@ -51,6 +53,8 @@ describe('ScanPage', () => {
     read = vi.fn(async () => lecture(lu));
     loadIndex = vi.fn(async () => index);
     find = vi.fn(async () => proposes);
+    // Fiche TCGdex sans versions connues : toutes sont proposées.
+    getCard = vi.fn(async () => undefined);
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
@@ -59,6 +63,7 @@ describe('ScanPage', () => {
         { provide: CardDetectorService, useValue: { warmUp: vi.fn(async () => undefined) } },
         { provide: OcrService, useValue: { warmUp: vi.fn(async () => undefined) } },
         { provide: CardCandidatesService, useValue: { loadIndex, find } },
+        { provide: TcgdexService, useValue: { getCard } },
       ],
     });
     fixture = TestBed.createComponent(ScanPage);
@@ -123,18 +128,44 @@ describe('ScanPage', () => {
     expect(el.querySelectorAll('.candidat').length).toBe(proposes.length);
   });
 
-  it('retient la carte touchée, puis repart scanner', async () => {
-    const el = await ouvrir();
+  /** Touche la première carte proposée et attend le choix de la variante. */
+  async function choisirLaPremiere(el: HTMLElement): Promise<void> {
     await declencher(el);
     el.querySelector<HTMLButtonElement>('.candidat')!.click();
+    await fixture.whenStable();
     fixture.detectChanges();
+  }
+
+  it('fait choisir la variante de la carte touchée, la retient, puis repart scanner', async () => {
+    const el = await ouvrir();
+    await choisirLaPremiere(el);
 
     expect(el.querySelector('app-choix-candidats')).toBeNull();
+    expect(el.querySelector('app-choix-variante')).not.toBeNull();
+    expect(getCard).toHaveBeenCalledWith(proposes[0].card.id);
+    expect(texte(el)).toContain('Quelle version ?');
+    bouton(el, 'Holo').click();
+    fixture.detectChanges();
+    bouton(el, 'C’est celle-ci').click();
+    fixture.detectChanges();
+
+    expect(el.querySelector('app-choix-variante')).toBeNull();
     expect(texte(el)).toContain(proposes[0].card.name);
+    expect(texte(el)).toContain('Holo, carte choisie');
     bouton(el, 'Scanner une autre carte').click();
     fixture.detectChanges();
     expect(el.querySelector('.declencheur')).not.toBeNull();
     expect(texte(el)).toContain('Place ta carte dans le cadre');
+  });
+
+  it('revient aux cartes proposées avec « Changer de carte »', async () => {
+    const el = await ouvrir();
+    await choisirLaPremiere(el);
+    bouton(el, 'Changer de carte').click();
+    fixture.detectChanges();
+
+    expect(el.querySelector('app-choix-variante')).toBeNull();
+    expect(el.querySelectorAll('.candidat').length).toBe(proposes.length);
   });
 
   it('revient à la visée avec « Reprendre une photo »', async () => {

@@ -1,13 +1,17 @@
 import { PixelRect } from '../image/card-zones';
 import { ParsedCard } from '../card-reader.service';
 
-/** Étapes de l'écran de scan (E7-01), puis du choix de la carte (E7-02). */
+/**
+ * Étapes de l'écran de scan (E7-01), puis du choix de la carte (E7-02) et de sa variante
+ * (E7-04).
+ */
 export type EtapeScan =
   | 'demarrage'
   | 'visee'
   | 'lecture'
   | 'resultat'
   | 'choix'
+  | 'variante'
   | 'retenue'
   | 'erreurCamera';
 
@@ -24,6 +28,8 @@ export function consigne(etape: EtapeScan): string {
       return 'Voilà ce que j’ai lu';
     case 'choix':
       return 'Quelle carte ?';
+    case 'variante':
+      return 'Quelle version ?';
     case 'retenue':
       return 'C’est noté !';
     case 'erreurCamera':

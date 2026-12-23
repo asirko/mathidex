@@ -81,15 +81,24 @@
         [lecture]="resume()"
         [photo]="photo()"
         [candidats]="propositions()"
-        (carteChoisie)="retenir($event)"
+        (carteChoisie)="choisir($event)"
         (reprendre)="recommencer()"
       />
     }
+    @case ('variante') {
+      @if (choisie(); as carte) {
+        <app-choix-variante
+          [carte]="carte"
+          (choisie)="retenir($event)"
+          (changerDeCarte)="changerDeCarte()"
+        />
+      }
+    }
     @case ('retenue') {
       <div class="l-scan__panneau panneau" role="status">
-        @if (retenue(); as carte) {
-          <strong class="l-scan__titre">{{ carte.name }}</strong>
-          <p class="discret">Carte choisie ({{ carte.id }}).</p>
+        @if (retenue(); as retenue) {
+          <strong class="l-scan__titre">{{ retenue.carte.name }}</strong>
+          <p class="discret">{{ libelleVariant() }}, carte choisie ({{ retenue.carte.id }}).</p>
         }
         <div class="l-scan__actions">
           <button class="bouton" type="button" (click)="recommencer()">Scanner une autre carte</button>

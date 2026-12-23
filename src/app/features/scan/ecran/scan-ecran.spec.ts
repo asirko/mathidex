@@ -12,6 +12,7 @@ describe('consigne de l’écran de scan', () => {
       'lecture',
       'resultat',
       'choix',
+      'variante',
       'retenue',
       'erreurCamera',
     ];

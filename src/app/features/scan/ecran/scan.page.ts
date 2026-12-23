@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { LIBELLES_VARIANT } from '../../../data/cartes/collection-card.models';
 import { CameraService } from '../camera.service';
 import { CardCandidatesService } from '../card-candidates.service';
 import { CardDetectorService } from '../card-detector.service';
@@ -20,6 +21,7 @@ import { requeteCandidats } from '../choix/choix-candidats.models';
 import { CardCandidate } from '../matching/candidate-ranking';
 import { IndexedCard } from '../matching/card-index';
 import { OcrService } from '../ocr.service';
+import { CarteEtVariante, ChoixVariante } from '../variante/choix-variante';
 import { CARD_RATIO, DEFAULT_ZONES, PixelRect, overlayToVideoRect } from '../image/card-zones';
 import { EtapeScan, consigne, rectDansPhoto, resumeLecture } from './scan-ecran';
 
@@ -32,11 +34,12 @@ type Lecture =
  * Écran de scan plein écran, sans la navigation (E7-01, maquette `ecrans/scan.html`) :
  * caméra, cadre de visée, déclencheur, puis lecture de la carte avec la chaîne de E3.
  * Après la lecture, l'écran de choix (E7-02) propose les cartes trouvées, ou la recherche
- * manuelle. En attendant le choix de la variante (E7-04), montre la carte retenue.
+ * manuelle, puis le choix de la variante (E7-04). En attendant l'ajout à la collection
+ * (E7-05), montre la carte et la variante retenues.
  */
 @Component({
   selector: 'app-scan-page',
-  imports: [ChoixCandidats, RouterLink],
+  imports: [ChoixCandidats, ChoixVariante, RouterLink],
   templateUrl: './scan.page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -57,12 +60,19 @@ export class ScanPage implements OnDestroy {
   protected readonly lecture = signal<Lecture | null>(null);
   /** Recherche manuelle ouverte sans lecture (« Chercher à la main »). */
   protected readonly rechercheManuelle = signal(false);
-  /** La carte choisie par l'enfant. */
-  protected readonly retenue = signal<IndexedCard | null>(null);
+  /** La carte choisie par l'enfant, dont il choisit ensuite la variante. */
+  protected readonly choisie = signal<IndexedCard | null>(null);
+  /** La carte et sa variante, prêtes pour l'ajout à la collection (E7-05). */
+  protected readonly retenue = signal<CarteEtVariante | null>(null);
+  protected readonly libelleVariant = computed(() => {
+    const retenue = this.retenue();
+    return retenue ? LIBELLES_VARIANT[retenue.variant] : '';
+  });
 
   protected readonly etape = computed<EtapeScan>(() => {
     if (this.enLecture()) return 'lecture';
     if (this.retenue()) return 'retenue';
+    if (this.choisie()) return 'variante';
     if (this.rechercheManuelle()) return 'choix';
     const lecture = this.lecture();
     if (lecture) return this.resume()?.rien === false ? 'choix' : 'resultat';
@@ -132,6 +142,7 @@ export class ScanPage implements OnDestroy {
   protected recommencer(): void {
     this.lecture.set(null);
     this.rechercheManuelle.set(false);
+    this.choisie.set(null);
     this.retenue.set(null);
   }
 
@@ -139,8 +150,17 @@ export class ScanPage implements OnDestroy {
     this.rechercheManuelle.set(true);
   }
 
-  protected retenir(carte: IndexedCard): void {
-    this.retenue.set(carte);
+  protected choisir(carte: IndexedCard): void {
+    this.choisie.set(carte);
+  }
+
+  /** Retour au choix de la carte, avec les mêmes propositions. */
+  protected changerDeCarte(): void {
+    this.choisie.set(null);
+  }
+
+  protected retenir(retenue: CarteEtVariante): void {
+    this.retenue.set(retenue);
   }
 
   /**
