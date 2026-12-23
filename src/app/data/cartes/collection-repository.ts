@@ -100,6 +100,111 @@ export function preparerAjout(carte: NouvelleCarte, maintenant: Date): Collectio
   return donnees;
 }
 
+/**
+ * Changements d'une carte depuis sa fiche (E6-05). `condition: null` retire l'état
+ * (« je ne sais pas ») ; un champ absent n'est pas modifié.
+ */
+export interface ModificationCarte {
+  quantity?: number;
+  condition?: Condition | null;
+}
+
+/**
+ * Valide les changements de la fiche. Lève `EcritureRefusee` pour une quantité qui n'est
+ * pas un entier ≥ 1 (pour 0, on supprime la carte), un état inconnu, ou s'il n'y a rien
+ * à écrire.
+ */
+export function preparerModification(modification: ModificationCarte): ModificationCarte {
+  const champs: ModificationCarte = {};
+  const { quantity, condition } = modification;
+  if (quantity !== undefined) {
+    if (!Number.isInteger(quantity) || quantity < 1) {
+      throw new EcritureRefusee('Il faut au moins un exemplaire : sinon, retire la carte.');
+    }
+    champs.quantity = quantity;
+  }
+  if (condition !== undefined) {
+    if (condition !== null && !estCondition(condition)) {
+      throw new EcritureRefusee('État de la carte inconnu.');
+    }
+    champs.condition = condition;
+  }
+  if (Object.keys(champs).length === 0) throw new EcritureRefusee('Rien à modifier.');
+  return champs;
+}
+
+/**
+ * Écritures d'un changement de variante (ADR 0023) : l'id de la carte change.
+ * - `deplacement` : la variante n'est pas encore dans la collection ; la carte est
+ *   recréée sous son nouvel id et l'ancienne supprimée.
+ * - `fusion` : la variante y est déjà ; ses exemplaires s'ajoutent à cette carte et
+ *   l'ancienne est supprimée.
+ */
+export type ChangementVariante =
+  | { type: 'deplacement'; ancienId: string; nouvelId: string; donnees: CollectionCardData }
+  | {
+      type: 'fusion';
+      ancienId: string;
+      nouvelId: string;
+      champs: { quantity: number; condition?: Condition };
+    };
+
+/**
+ * Prépare le passage de `carte` à la `variante` donnée. `existante` : la carte déjà dans
+ * la collection sous le nouvel id, ou `null`. `estimation` : le prix de la nouvelle
+ * variante (le prix dépend de la variante, ADR 0022), `null` s'il est inconnu.
+ *
+ * - Déplacement : la date d'ajout, la quantité et l'état sont gardés. Le prix vérifié et
+ *   l'historique, propres à l'ancienne variante, ne le sont pas ; l'historique repart vide
+ *   comme à l'ajout.
+ * - Fusion : la carte existante garde ses prix et sa date ; les quantités s'additionnent ;
+ *   elle garde son état, ou prend celui de la carte fusionnée si elle n'en a pas.
+ */
+export function planifierChangementVariante(
+  carte: CollectionCard,
+  variante: Variant,
+  existante: CollectionCard | null,
+  estimation: EstimatedPrice | null,
+): ChangementVariante {
+  if (!estVariant(variante) || variante === carte.variant) {
+    throw new EcritureRefusee('La carte est déjà dans cette version.');
+  }
+  const ancienId = carte.id;
+  const nouvelId = idCarte(carte.tcgdexId, variante);
+
+  if (existante) {
+    const champs: { quantity: number; condition?: Condition } = {
+      quantity: existante.quantity + carte.quantity,
+    };
+    const condition = existante.condition ?? carte.condition;
+    if (condition !== undefined) champs.condition = condition;
+    return { type: 'fusion', ancienId, nouvelId, champs };
+  }
+
+  const donnees: CollectionCardData = {
+    tcgdexId: carte.tcgdexId,
+    setId: carte.setId,
+    localId: carte.localId,
+    name: carte.name,
+    imageUrl: carte.imageUrl,
+    variant: variante,
+    quantity: carte.quantity,
+    addedAt: carte.addedAt,
+    estimatedPrice: estimation,
+    priceHistory: [],
+  };
+  if (carte.condition !== undefined) donnees.condition = carte.condition;
+  return { type: 'deplacement', ancienId, nouvelId, donnees };
+}
+
+/**
+ * Issue d'un changement de variante : fait (avec le nouvel id de la carte), ou en attente
+ * de confirmation parce que cette variante est déjà dans la collection.
+ */
+export type ResultatChangementVariante =
+  | { statut: 'change'; id: string }
+  | { statut: 'dejaPresente'; carte: CollectionCard };
+
 /** Cartes lisibles d'une liste de documents ; les documents mal formés sont écartés. */
 export function versCartes(documents: readonly DocumentBrut[]): CollectionCard[] {
   return documents
@@ -127,6 +232,10 @@ export interface CartesFirestore {
   incrementer(collectionId: string, carteId: string, n: number): Promise<void>;
   /** Remplace les champs de prix d'une carte existante (échoue si elle n'existe plus). */
   majPrix(collectionId: string, carteId: string, prix: PrixCarte): Promise<void>;
+  /** Modifie la quantité ou l'état (`condition: null` retire le champ). */
+  modifier(collectionId: string, carteId: string, champs: ModificationCarte): Promise<void>;
+  /** Applique un changement de variante en un seul lot : écriture de la nouvelle, suppression. */
+  changerVariante(collectionId: string, changement: ChangementVariante): Promise<void>;
   supprimer(collectionId: string, carteId: string): Promise<void>;
 }
 
@@ -150,6 +259,10 @@ export const CARTES_FIRESTORE = new InjectionToken<CartesFirestore>('CARTES_FIRE
         (await api()).incrementer(collectionId, carteId, n),
       majPrix: async (collectionId, carteId, prix) =>
         (await api()).majPrix(collectionId, carteId, prix),
+      modifier: async (collectionId, carteId, champs) =>
+        (await api()).modifier(collectionId, carteId, champs),
+      changerVariante: async (collectionId, changement) =>
+        (await api()).changerVariante(collectionId, changement),
       supprimer: async (collectionId, carteId) => (await api()).supprimer(collectionId, carteId),
     };
   },
@@ -222,6 +335,45 @@ export class CollectionRepository {
       throw new EcritureRefusee('La collection ouverte a changé.');
     }
     return this.firestore.majPrix(collectionId, carteId, prix);
+  }
+
+  /** Modifie la quantité ou l'état d'une carte de la collection active (E6-05). */
+  async modifier(carteId: string, modification: ModificationCarte): Promise<void> {
+    const champs = preparerModification(modification);
+    return this.firestore.modifier(this.collectionModifiable(), carteId, champs);
+  }
+
+  /**
+   * Passe une carte de la collection active dans une autre variante (E6-05, ADR 0023).
+   * Si cette variante y est déjà, rien n'est écrit sans `fusionner` : la carte existante
+   * est renvoyée pour que l'écran demande confirmation, puis rappelle avec `fusionner`.
+   * `estimation` : prix de la nouvelle variante, lu par l'appelant (`PrixEstimeService`).
+   */
+  async changerVariante(
+    carte: CollectionCard,
+    variante: Variant,
+    estimation: EstimatedPrice | null,
+    fusionner = false,
+  ): Promise<ResultatChangementVariante> {
+    const collectionId = this.collectionModifiable();
+    const nouvelId = idCarte(carte.tcgdexId, variante);
+    if (variante === carte.variant) return { statut: 'change', id: carte.id };
+
+    const brute = await this.firestore.lire(collectionId, nouvelId);
+    let existante: CollectionCard | null = null;
+    if (brute !== null) {
+      existante = versCollectionCard(nouvelId, brute);
+      if (!existante) {
+        throw new EcritureRefusee('Cette version est déjà dans la collection, mais illisible.');
+      }
+      if (!fusionner) return { statut: 'dejaPresente', carte: existante };
+    }
+
+    await this.firestore.changerVariante(
+      collectionId,
+      planifierChangementVariante(carte, variante, existante, estimation),
+    );
+    return { statut: 'change', id: nouvelId };
   }
 
   /** Supprime une carte de la collection active. */

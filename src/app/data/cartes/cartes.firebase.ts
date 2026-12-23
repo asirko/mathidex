@@ -3,6 +3,7 @@ import {
   Firestore,
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDoc,
   increment,
@@ -11,6 +12,7 @@ import {
   query,
   setDoc,
   updateDoc,
+  writeBatch,
 } from '@angular/fire/firestore';
 
 import type { CartesFirestore } from './collection-repository';
@@ -37,6 +39,19 @@ export function cartesFirestore(): CartesFirestore {
       updateDoc(doc(cartes(collectionId), carteId), { quantity: increment(n) }),
     majPrix: (collectionId, carteId, { estimatedPrice, priceHistory }) =>
       updateDoc(doc(cartes(collectionId), carteId), { estimatedPrice, priceHistory }),
+    modifier: (collectionId, carteId, { quantity, condition }) =>
+      updateDoc(doc(cartes(collectionId), carteId), {
+        ...(quantity !== undefined && { quantity }),
+        ...(condition !== undefined && { condition: condition ?? deleteField() }),
+      }),
+    changerVariante: (collectionId, changement) => {
+      const lot = writeBatch(firestore);
+      const nouvelle = doc(cartes(collectionId), changement.nouvelId);
+      if (changement.type === 'deplacement') lot.set(nouvelle, changement.donnees);
+      else lot.update(nouvelle, changement.champs);
+      lot.delete(doc(cartes(collectionId), changement.ancienId));
+      return lot.commit();
+    },
     supprimer: (collectionId, carteId) => deleteDoc(doc(cartes(collectionId), carteId)),
   };
 }

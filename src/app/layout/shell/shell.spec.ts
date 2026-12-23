@@ -9,6 +9,7 @@ import { CollectionActiveService } from '../../core/collection-active.service';
 import { ThemeService } from '../../core/theme.service';
 import { RafraichissementPrixService } from '../../data/prix/rafraichissement-prix.service';
 import { Shell } from './shell';
+import { TitreEnteteService } from './titre-entete.service';
 
 @Component({ template: '' })
 class PageVide {}
@@ -40,6 +41,7 @@ describe('Shell', () => {
             children: [
               { path: 'collection', component: PageVide },
               { path: 'series', component: PageVide, data: { titre: 'Séries' } },
+              { path: 'collection/:id', component: PageVide, data: { retour: '/collection' } },
             ],
           },
         ]),
@@ -101,6 +103,19 @@ describe('Shell', () => {
     );
     TestBed.resetTestingModule();
     expect((await demarrer('/series')).el.querySelector('h1')?.textContent?.trim()).toBe('Séries');
+  });
+
+  it('montre le titre fixé par la page et le bouton Retour demandé par la route', async () => {
+    const { el, harness } = await demarrer('/collection/pika');
+    expect(el.querySelector('a[aria-label="Retour"]')?.getAttribute('href')).toBe('/collection');
+    TestBed.inject(TitreEnteteService).titre.set('Pikachu');
+    harness.detectChanges();
+    expect(el.querySelector('h1')?.textContent?.trim()).toBe('Pikachu');
+
+    TestBed.inject(TitreEnteteService).titre.set(null);
+    await harness.navigateByUrl('/series');
+    expect(el.querySelector('a[aria-label="Retour"]')).toBeNull();
+    expect(el.querySelector('h1')?.textContent?.trim()).toBe('Séries');
   });
 
   it('le bouton de thème bascule entre clair et sombre', async () => {

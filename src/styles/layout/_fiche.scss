@@ -1,0 +1,137 @@
+// SMACSS — Layout : fiche d'une carte (E6-05, maquette D-02 carte.html).
+// Téléphone : image puis panneaux. Tablette : image à gauche, collée en haut.
+// Tablette paysage : les panneaux sur deux colonnes.
+
+.l-fiche {
+  display: grid;
+  gap: calc(var(--esp) * 2);
+}
+
+.l-fiche__visuel {
+  width: min(72%, 340px);
+  justify-self: center;
+}
+
+.l-fiche__colonne {
+  display: grid;
+  gap: calc(var(--esp) * 2);
+  align-content: start;
+}
+
+.l-fiche__identite {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  font-weight: 600;
+}
+
+.l-fiche__surtitre {
+  font-family: var(--police-texte);
+  font-weight: 400;
+  font-size: var(--t-normal);
+}
+
+.l-fiche__titre {
+  margin-bottom: calc(var(--esp) * 1.5);
+}
+
+.l-fiche__prix {
+  font-size: clamp(2.5rem, 5vw, 4rem);
+  white-space: nowrap;
+  line-height: 1;
+  margin: 6px 0 8px;
+}
+
+.l-fiche__historique {
+  list-style: none;
+  margin: calc(var(--esp) * 2) 0 0;
+  padding: 0;
+  border-top: 1px dashed var(--trait);
+}
+
+.l-fiche__historique li {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--trait);
+  font-size: var(--t-petit);
+}
+
+.l-fiche__historique li:last-child {
+  border-bottom: 0;
+}
+
+.l-fiche__suite {
+  margin-top: calc(var(--esp) * 1.5);
+}
+
+.l-fiche__rang,
+.l-fiche__quantite {
+  font-size: var(--t-moyen);
+}
+
+.l-fiche__ligne {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 64px;
+}
+
+.l-fiche__ligne strong {
+  display: block;
+}
+
+.l-fiche__choix {
+  display: grid;
+  gap: var(--esp);
+  padding: calc(var(--esp) * 1.5) 0;
+  border-top: 1px solid var(--trait);
+}
+
+// Sur la fiche, les choix passent à la ligne plutôt que de défiler.
+.l-fiche__puces {
+  flex-wrap: wrap;
+  overflow-x: visible;
+}
+
+.l-fiche__erreur {
+  margin: var(--esp) 0;
+  color: var(--erreur);
+  font-weight: 600;
+}
+
+// Doublé avec `.lien` : le module, importé après les layouts, l'emporterait.
+.lien.l-fiche__retirer {
+  color: var(--erreur);
+}
+
+@media (min-width: 600px) {
+  .l-fiche {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
+    gap: calc(var(--esp) * 3);
+    align-items: start;
+  }
+
+  .l-fiche__visuel {
+    width: 100%;
+    position: sticky;
+    top: 0;
+  }
+}
+
+@media (min-width: 900px) and (orientation: landscape) {
+  .l-fiche {
+    grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
+    gap: calc(var(--esp) * 4);
+  }
+
+  .l-fiche__colonne {
+    grid-template-columns: 1.4fr 1fr;
+  }
+
+  .l-fiche__large {
+    grid-column: 1 / -1;
+  }
+}

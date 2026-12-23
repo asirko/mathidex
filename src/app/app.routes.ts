@@ -63,6 +63,14 @@ export const routes: Routes = [
           import('./features/collection/collection.page').then((m) => m.CollectionPage),
         data: { titre: 'Mes cartes' },
       },
+      // Fiche d'une carte (E6-05) : le titre de l'en-tête devient le nom de la carte.
+      {
+        path: 'collection/:id',
+        title: 'Ma carte — Mathidex',
+        loadComponent: () =>
+          import('./features/collection/fiche/fiche-carte.page').then((m) => m.FicheCartePage),
+        data: { titre: 'Ma carte', retour: '/collection' },
+      },
       {
         path: 'series',
         title: 'Séries — Mathidex',

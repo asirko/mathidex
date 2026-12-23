@@ -3,6 +3,7 @@ import {
   Component,
   ElementRef,
   Injector,
+  computed,
   effect,
   inject,
   untracked,
@@ -18,12 +19,23 @@ import { AuthService } from '../../core/auth.service';
 import { URL_COLLECTIONS } from '../../core/collection-active.guard';
 import { CollectionActiveService } from '../../core/collection-active.service';
 import { ThemeService } from '../../core/theme.service';
+import { TitreEnteteService } from './titre-entete.service';
 
-/** Titre affiché dans l'en-tête : `data.titre` de la route la plus profonde, sinon le logo. */
-function titreDeLaRoute(route: ActivatedRouteSnapshot): string | null {
+/** En-tête d'après la route la plus profonde. */
+interface EnteteRoute {
+  /** `data.titre`, sinon le logo. */
+  titre: string | null;
+  /** `data.retour` : page où ramène le bouton « Retour », s'il y en a un. */
+  retour: string | null;
+}
+
+function enteteDeLaRoute(route: ActivatedRouteSnapshot): EnteteRoute {
   let courante = route;
   while (courante.firstChild) courante = courante.firstChild;
-  return (courante.data['titre'] as string | undefined) ?? null;
+  return {
+    titre: (courante.data['titre'] as string | undefined) ?? null,
+    retour: (courante.data['retour'] as string | undefined) ?? null,
+  };
 }
 
 /**
@@ -50,13 +62,17 @@ export class Shell {
   private readonly confirmation = viewChild.required<ElementRef<HTMLDialogElement>>('confirmation');
   private deconnexionDemandee = false;
 
-  protected readonly titre = toSignal(
+  private readonly titrePage = inject(TitreEnteteService).titre;
+  private readonly entete = toSignal(
     this.router.events.pipe(
       filter((e) => e instanceof NavigationEnd),
-      map(() => titreDeLaRoute(this.router.routerState.snapshot.root)),
+      map(() => enteteDeLaRoute(this.router.routerState.snapshot.root)),
     ),
-    { initialValue: titreDeLaRoute(this.router.routerState.snapshot.root) },
+    { initialValue: enteteDeLaRoute(this.router.routerState.snapshot.root) },
   );
+  /** Titre fixé par la page, sinon celui de la route, sinon le logo. */
+  protected readonly titre = computed(() => this.titrePage() ?? this.entete().titre);
+  protected readonly retour = computed(() => this.entete().retour);
 
   constructor() {
     // Prix estimés de la collection ouverte, au plus une fois par jour (E8-03). Chargé à

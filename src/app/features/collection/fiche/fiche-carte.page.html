@@ -1,0 +1,221 @@
+@switch (statut()) {
+  @case ('erreur') {
+    <div class="panneau" role="alert">
+      <strong>Impossible de charger cette carte</strong>
+      <p class="discret">Vérifie la connexion à Internet, puis reviens à ta collection.</p>
+      <a class="bouton" routerLink="/collection">Revenir à mes cartes</a>
+    </div>
+  }
+  @case ('chargement') {
+    <p class="discret" role="status">Chargement de la carte…</p>
+  }
+  @default {
+    @if (carte(); as carte) {
+      <div class="l-fiche">
+        <div class="l-fiche__visuel">
+          <div class="carte__visuel">
+            @if (image(); as image) {
+              <img [src]="image" [alt]="carte.name" decoding="async" />
+            } @else {
+              <span class="l-cartes__sans-image">{{ carte.name }}</span>
+            }
+          </div>
+        </div>
+
+        <div class="l-fiche__colonne">
+          <section class="panneau l-fiche__large" aria-label="Carte">
+            <div class="l-fiche__identite">
+              @if (extension(); as extension) {
+                <strong>{{ extension }}</strong>
+              }
+              <span class="discret">{{ numero() }}</span>
+              @if (rarete(); as rarete) {
+                <span>{{ rarete }}</span>
+              }
+            </div>
+          </section>
+
+          <section class="panneau panneau--fort" aria-labelledby="titre-prix">
+            <h2 id="titre-prix" class="l-fiche__surtitre discret">Elle vaut</h2>
+            @if (prix(); as prix) {
+              @if (prix.montant; as montant) {
+                <div class="l-fiche__prix chiffre euros">{{ montant }}</div>
+              } @else {
+                <div class="l-fiche__prix chiffre">?</div>
+              }
+              <div class="discret">{{ prix.source }}</div>
+            }
+            <!-- E8-04 : bouton « Indiquer un autre prix » (saisie du prix vérifié). -->
+            @if (historique().length > 1) {
+              <ul class="l-fiche__historique" aria-label="Changements de prix">
+                @for (ligne of historique(); track $index) {
+                  <li>
+                    <span>{{ ligne.date }}</span>
+                    <span class="chiffre euros">{{ ligne.montant }}</span>
+                  </li>
+                }
+              </ul>
+            }
+          </section>
+
+          <section class="panneau" aria-labelledby="titre-infos">
+            <h2 id="titre-infos" class="l-fiche__titre">Dans ta collection</h2>
+            <div class="discret">Ajoutée le</div>
+            <div><strong>{{ ajouteeLe() }}</strong></div>
+            @if (rang(); as rang) {
+              <div class="discret l-fiche__suite">C'est ta carte</div>
+              <div><strong class="chiffre l-fiche__rang">{{ rang }}</strong></div>
+            }
+          </section>
+
+          <section class="panneau l-fiche__large" aria-labelledby="titre-exemplaires">
+            <h2 id="titre-exemplaires" class="l-fiche__titre">Tes exemplaires</h2>
+
+            <div class="l-fiche__ligne">
+              <div>
+                <strong>{{ libellesVariant[carte.variant] }}</strong>
+                <span class="discret">La version de cette carte</span>
+              </div>
+              @if (collections.peutModifier()) {
+                <div class="compteur">
+                  <button
+                    type="button"
+                    aria-label="En retirer un"
+                    [disabled]="carte.quantity <= 1 || occupe()"
+                    (click)="changerQuantite(-1)"
+                  >
+                    −
+                  </button>
+                  <output aria-live="polite" [attr.aria-label]="carte.quantity + ' exemplaires'">{{
+                    carte.quantity
+                  }}</output>
+                  <button
+                    type="button"
+                    aria-label="En ajouter un"
+                    [disabled]="occupe()"
+                    (click)="changerQuantite(1)"
+                  >
+                    +
+                  </button>
+                </div>
+              } @else {
+                <strong class="chiffre l-fiche__quantite">×{{ carte.quantity }}</strong>
+              }
+            </div>
+
+            @if (collections.peutModifier()) {
+              @if (variantes().length > 1) {
+                <div class="l-fiche__choix">
+                  <div class="discret" id="titre-variante">Changer de version</div>
+                  <div class="puces l-fiche__puces" role="group" aria-labelledby="titre-variante">
+                    @for (v of variantes(); track v) {
+                      <button
+                        class="puce"
+                        type="button"
+                        [attr.aria-pressed]="v === carte.variant"
+                        [disabled]="occupe()"
+                        (click)="choisirVariante(v)"
+                      >
+                        {{ libellesVariant[v] }}
+                      </button>
+                    }
+                  </div>
+                </div>
+              }
+
+              <div class="l-fiche__choix">
+                <div class="discret" id="titre-etat">Son état</div>
+                <div class="puces l-fiche__puces" role="group" aria-labelledby="titre-etat">
+                  @for (c of etats(); track c) {
+                    <button
+                      class="puce"
+                      type="button"
+                      [attr.aria-pressed]="c === carte.condition"
+                      (click)="choisirEtat(c)"
+                    >
+                      {{ libellesCondition[c] }}
+                    </button>
+                  }
+                  @if (etatsCaches()) {
+                    <button class="lien" type="button" (click)="tousLesEtats.set(true)">
+                      Plus de choix
+                    </button>
+                  }
+                </div>
+              </div>
+            } @else {
+              <div class="l-fiche__ligne">
+                <div>
+                  <strong>{{ carte.condition ? libellesCondition[carte.condition] : 'Non indiqué' }}</strong>
+                  <span class="discret">Son état</span>
+                </div>
+              </div>
+            }
+
+            @if (erreur(); as erreur) {
+              <p class="l-fiche__erreur" role="alert">{{ erreur }}</p>
+            }
+
+            @if (collections.peutModifier()) {
+              <button
+                class="lien l-fiche__retirer"
+                type="button"
+                aria-haspopup="dialog"
+                [disabled]="occupe()"
+                (click)="demanderSuppression()"
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></svg>
+                Retirer de ma collection
+              </button>
+            }
+          </section>
+        </div>
+      </div>
+
+      @if (suppression(); as texte) {
+        <dialog
+          #dialogueSuppression
+          class="dialogue panneau"
+          aria-labelledby="titre-suppression"
+          aria-describedby="texte-suppression"
+        >
+          <h2 id="titre-suppression">{{ texte.titre }}</h2>
+          <p id="texte-suppression" class="dialogue__texte discret">{{ texte.texte }}</p>
+          <div class="dialogue__actions">
+            <button class="bouton bouton--second" type="button" (click)="fermerSuppression()">
+              {{ texte.annuler }}
+            </button>
+            <button class="bouton" type="button" (click)="supprimer()">{{ texte.confirmer }}</button>
+          </div>
+        </dialog>
+      }
+
+      <dialog
+        #dialogueFusion
+        class="dialogue panneau"
+        aria-labelledby="titre-fusion"
+        aria-describedby="texte-fusion"
+        (close)="fusion.set(null)"
+      >
+        @if (fusion(); as attente) {
+          <h2 id="titre-fusion">{{ attente.texte.titre }}</h2>
+          <p id="texte-fusion" class="dialogue__texte discret">{{ attente.texte.texte }}</p>
+          <div class="dialogue__actions">
+            <button class="bouton bouton--second" type="button" (click)="fermerFusion()">
+              {{ attente.texte.annuler }}
+            </button>
+            <button class="bouton" type="button" (click)="confirmerFusion()">
+              {{ attente.texte.confirmer }}
+            </button>
+          </div>
+        }
+      </dialog>
+    } @else if (introuvable()) {
+      <div class="panneau" role="status">
+        <strong>Cette carte n'est plus dans ta collection</strong>
+        <p class="discret">Elle a peut-être été retirée ou changée de version.</p>
+        <a class="bouton" routerLink="/collection">Revenir à mes cartes</a>
+      </div>
+    }
+  }
+}

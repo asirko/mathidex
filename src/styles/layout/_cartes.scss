@@ -52,3 +52,9 @@
     align-items: center;
   }
 }
+
+// Case de la grille : la vignette y est un lien vers la fiche de la carte (E6-05).
+.l-cartes__case {
+  display: grid;
+  min-width: 0;
+}

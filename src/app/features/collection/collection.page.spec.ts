@@ -97,6 +97,12 @@ describe('CollectionPage', () => {
     expect(evoli.textContent).toContain('Prix inconnu');
   });
 
+  it('ouvre la fiche d’une carte en la touchant', async () => {
+    await recevoir(cartes);
+    const liens = [...el().querySelectorAll('a.carte')].map((a) => a.getAttribute('href'));
+    expect(liens).toEqual(['/collection/dracau', '/collection/pika', '/collection/evoli']);
+  });
+
   it('cherche par nom sans accent, ou par numéro', async () => {
     await recevoir(cartes);
     const champ = el().querySelector<HTMLInputElement>('input[type="search"]')!;

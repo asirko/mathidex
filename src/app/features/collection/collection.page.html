@@ -58,29 +58,31 @@
 
         <div class="grille" role="list" aria-label="Mes cartes">
           @for (v of vignettes(); track v.id) {
-            <div class="carte" role="listitem">
-              <div class="carte__visuel">
-                @if (v.image; as image) {
-                  <img [src]="image" [alt]="v.nom" loading="lazy" decoding="async" />
-                } @else {
-                  <span class="l-cartes__sans-image">{{ v.nom }}</span>
-                }
-                @if (v.quantite > 1) {
-                  <span class="carte__qte" [attr.aria-label]="v.quantite + ' exemplaires'">×{{ v.quantite }}</span>
-                }
-                @if (v.variante; as variante) {
-                  <span class="carte__variante">{{ variante }}</span>
-                }
-              </div>
-              <div class="carte__nom" [title]="v.nom">{{ v.nom }}</div>
-              <div class="carte__pied">
-                <span class="discret">n° {{ v.numero }}</span>
-                @if (v.prix; as prix) {
-                  <span class="chiffre euros">{{ prix }}</span>
-                } @else {
-                  <span class="discret">Prix inconnu</span>
-                }
-              </div>
+            <div class="l-cartes__case" role="listitem">
+              <a class="carte" [routerLink]="['/collection', v.id]">
+                <div class="carte__visuel">
+                  @if (v.image; as image) {
+                    <img [src]="image" [alt]="v.nom" loading="lazy" decoding="async" />
+                  } @else {
+                    <span class="l-cartes__sans-image">{{ v.nom }}</span>
+                  }
+                  @if (v.quantite > 1) {
+                    <span class="carte__qte" [attr.aria-label]="v.quantite + ' exemplaires'">×{{ v.quantite }}</span>
+                  }
+                  @if (v.variante; as variante) {
+                    <span class="carte__variante">{{ variante }}</span>
+                  }
+                </div>
+                <div class="carte__nom" [title]="v.nom">{{ v.nom }}</div>
+                <div class="carte__pied">
+                  <span class="discret">n° {{ v.numero }}</span>
+                  @if (v.prix; as prix) {
+                    <span class="chiffre euros">{{ prix }}</span>
+                  } @else {
+                    <span class="discret">Prix inconnu</span>
+                  }
+                </div>
+              </a>
             </div>
           }
         </div>
