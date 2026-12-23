@@ -8,11 +8,21 @@ import {
   type User,
 } from '@angular/fire/auth';
 
+import { CollectionsService } from '../data/collections/collections.service';
+import {
+  EtatAcces,
+  OrigineVerification,
+  ResultatVerification,
+  classerErreurVerification,
+  etatApresVerification,
+} from './acces';
+
 /** Accès minimal à Firebase Auth, remplaçable dans les tests. */
 export interface AuthFirebase {
   /** Appelle `cb` avec l'état initial puis à chaque changement ; renvoie le désabonnement. */
   surChangement(cb: (utilisateur: User | null) => void): () => void;
-  connexionGoogle(): Promise<unknown>;
+  /** Popup Google ; renvoie l'utilisateur connecté. */
+  connexionGoogle(): Promise<User>;
   deconnexion(): Promise<void>;
 }
 
@@ -22,11 +32,11 @@ export const AUTH_FIREBASE = new InjectionToken<AuthFirebase>('AUTH_FIREBASE', {
     const auth = inject(Auth);
     return {
       surChangement: (cb) => onAuthStateChanged(auth, cb),
-      connexionGoogle: () => {
+      connexionGoogle: async () => {
         const fournisseur = new GoogleAuthProvider();
         // Toujours proposer le choix du compte : la tablette peut être partagée.
         fournisseur.setCustomParameters({ prompt: 'select_account' });
-        return signInWithPopup(auth, fournisseur);
+        return (await signInWithPopup(auth, fournisseur)).user;
       },
       deconnexion: () => signOut(auth),
     };
@@ -46,31 +56,49 @@ export function estAnnulationConnexion(erreur: unknown): boolean {
   return typeof code === 'string' && CODES_ANNULATION.has(code);
 }
 
+/** Compte refusé à la dernière tentative : seul son e-mail est gardé, pour l'afficher. */
+export interface CompteRefuse {
+  email: string | null;
+}
+
 /**
- * Utilisateur courant et connexion Google (E4-01). La liste blanche et la collection
- * active relèvent des règles Firestore et de E4-06 (ADR 0003, 0017).
+ * Utilisateur courant et connexion Google (E4-01), avec le contrôle d'accès (E4-03) : après
+ * la connexion comme à la restauration d'une session, la requête « mes collections » doit
+ * être acceptée par les règles Firestore (liste blanche, ADR 0003). Sinon la session est
+ * fermée et `refus()` donne le compte refusé. La collection active relève de E4-06.
  */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly firebase = inject(AUTH_FIREBASE);
+  private readonly collections = inject(CollectionsService);
   private readonly _utilisateur = signal<User | null>(null);
+  private readonly _acces = signal<EtatAcces>('aucun');
+  private readonly _refus = signal<CompteRefuse | null>(null);
   private readonly _pret = signal(false);
 
-  /** Utilisateur connecté, ou `null`. */
+  /** Utilisateur Firebase, ou `null`. Il n'a accès à l'app que si `connecte()` est vrai. */
   readonly utilisateur = this._utilisateur.asReadonly();
-  /** Vrai dès que Firebase a donné l'état initial (session restaurée ou non). */
+  /** État du contrôle d'accès de cet utilisateur. */
+  readonly acces = this._acces.asReadonly();
+  /** Dernier compte refusé (hors liste blanche), jusqu'à la prochaine tentative. */
+  readonly refus = this._refus.asReadonly();
+  /** Vrai dès que l'état initial est connu : session restaurée et contrôlée, ou aucune. */
   readonly pret = this._pret.asReadonly();
-  readonly connecte = computed(() => this._utilisateur() !== null);
+  /** Connecté et autorisé : l'app peut s'ouvrir. */
+  readonly connecte = computed(() => this._utilisateur() !== null && this._acces() === 'autorise');
+
+  /** Popup Google ouverte : `seConnecter` fera lui-même le contrôle. */
+  private connexionEnCours = false;
+  /** Change avec l'utilisateur : un contrôle d'un utilisateur précédent est ignoré. */
+  private generation = 0;
 
   private signalerPret: () => void = () => undefined;
   private readonly promessePret = new Promise<void>((resoudre) => (this.signalerPret = resoudre));
 
   constructor() {
-    const desabonner = this.firebase.surChangement((utilisateur) => {
-      this._utilisateur.set(utilisateur);
-      this._pret.set(true);
-      this.signalerPret();
-    });
+    const desabonner = this.firebase.surChangement((utilisateur) =>
+      this.surChangement(utilisateur),
+    );
     inject(DestroyRef).onDestroy(desabonner);
   }
 
@@ -79,18 +107,94 @@ export class AuthService {
     return this.promessePret;
   }
 
-  /** Ouvre la connexion Google. Renvoie `false` si l'utilisateur l'a abandonnée. */
+  /**
+   * Ouvre la connexion Google puis contrôle l'accès. Renvoie `true` si l'app peut s'ouvrir,
+   * `false` si la popup a été abandonnée ou le compte refusé (voir `refus()`). Lève l'erreur
+   * si la connexion ou le contrôle échoue (réseau…) ; la session reste alors ouverte, et un
+   * nouvel appel relance seulement le contrôle.
+   */
   async seConnecter(): Promise<boolean> {
+    this._refus.set(null);
+    const actuel = this._utilisateur();
+    if (actuel && this._acces() === 'echec') return this.controlerConnexion(actuel);
+
+    let utilisateur: User;
+    this.connexionEnCours = true;
     try {
-      await this.firebase.connexionGoogle();
-      return true;
+      utilisateur = await this.firebase.connexionGoogle();
     } catch (erreur) {
       if (estAnnulationConnexion(erreur)) return false;
       throw erreur;
+    } finally {
+      this.connexionEnCours = false;
     }
+    this.changerUtilisateur(utilisateur);
+    return this.controlerConnexion(utilisateur);
   }
 
   seDeconnecter(): Promise<void> {
     return this.firebase.deconnexion();
+  }
+
+  private surChangement(utilisateur: User | null): void {
+    const memeUtilisateur = utilisateur?.uid === this._utilisateur()?.uid;
+    this.changerUtilisateur(utilisateur);
+    if (!utilisateur) {
+      this._acces.set('aucun');
+      this.marquerPret();
+    } else if (memeUtilisateur) {
+      // Déjà pris en charge (par `seConnecter`, ou jeton rafraîchi) : rien à refaire.
+    } else if (this.connexionEnCours) {
+      this._acces.set('verification');
+    } else {
+      void this.controler(utilisateur, 'session');
+    }
+  }
+
+  private changerUtilisateur(utilisateur: User | null): void {
+    if (utilisateur?.uid !== this._utilisateur()?.uid) this.generation++;
+    this._utilisateur.set(utilisateur);
+  }
+
+  private async controlerConnexion(utilisateur: User): Promise<boolean> {
+    const issue = await this.controler(utilisateur, 'connexion');
+    if (issue?.etat === 'echec') throw issue.erreur;
+    return issue?.etat === 'autorise';
+  }
+
+  /** Lecture de contrôle, puis état d'accès ; `null` si l'utilisateur a changé entre-temps. */
+  private async controler(
+    utilisateur: User,
+    origine: OrigineVerification,
+  ): Promise<{ etat: EtatAcces; erreur: unknown } | null> {
+    const generation = this.generation;
+    this._acces.set('verification');
+    let resultat: ResultatVerification = 'autorise';
+    let erreur: unknown = null;
+    try {
+      await this.collections.mesCollections(utilisateur.uid);
+    } catch (e) {
+      erreur = e;
+      resultat = classerErreurVerification(e);
+    }
+    if (generation !== this.generation) return null;
+
+    const etat = etatApresVerification(resultat, origine);
+    this._acces.set(etat);
+    if (etat === 'refuse') {
+      this._refus.set({ email: utilisateur.email });
+      try {
+        await this.firebase.deconnexion();
+      } catch {
+        // Session pas fermée : `connecte()` reste faux tant que l'accès est refusé.
+      }
+    }
+    this.marquerPret();
+    return { etat, erreur };
+  }
+
+  private marquerPret(): void {
+    this._pret.set(true);
+    this.signalerPret();
   }
 }

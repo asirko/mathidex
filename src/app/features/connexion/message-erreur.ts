@@ -1,3 +1,5 @@
+import { classerErreurVerification } from '../../core/acces';
+
 /** Message d'erreur affiché sur la page de connexion, lisible par un enfant. */
 export interface MessageErreur {
   titre: string;
@@ -20,9 +22,9 @@ const AUTRE: MessageErreur = {
 };
 
 /**
- * Message à afficher pour une erreur de connexion Google (code Firebase `auth/…`).
- * L'abandon de la popup n'arrive pas ici : `AuthService.seConnecter` renvoie alors `false`.
- * Le refus d'un compte hors liste blanche relève de E4-03.
+ * Message à afficher pour une erreur de connexion Google (code Firebase `auth/…`) ou du
+ * contrôle d'accès qui la suit (code Firestore, E4-03). L'abandon de la popup et le refus
+ * d'un compte n'arrivent pas ici : `AuthService.seConnecter` renvoie alors `false`.
  */
 export function messageErreurConnexion(erreur: unknown): MessageErreur {
   const code = (erreur as { code?: unknown } | null)?.code;
@@ -34,6 +36,18 @@ export function messageErreurConnexion(erreur: unknown): MessageErreur {
     case 'auth/timeout':
       return PAS_DE_RESEAU;
     default:
-      return AUTRE;
+      return classerErreurVerification(erreur) === 'reseau' ? PAS_DE_RESEAU : AUTRE;
   }
+}
+
+/**
+ * Compte hors liste blanche (E4-03) : on explique sans rien montrer d'autre que l'e-mail
+ * du compte utilisé, pour que l'enfant sache lequel il a choisi.
+ */
+export function messageCompteNonAutorise(email: string | null): MessageErreur {
+  const compte = email ? `Le compte ${email}` : 'Ce compte';
+  return {
+    titre: 'Ce compte ne peut pas encore entrer dans Mathidex',
+    detail: `${compte} n'est pas sur la liste de la famille. Demande à un parent de l'ajouter, puis réessaie.`,
+  };
 }

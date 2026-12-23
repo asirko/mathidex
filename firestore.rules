@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Voir docs/adr/0003-liste-blanche-allowedusers.md
+// Voir docs/adr/0003-liste-blanche-allowedusers.md et docs/adr/0017-collections-et-membres.md
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -11,13 +11,34 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/allowedUsers/$(request.auth.token.email.lower()));
     }
 
-    function isOwner(uid) {
-      return isAllowed() && request.auth.uid == uid;
+    // Rôle de l'utilisateur dans une collection, d'après sa table `members` ; null s'il n'y est pas.
+    function roleIn(collectionData) {
+      return collectionData.members.get(request.auth.uid, null);
     }
 
-    // Chaque utilisateur autorisé ne lit et n'écrit que ses propres données.
-    match /users/{uid}/{document=**} {
-      allow read, write: if isOwner(uid);
+    function isMember(collectionData) {
+      return roleIn(collectionData) in ['owner', 'editor', 'viewer'];
+    }
+
+    function canEdit(collectionData) {
+      return roleIn(collectionData) in ['owner', 'editor'];
+    }
+
+    function collectionData(collectionId) {
+      return get(/databases/$(database)/documents/collections/$(collectionId)).data;
+    }
+
+    // Collections et membres sont gérés dans la console : lecture seule pour les membres.
+    // La requête « mes collections » doit filtrer sur members.<uid> (in ['owner', 'editor', 'viewer']).
+    match /collections/{collectionId} {
+      allow get, list: if isAllowed() && isMember(resource.data);
+      allow write: if false;
+
+      // Cartes : lecture par tout membre, écriture par owner et editor.
+      match /cards/{cardId} {
+        allow read: if isAllowed() && isMember(collectionData(collectionId));
+        allow create, update, delete: if isAllowed() && canEdit(collectionData(collectionId));
+      }
     }
 
     // Tout le reste (dont allowedUsers) est inaccessible aux clients.

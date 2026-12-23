@@ -34,6 +34,7 @@ npm ci
 | --- | --- |
 | `npm start` | Serveur de développement sur http://localhost:4200 (branché sur les émulateurs) |
 | `npm run emulators` | Émulateurs Auth, Firestore et Hosting (interface sur http://localhost:4000) |
+| `npm run emulators:seed` | Comptes et données de test fictifs dans les émulateurs (à lancer quand ils tournent) |
 | `npm test` | Tests unitaires (Vitest) |
 | `npm run test:rules` | Tests des règles Firestore (démarre l'émulateur Firestore tout seul) |
 | `npm run lint` | Lint (angular-eslint) |
@@ -44,12 +45,21 @@ npm ci
 ### Développer en local
 
 1. Dans un terminal : `npm run emulators`.
-2. Dans un autre : `npm start`.
+2. La première fois, dans un autre : `npm run emulators:seed`.
+3. Puis : `npm start`.
 
 En développement, l'app utilise les émulateurs, pas le vrai projet. La connexion Google y
-est simulée : l'émulateur Auth propose de créer un faux compte. Pour qu'il ait accès aux
-données, créez dans l'interface de l'émulateur Firestore (http://localhost:4000) un
-document `allowedUsers/<e-mail du faux compte en minuscules>` (contenu vide). Les données
+est simulée : la popup de l'émulateur Auth propose les comptes fictifs créés par le seed :
+
+| Compte | Accès |
+| --- | --- |
+| `proprietaire@example.com` | autorisé, `owner` de la collection « Démo » |
+| `lecteur@example.com` | autorisé, `viewer` de la collection « Démo » |
+| `intrus@example.com` | hors liste blanche : message « compte non autorisé » |
+
+On peut aussi créer d'autres comptes dans la popup, puis leur document
+`allowedUsers/<e-mail en minuscules>` et une collection dans l'interface de l'émulateur
+(http://localhost:4000, voir [Collections et membres](#collections-et-membres)). Les données
 des émulateurs sont conservées dans `.emulators-data/` (ignoré par git).
 
 ## Donner accès à quelqu'un (liste blanche)
@@ -62,6 +72,24 @@ Seuls les comptes Google listés peuvent lire ou écrire des données
 3. ID du document : l'adresse e-mail Google, **en minuscules**. Aucun champ n'est nécessaire.
 
 Aucun redéploiement n'est nécessaire. Les e-mails ne figurent jamais dans le dépôt.
+
+## Collections et membres
+
+Les cartes sont rangées dans des collections partagées
+(voir [ADR 0017](docs/adr/0017-collections-et-membres.md)), créées elles aussi à la main :
+
+1. La personne se connecte une première fois à l'app (sans collection, elle ne voit rien).
+2. Console Firebase → **Authentication** : copier son **UID utilisateur**.
+3. Firestore → collection `collections` → **Ajouter un document** (ID libre, ex. `mathis`) :
+   - `name` (string) : le nom affiché, ex. `Mathis` ;
+   - `members` (map) : une entrée par membre, clé = UID, valeur (string) = `owner`
+     (le collectionneur, un seul), `editor` (consulte et modifie) ou `viewer` (consulte).
+4. Pour ajouter un membre plus tard : nouvelle entrée dans `members`. Pour le retirer :
+   supprimer son entrée. Les cartes vont dans la sous-collection `collections/<id>/cards`,
+   écrite par l'app.
+
+Les clients ne peuvent ni créer ni modifier une collection ; l'app les retrouve par la
+requête « mes collections » (filtre `members.<uid>` parmi les trois rôles).
 
 ## Déploiement
 

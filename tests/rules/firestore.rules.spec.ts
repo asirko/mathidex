@@ -5,19 +5,56 @@ import {
   initializeTestEnvironment,
   RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
-import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
+import {
+  collection,
+  deleteDoc,
+  doc,
+  Firestore,
+  getDoc,
+  getDocs,
+  query,
+  setDoc,
+  updateDoc,
+  where,
+} from 'firebase/firestore';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-const ALICE = { uid: 'alice', email: 'alice@example.com' };
-const BOB = { uid: 'bob', email: 'bob@example.com' };
-const INTRUS = { uid: 'intrus', email: 'intrus@example.com' };
+// Voir docs/adr/0017-collections-et-membres.md
+interface Personne {
+  uid: string;
+  email: string;
+}
+
+const OWNER: Personne = { uid: 'owner', email: 'owner@example.com' };
+const EDITOR: Personne = { uid: 'editor', email: 'editor@example.com' };
+const VIEWER: Personne = { uid: 'viewer', email: 'viewer@example.com' };
+/** Dans la liste blanche, mais membre d'aucune collection de test (sauf la sienne). */
+const NON_MEMBRE: Personne = { uid: 'non-membre', email: 'non-membre@example.com' };
+/** Membre (editor) de la collection, mais absent de la liste blanche. */
+const HORS_LISTE: Personne = { uid: 'hors-liste', email: 'hors-liste@example.com' };
+
+const ROLES = ['owner', 'editor', 'viewer'];
+const COLLECTION = 'mathis';
+const AUTRE_COLLECTION = 'autre';
+const CARTE = `collections/${COLLECTION}/cards/c1`;
+const NOUVELLE_CARTE = `collections/${COLLECTION}/cards/c2`;
 
 let env: RulesTestEnvironment;
 
-function asUser(user: { uid: string; email: string }, emailVerified = true) {
-  return env
-    .authenticatedContext(user.uid, { email: user.email, email_verified: emailVerified })
-    .firestore();
+type Contexte = () => Firestore;
+
+function connecte(personne: Personne, emailVerifie = true): Contexte {
+  return () =>
+    env
+      .authenticatedContext(personne.uid, { email: personne.email, email_verified: emailVerifie })
+      .firestore();
+}
+
+const anonyme: Contexte = () => env.unauthenticatedContext().firestore();
+
+/** Requête « mes collections » telle que l'app la fait. */
+function mesCollections(db: Firestore, uid: string) {
+  return query(collection(db, 'collections'), where(`members.${uid}`, 'in', ROLES));
 }
 
 beforeAll(async () => {
@@ -35,65 +72,261 @@ beforeEach(async () => {
   await env.clearFirestore();
   await env.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
-    await setDoc(doc(db, 'allowedUsers', ALICE.email), {});
-    await setDoc(doc(db, 'allowedUsers', BOB.email), {});
-    await setDoc(doc(db, `users/${ALICE.uid}/cards/c1`), { name: 'Pikachu' });
-    await setDoc(doc(db, `users/${BOB.uid}/cards/c1`), { name: 'Salamèche' });
+    for (const p of [OWNER, EDITOR, VIEWER, NON_MEMBRE]) {
+      await setDoc(doc(db, 'allowedUsers', p.email), {});
+    }
+    await setDoc(doc(db, 'collections', COLLECTION), {
+      name: 'Mathis',
+      members: {
+        [OWNER.uid]: 'owner',
+        [EDITOR.uid]: 'editor',
+        [VIEWER.uid]: 'viewer',
+        [HORS_LISTE.uid]: 'editor',
+      },
+    });
+    await setDoc(doc(db, 'collections', AUTRE_COLLECTION), {
+      name: 'Autre',
+      members: { [NON_MEMBRE.uid]: 'owner', [VIEWER.uid]: 'viewer' },
+    });
+    await setDoc(doc(db, CARTE), { name: 'Pikachu', quantity: 1 });
   });
 });
 
-describe('users/{uid}', () => {
-  it('refuse un visiteur non connecté', async () => {
-    const db = env.unauthenticatedContext().firestore();
-    await assertFails(getDoc(doc(db, `users/${ALICE.uid}/cards/c1`)));
-    await assertFails(setDoc(doc(db, `users/${ALICE.uid}/cards/c2`), { name: 'x' }));
+/** Ce que chaque profil peut faire sur la collection « Mathis » et ses cartes. */
+const MATRICE: {
+  profil: string;
+  ctx: Contexte;
+  uid: string;
+  /** Passe `isAllowed()` : connecté, e-mail vérifié, en liste blanche. */
+  autorise: boolean;
+  /** Membre de « Mathis » (lecture). */
+  lit: boolean;
+  ecritCartes: boolean;
+}[] = [
+  {
+    profil: 'non connecté',
+    ctx: anonyme,
+    uid: OWNER.uid,
+    autorise: false,
+    lit: false,
+    ecritCartes: false,
+  },
+  {
+    profil: 'e-mail non vérifié (owner)',
+    ctx: connecte(OWNER, false),
+    uid: OWNER.uid,
+    autorise: false,
+    lit: false,
+    ecritCartes: false,
+  },
+  {
+    profil: 'hors liste blanche (membre editor)',
+    ctx: connecte(HORS_LISTE),
+    uid: HORS_LISTE.uid,
+    autorise: false,
+    lit: false,
+    ecritCartes: false,
+  },
+  {
+    profil: 'non-membre en liste blanche',
+    ctx: connecte(NON_MEMBRE),
+    uid: NON_MEMBRE.uid,
+    autorise: true,
+    lit: false,
+    ecritCartes: false,
+  },
+  {
+    profil: 'viewer',
+    ctx: connecte(VIEWER),
+    uid: VIEWER.uid,
+    autorise: true,
+    lit: true,
+    ecritCartes: false,
+  },
+  {
+    profil: 'editor',
+    ctx: connecte(EDITOR),
+    uid: EDITOR.uid,
+    autorise: true,
+    lit: true,
+    ecritCartes: true,
+  },
+  {
+    profil: 'owner',
+    ctx: connecte(OWNER),
+    uid: OWNER.uid,
+    autorise: true,
+    lit: true,
+    ecritCartes: true,
+  },
+];
+
+const attendu = (ok: boolean) => (ok ? assertSucceeds : assertFails);
+
+describe.each(MATRICE)('$profil', ({ ctx, uid, autorise, lit, ecritCartes }) => {
+  it(`${lit ? 'lit' : 'ne lit pas'} la collection`, async () => {
+    await attendu(lit)(getDoc(doc(ctx(), 'collections', COLLECTION)));
   });
 
-  it('autorise un utilisateur en liste blanche sur ses propres données', async () => {
-    const db = asUser(ALICE);
-    await assertSucceeds(getDoc(doc(db, `users/${ALICE.uid}/cards/c1`)));
-    await assertSucceeds(setDoc(doc(db, `users/${ALICE.uid}/cards/c2`), { name: 'Bulbizarre' }));
+  it('ne modifie, ne crée ni ne supprime aucune collection', async () => {
+    const db = ctx();
+    await assertFails(updateDoc(doc(db, 'collections', COLLECTION), { name: 'Piraté' }));
+    await assertFails(
+      updateDoc(doc(db, 'collections', COLLECTION), { [`members.${uid}`]: 'owner' }),
+    );
+    await assertFails(
+      setDoc(doc(db, 'collections', 'nouvelle'), { name: 'X', members: { [uid]: 'owner' } }),
+    );
+    await assertFails(deleteDoc(doc(db, 'collections', COLLECTION)));
   });
 
-  it("refuse l'accès aux données d'un autre utilisateur autorisé", async () => {
-    const db = asUser(ALICE);
-    await assertFails(getDoc(doc(db, `users/${BOB.uid}/cards/c1`)));
-    await assertFails(setDoc(doc(db, `users/${BOB.uid}/cards/c2`), { name: 'x' }));
+  it(`${autorise ? 'liste' : 'ne liste pas'} « mes collections » (requête filtrée)`, async () => {
+    const resultat = await attendu(autorise)(getDocs(mesCollections(ctx(), uid)));
+    if (autorise) {
+      const ids = resultat.docs.map((d) => d.id);
+      expect(ids.includes(COLLECTION)).toBe(lit);
+    }
   });
 
-  it("refuse un utilisateur connecté absent de la liste blanche, même chez lui", async () => {
-    const db = asUser(INTRUS);
-    await assertFails(getDoc(doc(db, `users/${INTRUS.uid}/cards/c1`)));
-    await assertFails(setDoc(doc(db, `users/${INTRUS.uid}/cards/c1`), { name: 'x' }));
+  it('ne liste pas toutes les collections (requête non filtrée)', async () => {
+    await assertFails(getDocs(collection(ctx(), 'collections')));
   });
 
-  it("refuse un e-mail non vérifié", async () => {
-    const db = asUser(ALICE, false);
-    await assertFails(getDoc(doc(db, `users/${ALICE.uid}/cards/c1`)));
+  it(`${lit ? 'lit' : 'ne lit pas'} les cartes`, async () => {
+    const db = ctx();
+    await attendu(lit)(getDoc(doc(db, CARTE)));
+    await attendu(lit)(getDocs(collection(db, `collections/${COLLECTION}/cards`)));
   });
 
-  it("ignore la casse de l'e-mail", async () => {
-    const db = asUser({ uid: ALICE.uid, email: 'Alice@Example.com' });
-    await assertSucceeds(getDoc(doc(db, `users/${ALICE.uid}/cards/c1`)));
+  it(`${ecritCartes ? 'crée, modifie et supprime' : 'ne crée, ne modifie ni ne supprime'} des cartes`, async () => {
+    const db = ctx();
+    await attendu(ecritCartes)(setDoc(doc(db, NOUVELLE_CARTE), { name: 'Bulbizarre' }));
+    await attendu(ecritCartes)(updateDoc(doc(db, CARTE), { quantity: 2 }));
+    await attendu(ecritCartes)(deleteDoc(doc(db, CARTE)));
+  });
+
+  it("n'accède pas à allowedUsers", async () => {
+    const db = ctx();
+    await assertFails(getDoc(doc(db, 'allowedUsers', OWNER.email)));
+    await assertFails(getDocs(collection(db, 'allowedUsers')));
+    await assertFails(setDoc(doc(db, 'allowedUsers', HORS_LISTE.email), {}));
+    await assertFails(deleteDoc(doc(db, 'allowedUsers', OWNER.email)));
   });
 });
 
-describe('allowedUsers', () => {
-  it('est illisible et non modifiable, même par un utilisateur autorisé', async () => {
-    const db = asUser(ALICE);
-    await assertFails(getDoc(doc(db, 'allowedUsers', ALICE.email)));
-    await assertFails(setDoc(doc(db, 'allowedUsers', INTRUS.email), {}));
+describe('« mes collections »', () => {
+  it('renvoie exactement les collections dont on est membre', async () => {
+    const snap = await getDocs(mesCollections(connecte(VIEWER)(), VIEWER.uid));
+    expect(snap.docs.map((d) => d.id).sort()).toEqual([AUTRE_COLLECTION, COLLECTION]);
   });
 
-  it('ne laisse pas un intrus s’ajouter lui-même', async () => {
-    const db = asUser(INTRUS);
-    await assertFails(setDoc(doc(db, 'allowedUsers', INTRUS.email), {}));
+  it('renvoie une liste vide à un utilisateur autorisé sans collection', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'allowedUsers', 'seul@example.com'), {});
+    });
+    const db = connecte({ uid: 'seul', email: 'seul@example.com' })();
+    const snap = await assertSucceeds(getDocs(mesCollections(db, 'seul')));
+    expect(snap.empty).toBe(true);
+  });
+
+  it('accepte un filtre sur un seul rôle (ex. les collections dont on est owner)', async () => {
+    const db = connecte(OWNER)();
+    await assertSucceeds(
+      getDocs(query(collection(db, 'collections'), where(`members.${OWNER.uid}`, '==', 'owner'))),
+    );
+  });
+
+  it("refuse de lister les collections d'un autre uid", async () => {
+    await assertFails(getDocs(mesCollections(connecte(NON_MEMBRE)(), VIEWER.uid)));
+  });
+
+  it('refuse un filtre qui ne garantit pas un rôle valide', async () => {
+    const db = connecte(OWNER)();
+    await assertFails(
+      getDocs(query(collection(db, 'collections'), where(`members.${OWNER.uid}`, '!=', null))),
+    );
+    await assertFails(getDocs(query(collection(db, 'collections'), where('name', '==', 'Mathis'))));
+  });
+
+  it('refuse une requête filtrée hors liste blanche ou avec un e-mail non vérifié', async () => {
+    await assertFails(getDocs(mesCollections(connecte(HORS_LISTE)(), HORS_LISTE.uid)));
+    await assertFails(getDocs(mesCollections(connecte(OWNER, false)(), OWNER.uid)));
   });
 });
 
-describe('autres collections', () => {
-  it('sont fermées par défaut', async () => {
-    const db = asUser(ALICE);
+describe('cartes', () => {
+  it("un editor ne touche pas aux cartes d'une collection dont il n'est pas membre", async () => {
+    const db = connecte(EDITOR)();
+    await assertFails(getDoc(doc(db, `collections/${AUTRE_COLLECTION}/cards/x`)));
+    await assertFails(setDoc(doc(db, `collections/${AUTRE_COLLECTION}/cards/x`), { name: 'x' }));
+  });
+
+  it("un viewer d'une collection n'écrit pas dedans, même s'il est owner d'une autre", async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'collections', 'celle-du-viewer'), {
+        name: 'Viewer',
+        members: { [VIEWER.uid]: 'owner' },
+      });
+    });
+    const db = connecte(VIEWER)();
+    await assertFails(setDoc(doc(db, NOUVELLE_CARTE), { name: 'x' }));
+    await assertSucceeds(
+      setDoc(doc(db, 'collections/celle-du-viewer/cards/c1'), { name: 'Carapuce' }),
+    );
+  });
+
+  it("refuse tout sur les cartes d'une collection qui n'existe pas", async () => {
+    const db = connecte(OWNER)();
+    await assertFails(getDoc(doc(db, 'collections/inconnue/cards/c1')));
+    await assertFails(setDoc(doc(db, 'collections/inconnue/cards/c1'), { name: 'x' }));
+  });
+
+  it('refuse un rôle inconnu dans members', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'collections', 'bizarre'), {
+        name: 'Bizarre',
+        members: { [OWNER.uid]: 'admin' },
+      });
+    });
+    const db = connecte(OWNER)();
+    await assertFails(getDoc(doc(db, 'collections', 'bizarre')));
+    await assertFails(setDoc(doc(db, 'collections/bizarre/cards/c1'), { name: 'x' }));
+  });
+});
+
+describe('casse de l’e-mail', () => {
+  it("ignore la casse de l'e-mail du jeton (liste blanche en minuscules)", async () => {
+    const db = connecte({ uid: OWNER.uid, email: 'Owner@Example.COM' })();
+    await assertSucceeds(getDoc(doc(db, 'collections', COLLECTION)));
+    await assertSucceeds(getDocs(mesCollections(db, OWNER.uid)));
+    await assertSucceeds(setDoc(doc(db, NOUVELLE_CARTE), { name: 'Bulbizarre' }));
+  });
+
+  it('ne retrouve pas un document allowedUsers saisi avec des majuscules', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'allowedUsers', 'Majuscules@Example.com'), {});
+      await setDoc(doc(ctx.firestore(), 'collections', 'maj'), {
+        name: 'Maj',
+        members: { maj: 'owner' },
+      });
+    });
+    const db = connecte({ uid: 'maj', email: 'Majuscules@Example.com' })();
+    await assertFails(getDoc(doc(db, 'collections', 'maj')));
+  });
+});
+
+describe('autres chemins', () => {
+  it("l'ancien chemin users/{uid} est fermé, même pour soi", async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), `users/${OWNER.uid}/cards/c1`), { name: 'Pikachu' });
+    });
+    const db = connecte(OWNER)();
+    await assertFails(getDoc(doc(db, `users/${OWNER.uid}/cards/c1`)));
+    await assertFails(setDoc(doc(db, `users/${OWNER.uid}/cards/c2`), { name: 'x' }));
+  });
+
+  it('les autres collections sont fermées par défaut', async () => {
+    const db = connecte(OWNER)();
     await assertFails(getDoc(doc(db, 'config/app')));
     await assertFails(setDoc(doc(db, 'config/app'), { x: 1 }));
   });

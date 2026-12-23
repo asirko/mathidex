@@ -4,7 +4,7 @@ import { Router } from '@angular/router';
 
 import { AuthService } from '../../core/auth.service';
 import { ConnexionPage } from './connexion.page';
-import { messageErreurConnexion } from './message-erreur';
+import { messageCompteNonAutorise, messageErreurConnexion } from './message-erreur';
 
 describe('messageErreurConnexion', () => {
   it('distingue popup bloquée, réseau et autre erreur', () => {
@@ -20,17 +20,36 @@ describe('messageErreurConnexion', () => {
     expect(messageErreurConnexion(new Error('boum')).titre).toBe("La connexion n'a pas marché");
     expect(messageErreurConnexion(null).titre).toBe("La connexion n'a pas marché");
   });
+
+  it("donne le message réseau quand le contrôle d'accès ne joint pas Firestore", () => {
+    expect(messageErreurConnexion({ code: 'unavailable' }).titre).toBe("Pas d'Internet");
+    expect(messageErreurConnexion({ code: 'deadline-exceeded' }).titre).toBe("Pas d'Internet");
+  });
+});
+
+describe('messageCompteNonAutorise', () => {
+  it('nomme le compte utilisé et renvoie vers un parent', () => {
+    const message = messageCompteNonAutorise('mathis@example.com');
+    expect(message.titre).toBe('Ce compte ne peut pas encore entrer dans Mathidex');
+    expect(message.detail).toContain('mathis@example.com');
+    expect(message.detail).toContain('Demande à un parent');
+  });
+
+  it('reste lisible sans e-mail', () => {
+    expect(messageCompteNonAutorise(null).detail).toMatch(/^Ce compte n'est pas sur la liste/);
+  });
 });
 
 describe('ConnexionPage', () => {
   let connecte: ReturnType<typeof signal<boolean>>;
+  let refus: ReturnType<typeof signal<{ email: string | null } | null>>;
   let seConnecter: ReturnType<typeof vi.fn>;
   let navigateByUrl: ReturnType<typeof vi.fn>;
 
   function creer(retour?: string): { fixture: ComponentFixture<ConnexionPage>; el: HTMLElement } {
     TestBed.configureTestingModule({
       providers: [
-        { provide: AuthService, useValue: { connecte, seConnecter } },
+        { provide: AuthService, useValue: { connecte, refus, seConnecter } },
         { provide: Router, useValue: { navigateByUrl } },
       ],
     });
@@ -45,6 +64,7 @@ describe('ConnexionPage', () => {
   beforeEach(() => {
     TestBed.resetTestingModule();
     connecte = signal(false);
+    refus = signal(null);
     seConnecter = vi.fn(async () => true);
     navigateByUrl = vi.fn(async () => true);
   });
@@ -95,6 +115,35 @@ describe('ConnexionPage', () => {
     bouton(el).click();
     fixture.detectChanges();
     expect(el.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it('affiche le refus du compte, avec son e-mail, sans quitter la page', async () => {
+    seConnecter.mockImplementation(async () => {
+      refus.set({ email: 'intrus@example.com' });
+      return false;
+    });
+    const { fixture, el } = creer();
+    bouton(el).click();
+    await fixture.whenStable();
+    const alerte = el.querySelector('[role="alert"]')?.textContent ?? '';
+    expect(alerte).toContain('ne peut pas encore entrer');
+    expect(alerte).toContain('intrus@example.com');
+    expect(navigateByUrl).not.toHaveBeenCalled();
+    expect(bouton(el).disabled).toBe(false);
+  });
+
+  it('affiche le refus constaté à la restauration de la session', () => {
+    refus.set({ email: 'intrus@example.com' });
+    const { el } = creer();
+    expect(el.querySelector('[role="alert"]')?.textContent).toContain('intrus@example.com');
+  });
+
+  it("affiche le message réseau si le contrôle d'accès échoue hors ligne", async () => {
+    seConnecter.mockRejectedValueOnce({ code: 'unavailable' });
+    const { fixture, el } = creer();
+    bouton(el).click();
+    await fixture.whenStable();
+    expect(el.querySelector('[role="alert"]')?.textContent).toContain("Pas d'Internet");
   });
 
   it("revient à l'URL demandée une fois connecté", async () => {

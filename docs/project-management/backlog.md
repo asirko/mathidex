@@ -94,9 +94,9 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 | --- | --- | --- | --- |
 | E4-01 | `AuthService` (signals) : connexion Google, déconnexion, utilisateur courant | E0-06 | ✅ |
 | E4-02 | Page de connexion + garde de route | E4-01, E0-11 | ✅ |
-| E4-03 | Message clair « compte non autorisé » si l'e-mail n'est pas en liste blanche | E4-02, E0-08 | ⬜ |
+| E4-03 | Message clair « compte non autorisé » si l'e-mail n'est pas en liste blanche | E4-02, E0-08 | ✅ |
 | E4-04 | Créer dans la console les documents `allowedUsers/{email}` et la collection de Mathis avec ses membres (manuel) | E0-08, E4-05 | ⬜ |
-| E4-05 | Collections partagées ([ADR 0017](../adr/0017-collections-et-membres.md)) : règles `collections/{id}` et `cards` selon le rôle (`owner`, `editor`, `viewer`), requête « mes collections », tests des règles | E0-09 | ⬜ |
+| E4-05 | Collections partagées ([ADR 0017](../adr/0017-collections-et-membres.md)) : règles `collections/{id}` et `cards` selon le rôle (`owner`, `editor`, `viewer`), requête « mes collections », tests des règles | E0-09 | ✅ |
 | E4-06 | Collection active ([ADR 0017](../adr/0017-collections-et-membres.md)) : choix à la connexion (la sienne, sinon la seule, sinon écran de choix), changement depuis l'en-tête, bandeau « Tu modifies / Tu regardes la collection de Mathis », boutons masqués pour un lecteur | E4-01, E4-05, E4-02 | ⬜ |
 
 ## E5 — Données TCGdex

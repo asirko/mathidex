@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   effect,
   inject,
   input,
@@ -11,7 +12,7 @@ import { Router } from '@angular/router';
 
 import { urlDeRetour } from '../../core/auth.guards';
 import { AuthService } from '../../core/auth.service';
-import { MessageErreur, messageErreurConnexion } from './message-erreur';
+import { MessageErreur, messageCompteNonAutorise, messageErreurConnexion } from './message-erreur';
 
 /** Trois cartes en éventail, comme sur la maquette (images TCGdex, ADR 0011). */
 const EVENTAIL = ['200', '173', '199'].map(
@@ -19,9 +20,10 @@ const EVENTAIL = ['200', '173', '199'].map(
 );
 
 /**
- * Page de connexion (E4-02), hors coquille. Une fois connecté, on revient à la page
- * demandée (`?retour=`), sinon à la collection. Le style est global : layout
- * `l-connexion`, modules `eventail`, `marque` et `google` (ADR 0015).
+ * Page de connexion (E4-02), hors coquille. Une fois connecté et autorisé, on revient à la
+ * page demandée (`?retour=`), sinon à la collection. Un compte hors liste blanche est
+ * déconnecté par `AuthService` et le message s'affiche ici (E4-03). Le style est global :
+ * layout `l-connexion`, modules `eventail`, `marque` et `google` (ADR 0015).
  */
 @Component({
   selector: 'app-connexion-page',
@@ -37,7 +39,13 @@ export class ConnexionPage {
 
   protected readonly eventail = EVENTAIL;
   protected readonly enCours = signal(false);
-  protected readonly erreur = signal<MessageErreur | null>(null);
+  private readonly erreurConnexion = signal<MessageErreur | null>(null);
+
+  /** Erreur de la dernière tentative, sinon refus du compte (connexion ou session restaurée). */
+  protected readonly erreur = computed<MessageErreur | null>(() => {
+    const refus = this.auth.refus();
+    return this.erreurConnexion() ?? (refus ? messageCompteNonAutorise(refus.email) : null);
+  });
 
   constructor() {
     // Connecté (par cette page ou un autre onglet) : direction la page demandée.
@@ -51,12 +59,12 @@ export class ConnexionPage {
   protected async seConnecter(): Promise<void> {
     if (this.enCours()) return;
     this.enCours.set(true);
-    this.erreur.set(null);
+    this.erreurConnexion.set(null);
     try {
-      // `false` = popup fermée par l'utilisateur : on ne dit rien.
+      // `false` = popup fermée (on ne dit rien) ou compte refusé (`auth.refus()`).
       await this.auth.seConnecter();
     } catch (erreur) {
-      this.erreur.set(messageErreurConnexion(erreur));
+      this.erreurConnexion.set(messageErreurConnexion(erreur));
     } finally {
       this.enCours.set(false);
     }

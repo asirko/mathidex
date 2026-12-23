@@ -17,7 +17,8 @@
     "test:rules": "firebase emulators:exec --only firestore \"vitest run --config vitest.rules.config.mts\"",
     "firebase": "firebase",
     "emulators": "firebase emulators:start --import=.emulators-data --export-on-exit",
-    "deploy": "npm run build && firebase deploy --only hosting,firestore"
+    "deploy": "npm run build && firebase deploy --only hosting,firestore",
+    "emulators:seed": "node scripts/seed-emulators.mjs"
   },
   "private": true,
   "packageManager": "npm@11.16.0",
