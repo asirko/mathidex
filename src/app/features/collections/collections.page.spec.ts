@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
+import { AdminService } from '../../core/admin.service';
 import { AuthService } from '../../core/auth.service';
 import { CollectionActiveService, EtatCollections } from '../../core/collection-active.service';
 import { CollectionPartagee } from '../../data/collections/collections.models';
@@ -20,18 +21,21 @@ describe('CollectionsPage', () => {
   let active: ReturnType<typeof signal<CollectionPartagee | null>>;
   let service: Record<string, unknown>;
   let seDeconnecter: ReturnType<typeof vi.fn>;
+  let admin: { estAdmin: ReturnType<typeof signal<boolean>>; verifier: ReturnType<typeof vi.fn> };
 
   async function demarrer(url: string) {
     TestBed.configureTestingModule({
       providers: [
         { provide: AuthService, useValue: { seDeconnecter } },
         { provide: CollectionActiveService, useValue: service },
+        { provide: AdminService, useValue: admin },
         provideRouter(
           [
             { path: 'collections', component: CollectionsPage },
             { path: 'collection', component: Page },
             { path: 'series', component: Page },
             { path: 'connexion', component: Page },
+            { path: 'admin', component: Page },
           ],
           withComponentInputBinding(),
         ),
@@ -55,6 +59,7 @@ describe('CollectionsPage', () => {
     liste = signal([mathis, zoe]);
     active = signal<CollectionPartagee | null>(null);
     seDeconnecter = vi.fn(async () => undefined);
+    admin = { estAdmin: signal(false), verifier: vi.fn(async () => false) };
     service = {
       etat,
       collections: liste,
@@ -127,5 +132,30 @@ describe('CollectionsPage', () => {
     });
     expect(service['oublier']).toHaveBeenCalled();
     expect(seDeconnecter).toHaveBeenCalled();
+  });
+
+  describe('super-admin', () => {
+    it("n'affiche pas le lien « Administration » aux autres", async () => {
+      liste.set([]);
+      const { el } = await demarrer('/collections');
+      expect(admin.verifier).toHaveBeenCalled();
+      expect(el.querySelector('a[href="/admin"]')).toBeNull();
+      expect(el.textContent).toContain('Demande à un parent');
+    });
+
+    it('sans collection : lien « Administration » et message adapté', async () => {
+      liste.set([]);
+      admin.estAdmin.set(true);
+      const { el } = await demarrer('/collections');
+      expect(el.querySelector('a[href="/admin"]')?.textContent?.trim()).toBe('Administration');
+      expect(el.textContent).toContain('Crée une invitation « nouvelle collection »');
+      expect(el.textContent).not.toContain('Demande à un parent');
+    });
+
+    it('le lien reste là quand il y a des collections à choisir', async () => {
+      admin.estAdmin.set(true);
+      const { el } = await demarrer('/collections');
+      expect(el.querySelector('a[href="/admin"]')).not.toBeNull();
+    });
   });
 });

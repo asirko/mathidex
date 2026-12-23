@@ -6,8 +6,10 @@ import {
   input,
   signal,
 } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 
+import { URL_ADMIN } from '../../core/admin.guard';
+import { AdminService } from '../../core/admin.service';
 import { URL_CONNEXION, urlDeRetour } from '../../core/auth.guards';
 import { AuthService } from '../../core/auth.service';
 import { URL_COLLECTIONS } from '../../core/collection-active.guard';
@@ -22,6 +24,7 @@ import { LIBELLES_ROLE } from '../../data/collections/collections.models';
  */
 @Component({
   selector: 'app-collections-page',
+  imports: [RouterLink],
   templateUrl: './collections.page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -29,6 +32,8 @@ export class CollectionsPage implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   protected readonly collections = inject(CollectionActiveService);
+  protected readonly admin = inject(AdminService);
+  protected readonly urlAdmin = URL_ADMIN;
 
   /** Paramètre `?retour=` : la page à rouvrir une fois la collection choisie. */
   readonly retour = input<string>();
@@ -37,6 +42,8 @@ export class CollectionsPage implements OnInit {
   protected readonly enCours = signal(false);
 
   ngOnInit(): void {
+    // Super-admin : lien vers l'administration, même sans collection (E4-10).
+    void this.admin.verifier();
     // Liste à jour (collection ajoutée dans la console) ; sinon premier chargement.
     void (this.collections.etat() === 'pret'
       ? this.collections.recharger()

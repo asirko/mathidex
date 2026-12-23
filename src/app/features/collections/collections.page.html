@@ -21,7 +21,14 @@
       @if (collections.collections().length === 0) {
         <div class="panneau" role="status">
           <strong>Aucune collection pour l'instant</strong>
-          <p class="discret">Demande à un parent de t'ajouter à une collection.</p>
+          @if (admin.estAdmin()) {
+            <p class="discret">
+              Crée une invitation « nouvelle collection » depuis l'administration, puis
+              ouvre son lien pour en devenir propriétaire.
+            </p>
+          } @else {
+            <p class="discret">Demande à un parent de t'ajouter à une collection.</p>
+          }
           <button class="bouton" type="button" (click)="reessayer()">Réessayer</button>
         </div>
       } @else {
@@ -47,5 +54,8 @@
     }
   }
 
+  @if (admin.estAdmin()) {
+    <a class="lien" [routerLink]="urlAdmin">Administration</a>
+  }
   <button class="lien" type="button" (click)="seDeconnecter()">Me déconnecter</button>
 </main>
