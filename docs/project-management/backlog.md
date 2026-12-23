@@ -188,3 +188,8 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 - Statistiques à partir de `priceHistory`.
 - Campagne de test sur tablette (ancienne E3-12) : 20 cartes récentes + 20 cartes 1re
   génération, résultats notés ; vérifier aussi la fluidité du guidage en direct (E7-06).
+- Photos des scans ratés dans Cloud Storage pour améliorer l'OCR
+  ([ADR 0028](../adr/0028-photos-scans-rates-cloud-storage.md), proposée) : passage en Blaze,
+  carte redressée + `scanEchecs/{id}`, quota mensuel imposé par les règles, cycle de vie
+  12 mois, budget 5 € avec alertes, interrupteur `config/scansRates`. À valider avant de
+  planifier.
