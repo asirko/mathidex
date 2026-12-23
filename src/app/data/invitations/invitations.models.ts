@@ -103,6 +103,11 @@ export function messageRefus(raison: RaisonRefus): string {
   }
 }
 
+/** Vrai si l'erreur Firestore est un refus des règles (`permission-denied`). */
+export function estRefusDesRegles(erreur: unknown): boolean {
+  return (erreur as { code?: unknown } | null)?.code === 'permission-denied';
+}
+
 // -------------------------------------------------------------------------------------------
 // Jeton et lien
 // -------------------------------------------------------------------------------------------

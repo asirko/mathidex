@@ -1,19 +1,5 @@
 import { DOCUMENT, Injectable, InjectionToken, inject } from '@angular/core';
-import {
-  FieldPath,
-  Firestore,
-  collection,
-  deleteDoc,
-  doc,
-  getDocFromServer,
-  getDocsFromServer,
-  query,
-  serverTimestamp,
-  setDoc,
-  where,
-  writeBatch,
-} from '@angular/fire/firestore';
-
+import { FirebaseService } from '../../core/firebase/firebase.service';
 import { DocumentBrut } from '../collections/collections.service';
 import {
   Aleatoire,
@@ -26,6 +12,7 @@ import {
   Utilisateur,
   aleatoireCrypto,
   estJeton,
+  estRefusDesRegles,
   etatInvitation,
   genererIdCollection,
   genererJeton,
@@ -58,64 +45,22 @@ export interface InvitationsFirestore {
   estMembre(collectionId: string, uid: string): Promise<boolean>;
 }
 
-function estRefus(erreur: unknown): boolean {
-  return (erreur as { code?: unknown } | null)?.code === 'permission-denied';
-}
-
 export const INVITATIONS_FIRESTORE = new InjectionToken<InvitationsFirestore>(
   'INVITATIONS_FIRESTORE',
   {
     providedIn: 'root',
+    // Firestore chargé à la demande (ADR 0026) : l'adaptateur vit dans `invitations.firebase.ts`.
     factory: () => {
-      const firestore = inject(Firestore);
-      const invitations = collection(firestore, 'invitations');
+      const api = inject(FirebaseService).adaptateur(() =>
+        import('./invitations.firebase').then((m) => m.invitationsFirestore),
+      );
       return {
-        creer: (jeton, donnees) =>
-          setDoc(doc(invitations, jeton), { ...donnees, createdAt: serverTimestamp() }),
-        lire: async (jeton) => {
-          const snap = await getDocFromServer(doc(invitations, jeton));
-          return snap.exists() ? snap.data() : null;
-        },
-        listerCreeesPar: async (uid) => {
-          const snap = await getDocsFromServer(query(invitations, where('createdBy', '==', uid)));
-          return snap.docs.map((d) => ({ id: d.id, donnees: d.data() }));
-        },
-        accepter: (plan) => {
-          const lot = writeBatch(firestore);
-          lot.update(doc(invitations, plan.jeton), {
-            usedBy: plan.uid,
-            usedAt: serverTimestamp(),
-          });
-          lot.set(doc(firestore, 'allowedUsers', plan.cleEmail), { invitation: plan.jeton });
-          const ecriture = plan.collection;
-          const ref = doc(firestore, 'collections', ecriture.id);
-          if (ecriture.action === 'creer') {
-            lot.set(ref, ecriture.donnees);
-          } else {
-            // FieldPath : l'uid est un segment, jamais interprété (points, etc.).
-            lot.update(
-              ref,
-              new FieldPath('members', ecriture.uid),
-              ecriture.role,
-              new FieldPath('memberNames', ecriture.uid),
-              ecriture.nom,
-              'lastInvitation',
-              ecriture.jeton,
-            );
-          }
-          return lot.commit();
-        },
-        supprimer: (jeton) => deleteDoc(doc(invitations, jeton)),
-        estMembre: async (collectionId, uid) => {
-          try {
-            const snap = await getDocFromServer(doc(firestore, 'collections', collectionId));
-            const membres = snap.get('members') as Record<string, unknown> | undefined;
-            return snap.exists() && typeof membres?.[uid] === 'string';
-          } catch (erreur) {
-            if (estRefus(erreur)) return false;
-            throw erreur;
-          }
-        },
+        creer: async (jeton, donnees) => (await api()).creer(jeton, donnees),
+        lire: async (jeton) => (await api()).lire(jeton),
+        listerCreeesPar: async (uid) => (await api()).listerCreeesPar(uid),
+        accepter: async (plan) => (await api()).accepter(plan),
+        supprimer: async (jeton) => (await api()).supprimer(jeton),
+        estMembre: async (collectionId, uid) => (await api()).estMembre(collectionId, uid),
       };
     },
   },
@@ -234,7 +179,7 @@ export class InvitationService {
       await this.firestore.accepter(preparerAcceptation(invitation, invite, maintenant));
     } catch (erreur) {
       // Refus des règles : l'invitation a pu servir, expirer ou être révoquée entre-temps.
-      if (estRefus(erreur)) await this.expliquerRefus(jeton, invite);
+      if (estRefusDesRegles(erreur)) await this.expliquerRefus(jeton, invite);
       throw erreur;
     }
     return {
