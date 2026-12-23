@@ -31,3 +31,4 @@ Modèle : [`template.md`](template.md).
 | [0022](0022-prix-estime-cardmarket.md) | Prix estimé : tendance Cardmarket selon la variante, sans prix pour l'Édition 1 | Acceptée |
 | [0023](0023-id-carte-deterministe.md) | Id de carte déterministe `<tcgdexId>_<variant>`, fusion des doublons après confirmation | Acceptée |
 | [0024](0024-invitations-par-lien.md) | Invitations par lien à usage unique, super-admin `admins/{uid}`, membres gérés par le propriétaire | Acceptée |
+| [0025](0025-rafraichissement-prix-client.md) | Rafraîchissement des prix estimés côté client, au plus une fois par jour | Acceptée |

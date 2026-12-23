@@ -128,6 +128,7 @@ describe('CollectionRepository', () => {
       lire: vi.fn(async () => null),
       creer: vi.fn(async () => undefined),
       incrementer: vi.fn(async () => undefined),
+      majPrix: vi.fn(async () => undefined),
       supprimer: vi.fn(async () => undefined),
     };
     TestBed.configureTestingModule({
@@ -253,6 +254,35 @@ describe('CollectionRepository', () => {
     await expect(repo.incrementerQuantite('p1', 0)).rejects.toThrow(EcritureRefusee);
     await expect(repo.incrementerQuantite('p1', -1)).rejects.toThrow(EcritureRefusee);
     expect(firestore.incrementer).not.toHaveBeenCalled();
+  });
+
+  describe('mise à jour des prix', () => {
+    const prix = {
+      estimatedPrice: { eur: 2, source: 'cardmarket' as const, fetchedAt: maintenant },
+      priceHistory: [{ eur: 2, date: maintenant }],
+    };
+
+    it('écrit l’estimation et l’historique dans la collection active', async () => {
+      const repo = creer();
+      await repo.mettreAJourPrix('m', 'p1', prix);
+      expect(firestore.majPrix).toHaveBeenCalledWith('m', 'p1', prix);
+    });
+
+    it('n’écrit rien si la collection ouverte a changé depuis la lecture', async () => {
+      const repo = creer();
+      active.set({ id: 'z', name: 'Zoé', role: 'editor' });
+      await expect(repo.mettreAJourPrix('m', 'p1', prix)).rejects.toThrow(
+        'La collection ouverte a changé.',
+      );
+      expect(firestore.majPrix).not.toHaveBeenCalled();
+    });
+
+    it('n’écrit rien pour un lecteur', async () => {
+      const repo = creer();
+      active.set({ id: 'm', name: 'Mathis', role: 'viewer' });
+      await expect(repo.mettreAJourPrix('m', 'p1', prix)).rejects.toThrow(EcritureRefusee);
+      expect(firestore.majPrix).not.toHaveBeenCalled();
+    });
   });
 
   it('laisse remonter l’erreur Firestore (refus des règles, réseau)', async () => {

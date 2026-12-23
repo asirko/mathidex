@@ -137,8 +137,13 @@ export interface CartesFirestore {
   creer(collectionId: string, carteId: string, donnees: CollectionCardData): Promise<void>;
   /** Ajoute `n` à la quantité, sans lire le document (`increment`). */
   incrementer(collectionId: string, carteId: string, n: number): Promise<void>;
+  /** Remplace les champs de prix d'une carte existante (échoue si elle n'existe plus). */
+  majPrix(collectionId: string, carteId: string, prix: PrixCarte): Promise<void>;
   supprimer(collectionId: string, carteId: string): Promise<void>;
 }
+
+/** Champs de prix réécrits par le rafraîchissement des estimations (E8-03). */
+export type PrixCarte = Pick<CollectionCardData, 'estimatedPrice' | 'priceHistory'>;
 
 export const CARTES_FIRESTORE = new InjectionToken<CartesFirestore>('CARTES_FIRESTORE', {
   providedIn: 'root',
@@ -161,6 +166,8 @@ export const CARTES_FIRESTORE = new InjectionToken<CartesFirestore>('CARTES_FIRE
         setDoc(doc(cartes(collectionId), carteId), donnees),
       incrementer: (collectionId, carteId, n) =>
         updateDoc(doc(cartes(collectionId), carteId), { quantity: increment(n) }),
+      majPrix: (collectionId, carteId, { estimatedPrice, priceHistory }) =>
+        updateDoc(doc(cartes(collectionId), carteId), { estimatedPrice, priceHistory }),
       supprimer: (collectionId, carteId) => deleteDoc(doc(cartes(collectionId), carteId)),
     };
   },
@@ -221,6 +228,18 @@ export class CollectionRepository {
       throw new EcritureRefusee('La quantité ajoutée doit être un entier positif.');
     }
     return this.firestore.incrementer(this.collectionModifiable(), carteId, n);
+  }
+
+  /**
+   * Remplace l'estimation et l'historique des prix d'une carte (E8-03). `collectionId` est
+   * la collection dont la carte a été lue : si ce n'est plus la collection active (l'enfant
+   * en a changé entre-temps), rien n'est écrit.
+   */
+  async mettreAJourPrix(collectionId: string, carteId: string, prix: PrixCarte): Promise<void> {
+    if (this.collectionModifiable() !== collectionId) {
+      throw new EcritureRefusee('La collection ouverte a changé.');
+    }
+    return this.firestore.majPrix(collectionId, carteId, prix);
   }
 
   /** Supprime une carte de la collection active. */

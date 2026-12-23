@@ -161,7 +161,7 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 | --- | --- | --- | --- |
 | E8-01 | Lecture du prix Cardmarket TCGdex selon la variante → `estimatedPrice` | E5-03, E6-01 | ✅ |
 | E8-02 | Historique : ajout si le prix change, plafond 50 — fonction pure testée | E6-01 | ✅ |
-| E8-03 | Rafraîchissement des estimations (à l'ouverture, au plus une fois par jour) | E8-01, E8-02, E6-02 | ⬜ |
+| E8-03 | Rafraîchissement des estimations (à l'ouverture, au plus une fois par jour) | E8-01, E8-02, E6-02 | ✅ |
 | E8-04 | Saisie manuelle du `verifiedPrice` | E6-05 | ⬜ |
 | E8-05 | Règle d'affichage : prix vérifié prioritaire, sinon estimation | E8-01, E8-04 | ⬜ |
 | E8-06 | Badge « prix vérifié » : date en tooltip, orange au-delà de 3 mois | E8-05 | ⬜ |

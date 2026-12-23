@@ -6,6 +6,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { AuthService } from '../../core/auth.service';
 import { CollectionActiveService } from '../../core/collection-active.service';
 import { ThemeService } from '../../core/theme.service';
+import { RafraichissementPrixService } from '../../data/prix/rafraichissement-prix.service';
 import { Shell } from './shell';
 
 @Component({ template: '' })
@@ -26,6 +27,7 @@ describe('Shell', () => {
       providers: [
         { provide: AuthService, useValue: { pret: signal(true), connecte, seDeconnecter } },
         { provide: CollectionActiveService, useValue: collections },
+        { provide: RafraichissementPrixService, useValue: { demarrer: vi.fn() } },
         provideRouter([
           { path: 'connexion', component: PageVide },
           { path: 'collections', component: PageVide },

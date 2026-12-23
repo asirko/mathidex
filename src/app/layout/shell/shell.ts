@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  Injector,
   effect,
   inject,
   untracked,
@@ -55,6 +56,13 @@ export class Shell {
   );
 
   constructor() {
+    // Prix estimés de la collection ouverte, au plus une fois par jour (E8-03). Chargé à
+    // part : TCGdex et son cache n'ont pas à peser sur le premier affichage.
+    const injector = inject(Injector);
+    import('../../data/prix/rafraichissement-prix.service')
+      .then((m) => injector.get(m.RafraichissementPrixService).demarrer())
+      .catch(() => undefined);
+
     // Plus connecté : déconnexion demandée ici, ou session fermée ailleurs (autre onglet,
     // compte supprimé). Dans le second cas, on garde la page pour y revenir.
     effect(() => {
