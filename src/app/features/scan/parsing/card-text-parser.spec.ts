@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  parseBadgeCode,
   parseBottomText,
   parseCardName,
   parseCardNumber,
   parseCopyrightYear,
   parseNumberLine,
   parseSetCode,
+  voteBadgeCode,
 } from './card-text-parser';
 
 describe('parseCardNumber', () => {
@@ -76,6 +78,40 @@ describe('parseSetCode', () => {
 
   it('ignore la lettre de règlement et la langue', () => {
     expect(parseSetCode('G FR 001/193')).toBeNull();
+  });
+});
+
+describe('parseBadgeCode', () => {
+  it.each([
+    ['PAL FR', 'PAL'],
+    ['MEG FR\n', 'MEG'],
+    ['PALFR', 'PAL'],
+    ['IPALFR', 'PAL'],
+    ['SVI', 'SVI'],
+    ['DRI ER', 'DRI'],
+    ['I DRI FR', 'DRI'],
+  ])('« %s » → %s', (text, code) => {
+    expect(parseBadgeCode(text)).toBe(code);
+  });
+
+  it.each(['', 'FR', 'I I', '004/193'])('rien de lisible dans « %s »', (text) => {
+    expect(parseBadgeCode(text)).toBeNull();
+  });
+});
+
+describe('voteBadgeCode', () => {
+  it('retient le code le plus lu', () => {
+    expect(voteBadgeCode(['TE', 'TEF', 'TEF'])).toBe('TEF');
+    expect(voteBadgeCode(['JIG', 'JTG', 'JTGA'])).toBe('JTG');
+  });
+
+  it('préfère la première lecture à égalité', () => {
+    expect(voteBadgeCode(['PFL', 'PEL', ''])).toBe('PFL');
+    expect(voteBadgeCode(['', 'SVI', 'SV'])).toBe('SVI');
+  });
+
+  it('renvoie null sans aucun code lisible', () => {
+    expect(voteBadgeCode(['', 'AA', 'M'])).toBeNull();
   });
 });
 

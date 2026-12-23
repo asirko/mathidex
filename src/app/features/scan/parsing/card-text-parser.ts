@@ -113,6 +113,37 @@ export function parseSetCode(text: string): string | null {
 }
 
 /**
+ * Code lu dans le cartouche noir des cartes récentes (« PAL FR », « MEG FR ») : 3 lettres
+ * (tous les codes imprimés depuis Écarlate et Violet), suivies de la langue en plus petit.
+ * L'OCR colle souvent les mots (« PALFR ») ou ajoute une lettre au bord du cadre
+ * (« IPALFR ») : dans un mot qui finit par la langue, le code est juste avant.
+ */
+export function parseBadgeCode(text: string): string | null {
+  for (const word of text.toUpperCase().split(/[^A-Z]+/)) {
+    if (word.length < 3) continue;
+    const code = word.length >= 5 && /(FR|EN)$/.test(word) ? word.slice(-5, -2) : word.slice(0, 3);
+    if (!NOT_SET_CODES.has(code)) return code;
+  }
+  return null;
+}
+
+/**
+ * Code retenu parmi plusieurs lectures du cartouche : le plus fréquent, et à égalité celui
+ * de la lecture la plus fiable (la première).
+ */
+export function voteBadgeCode(texts: readonly string[]): string | null {
+  const counts = new Map<string, number>();
+  for (const code of texts.map(parseBadgeCode)) {
+    if (code) counts.set(code, (counts.get(code) ?? 0) + 1);
+  }
+  let best: string | null = null;
+  for (const [code, count] of counts) {
+    if (!best || count > (counts.get(best) ?? 0)) best = code;
+  }
+  return best;
+}
+
+/**
  * Année de copyright la plus récente lue en bas de la carte (« ©1995, 96, 98 Nintendo …
  * ©1999 Wizards » → 1999, « ©2023 Pokémon » → 2023). Indique l'époque de la carte quand
  * son numéro est illisible. Un « Wizards » sans année lisible signifie 2003 au plus tard.

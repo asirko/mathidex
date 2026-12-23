@@ -14,11 +14,13 @@ import {
 } from './image/card-zones';
 import { flattenLine, numberLineCandidates, numberLineRect } from './image/number-line';
 import { ThresholdMode, grayToRgba, stretchContrast, toGrayscale } from './image/preprocess';
+import { badgeTextRect, badgeVariants, findSetCodeBadge } from './image/set-code-badge';
 import {
   CardNumber,
   parseBottomText,
   parseCardName,
   parseNumberLine,
+  voteBadgeCode,
 } from './parsing/card-text-parser';
 
 /** Réglages de la chaîne de lecture (ajustables depuis la page de test). */
@@ -42,6 +44,11 @@ export interface ReadSettings {
    * reste lue pour le code d'extension et en repli).
    */
   numberLine: boolean;
+  /**
+   * Localiser le cartouche noir du code d'extension (cartes récentes) et le lire seul,
+   * inversé (prioritaire sur le code trouvé dans la zone basse).
+   */
+  setCodeBadge: boolean;
 }
 
 export const DEFAULT_READ_SETTINGS: ReadSettings = {
@@ -56,6 +63,7 @@ export const DEFAULT_READ_SETTINGS: ReadSettings = {
   useWhitelist: false,
   splitBottom: false,
   numberLine: true,
+  setCodeBadge: true,
 };
 
 export type CardMethod = 'contour détecté' | 'repli';
@@ -86,6 +94,8 @@ export interface ReadResult {
   bottom: ZoneRead;
   /** Ligne du numéro localisée et lue seule (null si désactivée ou introuvable). */
   numberLine: ZoneRead | null;
+  /** Cartouche du code d'extension lu seul (null si désactivé ou introuvable). */
+  setCodeBadge: ZoneRead | null;
   name: ZoneRead | null;
   parsed: ParsedCard;
   timings: { label: string; ms: number }[];
@@ -95,6 +105,12 @@ const BOTTOM_WHITELIST = '0123456789/ ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
 /** Hauteur, en pixels, à laquelle on agrandit la ligne du numéro avant l'OCR. */
 const NUMBER_LINE_HEIGHT = 80;
+
+/** Hauteur, en pixels, à laquelle on agrandit l'intérieur du cartouche avant l'OCR. */
+const BADGE_TEXT_HEIGHT = 64;
+
+/** Le cartouche ne contient que des majuscules : le code et la langue (« PAL FR »). */
+const BADGE_WHITELIST = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ ';
 
 /**
  * Chaîne complète de lecture d'une carte :
@@ -172,7 +188,7 @@ export class CardReaderService {
     settings: ReadSettings,
     time: <T>(label: string, fn: () => T | Promise<T>) => Promise<T>,
     timings: ReadResult['timings'],
-  ): Promise<Pick<ReadResult, 'bottom' | 'numberLine' | 'name' | 'parsed'>> {
+  ): Promise<Pick<ReadResult, 'bottom' | 'numberLine' | 'setCodeBadge' | 'name' | 'parsed'>> {
     const bottomParts = settings.splitBottom
       ? splitZone(settings.bottomZone)
       : [settings.bottomZone];
@@ -206,12 +222,14 @@ export class CardReaderService {
     if (nameOcr) timings.push({ label: 'OCR nom', ms: nameOcr.ms });
 
     const line = settings.numberLine ? await this.readNumberLine(card, timings) : null;
+    const badge = settings.setCodeBadge ? await this.readSetCodeBadge(card, timings) : null;
 
     const parsed = await time('Parsing', () => {
       const bottom = parseBottomText(bottomOcr.text);
       return {
         ...bottom,
         number: line?.number ?? bottom.number,
+        setCode: badge?.code ?? bottom.setCode,
         name: nameOcr ? parseCardName(nameOcr.text) : null,
       };
     });
@@ -219,6 +237,7 @@ export class CardReaderService {
     return {
       bottom: { ...bottomPrep, ocr: bottomOcr },
       numberLine: line?.read ?? null,
+      setCodeBadge: badge?.read ?? null,
       name: namePrep && nameOcr ? { ...namePrep, ocr: nameOcr } : null,
       parsed,
     };
@@ -260,6 +279,54 @@ export class CardReaderService {
     return last;
   }
 
+  /**
+   * Cartouche du code d'extension : localisé dans la carte redressée, recadré sans son cadre,
+   * agrandi, inversé, puis lu en plusieurs versions (`badgeVariants`) comme une ligne de
+   * majuscules ; le code retenu est celui de la majorité des lectures.
+   */
+  private async readSetCodeBadge(
+    card: HTMLCanvasElement,
+    timings: ReadResult['timings'],
+  ): Promise<{ read: ZoneRead; code: string | null } | null> {
+    const start = performance.now();
+    const ctx = card.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return null;
+    const gray = toGrayscale(ctx.getImageData(0, 0, card.width, card.height).data);
+    const badge = findSetCodeBadge(gray, card.width, card.height);
+    timings.push({ label: 'Cartouche du code', ms: performance.now() - start });
+    if (!badge) return null;
+
+    const rect = badgeTextRect(badge);
+    const raw = cropToCanvas(card, rect, BADGE_TEXT_HEIGHT / rect.height);
+    const rctx = raw.getContext('2d', { willReadFrequently: true });
+    if (!rctx) return null;
+    const variants = badgeVariants(
+      toGrayscale(rctx.getImageData(0, 0, raw.width, raw.height).data),
+    ).map((pixels) => grayCanvas(pixels, raw.width, raw.height));
+
+    const texts: string[] = [];
+    const ocrs: OcrResult[] = [];
+    for (const variant of variants) {
+      const ocr = await this.ocr.recognize(withMargin(variant, 16), {
+        psm: '7',
+        whitelist: BADGE_WHITELIST,
+      });
+      ocrs.push(ocr);
+      texts.push(ocr.text.trim());
+    }
+    const ms = ocrs.reduce((sum, o) => sum + o.ms, 0);
+    timings.push({ label: 'OCR cartouche du code', ms });
+    const ocr: OcrResult = {
+      text: texts.join(' | '),
+      confidence: ocrs.reduce((sum, o) => sum + o.confidence, 0) / ocrs.length,
+      ms,
+    };
+    return {
+      read: { raw, processed: variants[0], threshold: null, inverted: true, ocr },
+      code: voteBadgeCode(texts),
+    };
+  }
+
   private prepareZone(card: HTMLCanvasElement, zone: Zone, settings: ReadSettings) {
     const raw = cropToCanvas(card, zoneToRect(card, zone), settings.scale);
     const processed = cropToCanvas(raw, { x: 0, y: 0, width: raw.width, height: raw.height });
@@ -269,6 +336,19 @@ export class CardReaderService {
     });
     return { raw, processed, threshold, inverted };
   }
+}
+
+/** Canvas à partir de niveaux de gris. */
+function grayCanvas(gray: Uint8Array, width: number, height: number): HTMLCanvasElement {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Canvas 2D indisponible');
+  const image = ctx.createImageData(width, height);
+  image.data.set(grayToRgba(gray));
+  ctx.putImageData(image, 0, 0);
+  return canvas;
 }
 
 /** Copie entourée d'une marge blanche (Tesseract lit mal un texte collé au bord). */

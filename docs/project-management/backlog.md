@@ -71,7 +71,7 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 | E3-10 | Import d'une photo depuis un fichier (repli sans caméra, tests sur PC) | E3-09 | ✅ |
 | E3-11 | Réglages de debug sur la page (seuil, zone, langue) pour ajuster sur la tablette | E3-09 | ✅ |
 | E3-13 | Banc d'essai `/ocr-bench` : 41 cartes TCGdex en « photo simulée », score numéro / code / nom | E3-09 | ✅ |
-| E3-14 | Lire le code d'extension (lettres blanches dans un cartouche noir) : 0/21 au banc | E3-13 | ⬜ |
+| E3-14 | Lire le code d'extension (lettres blanches dans un cartouche noir) : 0/21 au banc | E3-13 | ✅ |
 | E3-15 | Numéro des vieilles cartes (bas à droite, petit et flou) : 35 % au banc | E3-13 | ⬜ |
 
 > Pas de tablette disponible pour l'instant : la campagne de test sur tablette (ancienne E3-12)
@@ -88,6 +88,18 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 > numéro 2/50 au départ ; détection de la carte robuste aux fonds texturés : 18/55 ; ligne du
 > numéro localisée et lue seule : 31/55. Échecs restants : photos floues ou très de biais,
 > mauvais contour, chiffres cerclés sur cartes brillantes (voir E7-06).
+
+> Code d'extension (E3-14), mesuré au banc le 2026-12-24 : le cartouche noir est localisé dans
+> la carte redressée (plus grande tache sombre couchée en bas à gauche), recadré sans son
+> cadre, inversé, lu en trois versions (binarisation « fine » à 60 % du seuil d'Otsu, niveaux
+> de gris, Otsu) avec une liste blanche de majuscules, puis le code le plus lu l'emporte.
+> **Photo simulée** : code 0/21 → 17/21 (19 au plus : les 2 cartes Épée et Bouclier n'ont pas
+> de cartouche ; échecs : « SCR » lu « SCA », carte illustration pleine sans cartouche
+> trouvé). **Vraies photos** : code 0/55 → 16/55 (cartouche trouvé sur une trentaine de
+> photos ; échecs : « DRI » lu « DR » ou « DSS », reflets, photos floues). Numéro (26/41 et
+> 28/55) et nom inchangés. Candidats : photo simulée inchangés (1re 28/41, top 3 31/41, le
+> numéro suffisait déjà sur les récentes) ; vraies photos 1re 34/55 → 35/55, top 3 36/55.
+> Le code seul ne désigne pas une carte : il départage surtout quand le numéro est mal lu.
 
 > En parallèle dès le début : E3-01, E3-03, E3-06, E3-08 n'ont aucune dépendance entre elles.
 
@@ -131,7 +143,7 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 > 36/55 (65 %), pour un « numéro ou nom lu » de 34/55 ; quand le numéro est lu (28/55), la
 > bonne carte est 1re 27 fois sur 28. Échecs restants : rien d'exploitable lu (9 photos sans
 > candidat), nom seul d'un Pokémon imprimé dans des dizaines d'extensions (« Balbuto »,
-> « Dracaufeu » sans numéro), code d'extension jamais lu (E3-14).
+> « Dracaufeu » sans numéro), code d'extension jamais lu (lu depuis E3-14 : voir E3).
 
 ## E6 — Collection
 

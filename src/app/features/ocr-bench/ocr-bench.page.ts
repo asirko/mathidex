@@ -26,6 +26,8 @@ interface BenchRow {
   score: Score | null;
   detected: boolean;
   bottomText: string;
+  /** Texte lu dans le cartouche du code d'extension (null : cartouche introuvable). */
+  badgeText: string | null;
   nameText: string;
   ms: number;
   /** Au plus 3 cartes proposées (E5-06). */
@@ -63,6 +65,7 @@ export class OcrBenchPage {
   protected readonly era = signal<'toutes' | BenchCard['era']>('toutes');
   protected readonly splitBottom = signal(DEFAULT_READ_SETTINGS.splitBottom);
   protected readonly numberLine = signal(DEFAULT_READ_SETTINGS.numberLine);
+  protected readonly setCodeBadge = signal(DEFAULT_READ_SETTINGS.setCodeBadge);
   protected readonly threshold = signal<'adaptive' | 'otsu' | 'none'>(
     DEFAULT_READ_SETTINGS.threshold === 'adaptive' || DEFAULT_READ_SETTINGS.threshold === 'otsu'
       ? DEFAULT_READ_SETTINGS.threshold
@@ -145,6 +148,7 @@ export class OcrBenchPage {
       threshold: this.threshold(),
       splitBottom: this.splitBottom(),
       numberLine: this.numberLine(),
+      setCodeBadge: this.setCodeBadge(),
       useWhitelist: this.useWhitelist(),
       summary: this.summary(),
       rows: this.exportRows(),
@@ -179,6 +183,7 @@ export class OcrBenchPage {
       score: r.score,
       detectee: r.detected,
       texteBas: r.bottomText,
+      texteCode: r.badgeText,
       texteNom: r.nameText,
       candidats: r.candidates.map((c) => `${c.card.id} ${c.score}`),
       rang: r.rank,
@@ -200,6 +205,7 @@ export class OcrBenchPage {
       score: null,
       detected: false,
       bottomText: '',
+      badgeText: null,
       nameText: '',
       ms: 0,
       candidates: [],
@@ -234,6 +240,7 @@ export class OcrBenchPage {
           threshold: this.threshold(),
           splitBottom: this.splitBottom(),
           numberLine: this.numberLine(),
+          setCodeBadge: this.setCodeBadge(),
           useWhitelist: this.useWhitelist(),
         },
       );
@@ -241,6 +248,7 @@ export class OcrBenchPage {
       row.parsed = read.parsed;
       row.detected = read.corners !== null;
       row.bottomText = read.bottom.ocr.text.trim();
+      row.badgeText = read.setCodeBadge?.ocr.text.trim() ?? null;
       row.nameText = read.name?.ocr.text.trim() ?? '';
       row.score = score(read.parsed, row.expected, row.nameText);
       row.candidates = await this.candidateSearch.find({
