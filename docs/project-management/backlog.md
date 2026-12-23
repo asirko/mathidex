@@ -107,8 +107,10 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 | E4-10 | Page super-admin (garde sur `admins/{uid}`) : invitation « nouvelle collection » (nom), lien à copier ou partager, invitations en attente, révocation | E4-08 | ⬜ |
 | E4-11 | Page « Membres » du propriétaire : membres et rôles, inviter en éditeur ou lecteur, invitations en attente, révocation, retrait d'un membre | E4-08, E4-06 | ⬜ |
 | E4-12 | Créer la collection de Mathis et inviter ses proches depuis l'app (manuel) ; mettre à jour le README (liste blanche, collections et membres) | E4-04, E4-09, E4-10, E4-11 | ⬜ |
+| E4-13 | Collection du super-admin : bouton « Créer une collection pour moi » sur la page admin (crée l'invitation « nouvelle collection » et l'accepte aussitôt, le super-admin en devient `owner`) ; test des règles « le super-admin accepte sa propre invitation » ; préciser ce cas dans l'[ADR 0024](../adr/0024-invitations-par-lien.md) | E4-09, E4-10 | ⬜ |
+| E4-14 | Transfert de propriété d'une collection : un membre existant devient `owner`, l'ancien `owner` devient `editor`, en une seule écriture ; nouvel ADR (qui peut transférer : le `owner`, le super-admin ou les deux ; confirmation) ; règles et tests des règles ; action dans la page « Membres » | E4-11 | ⬜ |
 
-> En parallèle après E4-08 : E4-09, E4-10 et E4-11.
+> En parallèle après E4-08 : E4-09, E4-10 et E4-11. E4-13 et E4-14 sont indépendantes l'une de l'autre.
 
 ## E5 — Données TCGdex
 
