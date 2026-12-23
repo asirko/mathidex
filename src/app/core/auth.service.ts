@@ -62,12 +62,21 @@ export class AuthService {
   readonly pret = this._pret.asReadonly();
   readonly connecte = computed(() => this._utilisateur() !== null);
 
+  private signalerPret: () => void = () => undefined;
+  private readonly promessePret = new Promise<void>((resoudre) => (this.signalerPret = resoudre));
+
   constructor() {
     const desabonner = this.firebase.surChangement((utilisateur) => {
       this._utilisateur.set(utilisateur);
       this._pret.set(true);
+      this.signalerPret();
     });
     inject(DestroyRef).onDestroy(desabonner);
+  }
+
+  /** Se résout dès que `pret()` est vrai : les gardes de route l'attendent (pas de flash). */
+  attendrePret(): Promise<void> {
+    return this.promessePret;
   }
 
   /** Ouvre la connexion Google. Renvoie `false` si l'utilisateur l'a abandonnée. */

@@ -64,6 +64,18 @@ describe('AuthService', () => {
     expect(auth.connecte()).toBe(false);
   });
 
+  it("attendrePret() ne se résout qu'après l'état initial de Firebase", async () => {
+    const auth = creer();
+    let resolue = false;
+    const attente = auth.attendrePret().then(() => (resolue = true));
+    await Promise.resolve();
+    expect(resolue).toBe(false);
+
+    notifier(null);
+    await attente;
+    expect(resolue).toBe(true);
+  });
+
   it('seConnecter ouvre la connexion Google et renvoie vrai', async () => {
     const auth = creer();
     await expect(auth.seConnecter()).resolves.toBe(true);

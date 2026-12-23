@@ -6,6 +6,7 @@
 @use 'styles/base';
 
 @use 'styles/layout/app';
+@use 'styles/layout/connexion';
 
 @use 'styles/modules/texte';
 @use 'styles/modules/panneau';
@@ -19,5 +20,9 @@
 @use 'styles/modules/bandeau';
 @use 'styles/modules/entete';
 @use 'styles/modules/nav';
+@use 'styles/modules/dialogue';
+@use 'styles/modules/eventail';
+@use 'styles/modules/marque';
+@use 'styles/modules/google';
 
 @use 'styles/state';

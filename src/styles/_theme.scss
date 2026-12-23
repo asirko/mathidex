@@ -23,6 +23,8 @@
   --rarete-ultra: #a774ff;
   --rarete-secrete: var(--or);
   --ombre-carte: 0 6px 18px rgb(0 0 0 / 0.45);
+  // Fond assombri derrière une fenêtre (dialogue).
+  --voile: rgb(6 8 18 / 0.72);
 }
 
 @mixin clair {
@@ -45,6 +47,7 @@
   --rarete-ultra: #7b45e0;
   --rarete-secrete: #c88a00;
   --ombre-carte: 0 4px 12px rgb(21 23 44 / 0.16);
+  --voile: rgb(21 23 44 / 0.45);
 }
 
 :root,
@@ -82,4 +85,10 @@
     100% 100%,
     0 100%
   );
+}
+
+// Couleurs de marque tierces, identiques dans les deux thèmes.
+:root {
+  // Fond du « G » Google : blanc imposé par les règles de marque Google.
+  --google-fond: #ffffff;
 }

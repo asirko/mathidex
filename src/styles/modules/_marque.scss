@@ -1,0 +1,15 @@
+// Module marque : nom de l'application en grand et accroche (page de connexion).
+
+.marque__nom {
+  font-family: var(--police-titre);
+  font-weight: 700;
+  font-size: clamp(2.75rem, 11vw, 4.5rem);
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+
+.marque__accroche {
+  margin: 10px 0 0;
+  color: var(--texte-2);
+  font-size: var(--t-moyen);
+}

@@ -1,8 +1,9 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
+import { AuthService } from '../../core/auth.service';
 import { ThemeService } from '../../core/theme.service';
 import { Shell } from './shell';
 
@@ -10,10 +11,15 @@ import { Shell } from './shell';
 class PageVide {}
 
 describe('Shell', () => {
-  async function demarrer(url: string): Promise<HTMLElement> {
+  let connecte: ReturnType<typeof signal<boolean>>;
+  let seDeconnecter: ReturnType<typeof vi.fn>;
+
+  async function demarrer(url: string): Promise<{ el: HTMLElement; harness: RouterTestingHarness }> {
     TestBed.configureTestingModule({
       providers: [
+        { provide: AuthService, useValue: { pret: signal(true), connecte, seDeconnecter } },
         provideRouter([
+          { path: 'connexion', component: PageVide },
           {
             path: '',
             component: Shell,
@@ -26,45 +32,96 @@ describe('Shell', () => {
       ],
     });
     const harness = await RouterTestingHarness.create(url);
-    return harness.fixture.nativeElement as HTMLElement;
+    return { el: harness.fixture.nativeElement as HTMLElement, harness };
   }
 
+  const bouton = (el: HTMLElement, libelle: string) =>
+    [...el.querySelectorAll<HTMLButtonElement>('button')].find(
+      (b) => b.getAttribute('aria-label') === libelle || b.textContent?.trim() === libelle,
+    )!;
+  const url = () => TestBed.inject(Router).url;
+
   beforeEach(() => {
+    TestBed.resetTestingModule();
+    connecte = signal(true);
+    seDeconnecter = vi.fn(async () => connecte.set(false));
     vi.stubGlobal('matchMedia', () => ({
       matches: false,
       addEventListener: () => undefined,
       removeEventListener: () => undefined,
     }));
+    // jsdom n'implémente pas les dialogues modaux.
+    HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+      this.open = true;
+    };
+    HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+      this.open = false;
+    };
     localStorage.clear();
   });
 
   afterEach(() => vi.unstubAllGlobals());
 
   it('propose les 3 entrées de navigation, Scanner au milieu', async () => {
-    const el = await demarrer('/collection');
+    const { el } = await demarrer('/collection');
     const liens = [...el.querySelectorAll('nav a')].map((a) => a.textContent?.trim());
     expect(liens).toEqual(['Collection', 'Scanner', 'Séries']);
   });
 
   it('marque la page courante', async () => {
-    const el = await demarrer('/series');
+    const { el } = await demarrer('/series');
     const courant = el.querySelector('nav a[aria-current="page"]');
     expect(courant?.textContent?.trim()).toBe('Séries');
   });
 
   it("affiche le titre de la page, ou le logo s'il n'y en a pas", async () => {
-    expect((await demarrer('/collection')).querySelector('h1')?.textContent?.trim()).toBe(
+    expect((await demarrer('/collection')).el.querySelector('h1')?.textContent?.trim()).toBe(
       'Mathidex',
     );
     TestBed.resetTestingModule();
-    expect((await demarrer('/series')).querySelector('h1')?.textContent?.trim()).toBe('Séries');
+    expect((await demarrer('/series')).el.querySelector('h1')?.textContent?.trim()).toBe('Séries');
   });
 
   it('le bouton de thème bascule entre clair et sombre', async () => {
-    const el = await demarrer('/collection');
+    const { el } = await demarrer('/collection');
     const theme = TestBed.inject(ThemeService);
     expect(theme.actif()).toBe('sombre');
     el.querySelector<HTMLButtonElement>('header button')?.click();
     expect(theme.actif()).toBe('clair');
+  });
+
+  it('demande confirmation avant de déconnecter, et « Rester » annule', async () => {
+    const { el } = await demarrer('/series');
+    const dialogue = el.querySelector('dialog')!;
+    expect(dialogue.open).toBe(false);
+
+    bouton(el, 'Se déconnecter').click();
+    expect(dialogue.open).toBe(true);
+    expect(seDeconnecter).not.toHaveBeenCalled();
+
+    bouton(el, 'Rester').click();
+    expect(dialogue.open).toBe(false);
+    expect(seDeconnecter).not.toHaveBeenCalled();
+  });
+
+  it('se déconnecte après confirmation et ramène sur /connexion', async () => {
+    const { el, harness } = await demarrer('/series');
+    bouton(el, 'Se déconnecter').click();
+    bouton(el, 'Me déconnecter').click();
+    expect(seDeconnecter).toHaveBeenCalledTimes(1);
+
+    await vi.waitFor(async () => {
+      await harness.fixture.whenStable();
+      expect(url()).toBe('/connexion');
+    });
+  });
+
+  it('une session fermée ailleurs ramène sur /connexion en gardant la page', async () => {
+    const { harness } = await demarrer('/series');
+    connecte.set(false);
+    await vi.waitFor(async () => {
+      await harness.fixture.whenStable();
+      expect(url()).toBe('/connexion?retour=%2Fseries');
+    });
   });
 });

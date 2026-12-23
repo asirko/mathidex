@@ -1,0 +1,44 @@
+// SMACSS — Layout : page de connexion, hors coquille (maquette ecrans/connexion.html).
+// Téléphone et portrait : tout empilé et centré. Tablette paysage : éventail à gauche.
+
+.l-connexion {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 28px;
+  padding: 32px 24px;
+  text-align: center;
+  background: radial-gradient(ellipse at 50% 30%, var(--panneau-2), transparent 65%), var(--fond);
+}
+
+.l-connexion__erreur {
+  max-width: 380px;
+  text-align: left;
+}
+
+.l-connexion__erreur strong {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.l-connexion__note {
+  max-width: 34ch;
+}
+
+@media (min-width: 900px) and (orientation: landscape) {
+  .l-connexion {
+    grid-template-columns: auto auto;
+    column-gap: 96px;
+    text-align: left;
+    justify-content: center;
+  }
+
+  .l-connexion__eventail {
+    grid-row: span 4;
+  }
+
+  .l-connexion > :not(.l-connexion__eventail) {
+    justify-self: start;
+  }
+}

@@ -1,0 +1,39 @@
+// Module éventail : trois cartes en éventail (page de connexion).
+
+.eventail {
+  position: relative;
+  width: 260px;
+  height: 200px;
+}
+
+.eventail__carte {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 118px;
+  height: auto;
+  aspect-ratio: 63 / 88;
+  border-radius: 5px;
+  box-shadow: var(--ombre-carte);
+  transform-origin: 50% 110%;
+  translate: -50% 0;
+}
+
+.eventail__carte:nth-child(1) {
+  rotate: -16deg;
+}
+
+.eventail__carte:nth-child(3) {
+  rotate: 16deg;
+}
+
+@media (min-width: 900px) and (orientation: landscape) {
+  .eventail {
+    width: 380px;
+    height: 300px;
+  }
+
+  .eventail__carte {
+    width: 176px;
+  }
+}

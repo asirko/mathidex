@@ -1,8 +1,18 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  effect,
+  inject,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRouteSnapshot, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 
+import { URL_CONNEXION, versConnexion } from '../../core/auth.guards';
+import { AuthService } from '../../core/auth.service';
 import { ThemeService } from '../../core/theme.service';
 
 /** Titre affiché dans l'en-tête : `data.titre` de la route la plus profonde, sinon le logo. */
@@ -14,7 +24,7 @@ function titreDeLaRoute(route: ActivatedRouteSnapshot): string | null {
 
 /**
  * Coquille de l'application (ADR 0011) : en-tête, contenu, navigation à 3 entrées.
- * La mise en page vient des styles globaux (`l-app`, modules `entete`, `nav`).
+ * La mise en page vient des styles globaux (`l-app`, modules `entete`, `nav`, `dialogue`).
  */
 @Component({
   selector: 'app-shell',
@@ -25,7 +35,11 @@ function titreDeLaRoute(route: ActivatedRouteSnapshot): string | null {
 })
 export class Shell {
   private readonly router = inject(Router);
+  private readonly auth = inject(AuthService);
   protected readonly theme = inject(ThemeService);
+
+  private readonly confirmation = viewChild.required<ElementRef<HTMLDialogElement>>('confirmation');
+  private deconnexionDemandee = false;
 
   protected readonly titre = toSignal(
     this.router.events.pipe(
@@ -34,4 +48,32 @@ export class Shell {
     ),
     { initialValue: titreDeLaRoute(this.router.routerState.snapshot.root) },
   );
+
+  constructor() {
+    // Plus connecté : déconnexion demandée ici, ou session fermée ailleurs (autre onglet,
+    // compte supprimé). Dans le second cas, on garde la page pour y revenir.
+    effect(() => {
+      if (!this.auth.pret() || this.auth.connecte()) return;
+      untracked(() => {
+        const cible = this.deconnexionDemandee
+          ? URL_CONNEXION
+          : versConnexion(this.router, this.router.url);
+        void this.router.navigateByUrl(cible);
+      });
+    });
+  }
+
+  protected demanderDeconnexion(): void {
+    this.confirmation().nativeElement.showModal();
+  }
+
+  protected annulerDeconnexion(): void {
+    this.confirmation().nativeElement.close();
+  }
+
+  protected async seDeconnecter(): Promise<void> {
+    this.deconnexionDemandee = true;
+    this.confirmation().nativeElement.close();
+    await this.auth.seDeconnecter();
+  }
 }

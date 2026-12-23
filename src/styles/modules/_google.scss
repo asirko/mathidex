@@ -1,0 +1,70 @@
+// Module google : bouton « Se connecter avec Google » aux couleurs Arène.
+// Règles de marque Google respectées : logo G officiel en couleurs, sur fond blanc,
+// texte « Se connecter avec Google ».
+
+.google {
+  --coupe: 16px;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 64px;
+  padding: 8px 28px 8px 8px;
+  border: 0;
+  background: none;
+  color: var(--texte);
+  font-family: var(--police-titre);
+  font-size: 1.125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.google::before,
+.google::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  clip-path: var(--forme-coupee);
+}
+
+.google::before {
+  inset: 0;
+  background: linear-gradient(135deg, var(--trait) 55%, var(--action));
+}
+
+.google::after {
+  inset: 2px;
+  background: var(--panneau);
+}
+
+.google:hover:not(:disabled)::after {
+  background: var(--panneau-2);
+}
+
+.google:focus-visible {
+  outline: none;
+}
+
+.google:focus-visible::before {
+  background: var(--action);
+}
+
+// Connexion en cours : bouton inactif, sans perdre sa lisibilité.
+.google:disabled {
+  cursor: progress;
+  color: var(--texte-2);
+}
+
+.google__g {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  background: var(--google-fond);
+  box-shadow: inset 0 0 0 1px var(--trait);
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+}

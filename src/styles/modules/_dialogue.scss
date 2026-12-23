@@ -1,0 +1,26 @@
+// Module dialogue : fenêtre de confirmation (<dialog>), en panneau à coin coupé.
+// À combiner avec `panneau` : <dialog class="dialogue panneau">.
+
+.dialogue {
+  width: min(420px, calc(100vw - 32px));
+  margin: auto;
+  border: 0;
+  background: none;
+  color: var(--texte);
+  padding: calc(var(--esp) * 3);
+}
+
+.dialogue::backdrop {
+  background: var(--voile);
+}
+
+.dialogue__texte {
+  margin: calc(var(--esp) * 1.5) 0 calc(var(--esp) * 3);
+}
+
+.dialogue__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: calc(var(--esp) * 1.5);
+}

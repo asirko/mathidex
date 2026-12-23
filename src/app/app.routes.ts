@@ -1,11 +1,20 @@
 import { Routes } from '@angular/router';
 
+import { connecteEnProductionGuard, connecteGuard, deconnecteGuard } from './core/auth.guards';
 import { Shell } from './layout/shell/shell';
 
 export const routes: Routes = [
+  // Connexion, hors coquille. Un utilisateur déjà connecté repart vers sa page.
+  {
+    path: 'connexion',
+    title: 'Connexion — Mathidex',
+    canActivate: [deconnecteGuard],
+    loadComponent: () => import('./features/connexion/connexion.page').then((m) => m.ConnexionPage),
+  },
   {
     path: '',
     component: Shell,
+    canActivate: [connecteGuard],
     children: [
       {
         path: 'collection',
@@ -22,15 +31,18 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', redirectTo: 'collection' },
     ],
   },
-  // Pages de mise au point, en plein écran hors de la coquille.
+  // Pages de mise au point, en plein écran hors de la coquille : libres en développement,
+  // réservées aux utilisateurs connectés en production.
   {
     path: 'ocr-test',
     title: 'Test OCR — Mathidex',
+    canActivate: [connecteEnProductionGuard],
     loadComponent: () => import('./features/ocr-test/ocr-test.page').then((m) => m.OcrTestPage),
   },
   {
     path: 'ocr-bench',
     title: 'Banc d\'essai OCR — Mathidex',
+    canActivate: [connecteEnProductionGuard],
     loadComponent: () => import('./features/ocr-bench/ocr-bench.page').then((m) => m.OcrBenchPage),
   },
   { path: '**', redirectTo: 'collection' },
