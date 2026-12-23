@@ -1,6 +1,6 @@
 # 0017 — Collections partagées : membres et rôles
 
-- **Statut** : Acceptée
+- **Statut** : Acceptée (partie « Gestion » remplacée par [0024](0024-invitations-par-lien.md))
 - **Date** : 2026-12-20
 - **Remplace** : [0012](0012-collection-partagee.md), et le dernier point de [0003](0003-liste-blanche-allowedusers.md)
 

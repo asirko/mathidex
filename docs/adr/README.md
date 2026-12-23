@@ -9,7 +9,7 @@ Modèle : [`template.md`](template.md).
 | --- | --- | --- |
 | [0001](0001-stack-angular.md) | Angular 22 standalone, signals, sans SSR | Acceptée |
 | [0002](0002-firebase-spark-sans-serveur.md) | Firebase Spark, aucun code serveur, aucune photo stockée | Acceptée |
-| [0003](0003-liste-blanche-allowedusers.md) | Accès limité par une liste blanche `allowedUsers` dans Firestore | Acceptée (en partie remplacée par 0017) |
+| [0003](0003-liste-blanche-allowedusers.md) | Accès limité par une liste blanche `allowedUsers` dans Firestore | Acceptée (en partie remplacée par 0017, complétée par 0024) |
 | [0004](0004-price-history-tableau.md) | `priceHistory` en tableau plafonné à 50 entrées | Acceptée |
 | [0005](0005-pas-d-app-check.md) | Pas d'App Check | Acceptée |
 | [0006](0006-ocr-tesseract-navigateur.md) | OCR Tesseract.js dans le navigateur, fichiers servis par notre Hosting | Acceptée |
@@ -23,10 +23,11 @@ Modèle : [`template.md`](template.md).
 | [0014](0014-aucune-cle-api-versionnee.md) | Aucune clé API versionnée, config Firebase générée | Acceptée |
 | [0015](0015-styles-smacss.md) | Styles centralisés, organisés façon SMACSS | Acceptée |
 | [0016](0016-client-tcgdex-httpclient.md) | Client TCGdex maison sur `HttpClient`, sans `@tcgdex/sdk` | Acceptée |
-| [0017](0017-collections-et-membres.md) | Collections partagées : membres et rôles (`owner`, `editor`, `viewer`) | Acceptée |
+| [0017](0017-collections-et-membres.md) | Collections partagées : membres et rôles (`owner`, `editor`, `viewer`) | Acceptée (gestion remplacée par 0024) |
 | [0018](0018-index-local-des-cartes.md) | Index local des cartes TCGdex (`/cards`) pour la recherche de candidats | Acceptée |
 | [0019](0019-modele-carte-collection.md) | Modèle d'une carte de la collection : états Cardmarket, prix absent, lecture défensive | Acceptée |
 | [0020](0020-camera-simulee-y4m-sharp.md) | Caméra simulée : vidéo Y4M fabriquée avec `sharp` | Acceptée |
 | [0021](0021-recherche-manuelle-approximative.md) | Recherche manuelle : correspondance approximative maison, sans bibliothèque | Acceptée |
 | [0022](0022-prix-estime-cardmarket.md) | Prix estimé : tendance Cardmarket selon la variante, sans prix pour l'Édition 1 | Acceptée |
 | [0023](0023-id-carte-deterministe.md) | Id de carte déterministe `<tcgdexId>_<variant>`, fusion des doublons après confirmation | Acceptée |
+| [0024](0024-invitations-par-lien.md) | Invitations par lien à usage unique, super-admin `admins/{uid}`, membres gérés par le propriétaire | Acceptée |
