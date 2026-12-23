@@ -44,7 +44,9 @@
 }
 
 // « Fermer » : grand et lisible, pour qu'un enfant sache toujours comment sortir.
-.l-scan__fermer {
+// Doublé avec `.l-scan` (comme les panneaux plus bas) : les modules `bouton` et `lien`,
+// chargés après les layouts, imposeraient sinon les couleurs du thème clair sur la vidéo.
+.l-scan .l-scan__fermer {
   min-height: 56px;
   font-size: var(--t-moyen);
   background: rgb(14 16 32 / 0.78);
@@ -68,11 +70,13 @@
   padding-bottom: max(20px, env(safe-area-inset-bottom));
 }
 
-.l-scan__lien {
+.l-scan .l-scan__lien {
   color: #f2f3fa;
 }
 
-.l-scan__panneau {
+// Doublé avec `.l-scan` : le module `panneau`, chargé après les layouts, le remettrait
+// sinon en `position: relative`, étiré sur toute la hauteur de la grille.
+.l-scan .l-scan__panneau {
   position: absolute;
   z-index: 2;
   left: calc((100% - var(--colonne)) / 2);
@@ -99,7 +103,9 @@
 
 .l-scan__actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
+  gap: 10px;
   margin-top: 14px;
 }
 

@@ -1,0 +1,49 @@
+// Module candidat : carte proposée après une lecture (maquette ecrans/candidats.html).
+// Trois par ligne, de même largeur, centrées quand il y en a moins.
+
+.candidats {
+  --ecart: 12px;
+  display: flex;
+  justify-content: center;
+  gap: var(--ecart);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.candidats__item {
+  flex: 0 1 calc((100% - 2 * var(--ecart)) / 3);
+  min-width: 0;
+}
+
+.candidat {
+  width: 100%;
+  padding: 8px;
+  border: 2px solid transparent;
+  background: none;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.candidat:hover,
+.candidat:focus-visible {
+  border-color: var(--action);
+  background: var(--action-doux);
+}
+
+.candidat__serie {
+  font-size: var(--t-petit);
+  color: var(--texte-2);
+}
+
+@media (min-width: 600px) {
+  .candidats {
+    --ecart: 20px;
+  }
+
+  .candidat {
+    padding: 12px;
+  }
+}

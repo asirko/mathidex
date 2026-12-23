@@ -1,0 +1,99 @@
+// Écran de choix des candidats (E7-02) : placement des modules globaux `entete`, `panneau`,
+// `candidat` et `carte` (ADR 0015). Couvre l'écran de scan, dans le thème de l'application.
+
+:host {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  display: block;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--fond);
+  color: var(--texte);
+}
+
+.entete {
+  padding-top: max(calc(var(--esp) * 1.5), env(safe-area-inset-top));
+}
+
+// Grand et lisible, comme « Fermer » sur la visée.
+.choix-candidats__reprendre {
+  min-height: 56px;
+}
+
+.choix-candidats__titre {
+  margin: 0;
+  text-align: right;
+}
+
+.choix-candidats__contenu {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0 calc(var(--esp) * 2) calc(var(--esp) * 3);
+}
+
+.choix-candidats__lu {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: calc(var(--esp) * 2);
+}
+
+.choix-candidats__photo {
+  width: 56px;
+  aspect-ratio: 63 / 88;
+  object-fit: cover;
+  border-radius: 3px;
+  transform: rotate(-2.5deg);
+  filter: saturate(0.85) brightness(0.9);
+}
+
+.choix-candidats__lecture {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  font-size: var(--t-moyen);
+}
+
+.choix-candidats__question {
+  margin: 0 0 12px;
+}
+
+.choix-candidats__aucune {
+  margin-top: 8px;
+  text-align: center;
+}
+
+.choix-candidats__aucune-trouvee {
+  margin: 0 0 calc(var(--esp) * 1.5);
+  font-weight: 600;
+}
+
+.choix-candidats__retour {
+  margin-bottom: var(--esp);
+}
+
+// Téléphone : pas la place pour le bouton et le titre côte à côte.
+@media (max-width: 599px) {
+  .entete {
+    flex-wrap: wrap;
+  }
+
+  .choix-candidats__titre {
+    flex-basis: 100%;
+    text-align: left;
+  }
+}
+
+@media (min-width: 600px) {
+  .choix-candidats__contenu {
+    padding: 0 calc(var(--esp) * 3) calc(var(--esp) * 4);
+  }
+}
+
+@media (min-width: 900px) and (orientation: landscape) {
+  .candidats {
+    padding-inline: 8%;
+  }
+}

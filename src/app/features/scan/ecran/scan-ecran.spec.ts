@@ -6,7 +6,15 @@ const numero58 = { localId: '58', total: '102', number: 58, totalNumber: 102 };
 
 describe('consigne de l’écran de scan', () => {
   it('a un texte pour chaque étape', () => {
-    const etapes: EtapeScan[] = ['demarrage', 'visee', 'lecture', 'resultat', 'erreurCamera'];
+    const etapes: EtapeScan[] = [
+      'demarrage',
+      'visee',
+      'lecture',
+      'resultat',
+      'choix',
+      'retenue',
+      'erreurCamera',
+    ];
     for (const etape of etapes) expect(consigne(etape)).not.toBe('');
   });
 

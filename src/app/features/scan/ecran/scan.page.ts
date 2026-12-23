@@ -14,22 +14,29 @@ import { RouterLink } from '@angular/router';
 import { CameraService } from '../camera.service';
 import { CardCandidatesService } from '../card-candidates.service';
 import { CardDetectorService } from '../card-detector.service';
-import { CardReaderService, DEFAULT_READ_SETTINGS, ParsedCard } from '../card-reader.service';
+import { CardReaderService, DEFAULT_READ_SETTINGS, ParsedCard, ReadResult } from '../card-reader.service';
+import { ChoixCandidats } from '../choix/choix-candidats';
+import { requeteCandidats } from '../choix/choix-candidats.models';
+import { CardCandidate } from '../matching/candidate-ranking';
+import { IndexedCard } from '../matching/card-index';
 import { OcrService } from '../ocr.service';
 import { CARD_RATIO, DEFAULT_ZONES, PixelRect, overlayToVideoRect } from '../image/card-zones';
 import { EtapeScan, consigne, rectDansPhoto, resumeLecture } from './scan-ecran';
 
-/** Issue d'une lecture : ce qui a été lu, ou l'erreur. */
-type Lecture = { lu: ParsedCard } | { erreur: string };
+/** Issue d'une lecture : ce qui a été lu et les cartes proposées, ou l'erreur. */
+type Lecture =
+  | { lu: ParsedCard; photo: string | null; candidats: CardCandidate[] }
+  | { erreur: string };
 
 /**
  * Écran de scan plein écran, sans la navigation (E7-01, maquette `ecrans/scan.html`) :
  * caméra, cadre de visée, déclencheur, puis lecture de la carte avec la chaîne de E3.
- * En attendant le choix des candidats (E7-02), affiche ce qui a été lu.
+ * Après la lecture, l'écran de choix (E7-02) propose les cartes trouvées, ou la recherche
+ * manuelle. En attendant le choix de la variante (E7-04), montre la carte retenue.
  */
 @Component({
   selector: 'app-scan-page',
-  imports: [RouterLink],
+  imports: [ChoixCandidats, RouterLink],
   templateUrl: './scan.page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -48,10 +55,17 @@ export class ScanPage implements OnDestroy {
 
   private readonly enLecture = signal(false);
   protected readonly lecture = signal<Lecture | null>(null);
+  /** Recherche manuelle ouverte sans lecture (« Chercher à la main »). */
+  protected readonly rechercheManuelle = signal(false);
+  /** La carte choisie par l'enfant. */
+  protected readonly retenue = signal<IndexedCard | null>(null);
 
   protected readonly etape = computed<EtapeScan>(() => {
     if (this.enLecture()) return 'lecture';
-    if (this.lecture()) return 'resultat';
+    if (this.retenue()) return 'retenue';
+    if (this.rechercheManuelle()) return 'choix';
+    const lecture = this.lecture();
+    if (lecture) return this.resume()?.rien === false ? 'choix' : 'resultat';
     switch (this.camera.state()) {
       case 'on':
         return 'visee';
@@ -65,6 +79,14 @@ export class ScanPage implements OnDestroy {
   protected readonly resume = computed(() => {
     const lecture = this.lecture();
     return lecture && 'lu' in lecture ? resumeLecture(lecture.lu) : null;
+  });
+  protected readonly photo = computed(() => {
+    const lecture = this.lecture();
+    return lecture && 'lu' in lecture ? lecture.photo : null;
+  });
+  protected readonly propositions = computed(() => {
+    const lecture = this.lecture();
+    return lecture && 'lu' in lecture ? lecture.candidats : [];
   });
   protected readonly erreurLecture = computed(() => {
     const lecture = this.lecture();
@@ -95,7 +117,11 @@ export class ScanPage implements OnDestroy {
     try {
       const { image, repli } = await this.capturer();
       const lu = await this.lecteur.read(image, repli, DEFAULT_READ_SETTINGS);
-      this.lecture.set({ lu: lu.parsed });
+      this.lecture.set({
+        lu: lu.parsed,
+        photo: photoDeLaCarte(lu),
+        candidats: await this.chercherCandidats(lu),
+      });
     } catch {
       this.lecture.set({ erreur: 'Je n’ai pas réussi à lire la carte.' });
     } finally {
@@ -105,6 +131,26 @@ export class ScanPage implements OnDestroy {
 
   protected recommencer(): void {
     this.lecture.set(null);
+    this.rechercheManuelle.set(false);
+    this.retenue.set(null);
+  }
+
+  protected chercherAMain(): void {
+    this.rechercheManuelle.set(true);
+  }
+
+  protected retenir(carte: IndexedCard): void {
+    this.retenue.set(carte);
+  }
+
+  /**
+   * Cartes proposées pour la lecture (E5-06). Index des cartes injoignable : aucune, et
+   * l'écran de choix passe à la recherche manuelle, qui dit elle-même ce qui ne va pas.
+   */
+  private async chercherCandidats(lu: ReadResult): Promise<CardCandidate[]> {
+    if (resumeLecture(lu.parsed).rien) return [];
+    const requete = requeteCandidats(lu.parsed, lu.name?.ocr.text ?? '', lu.bottom.ocr.text);
+    return this.candidats.find(requete).catch(() => []);
   }
 
   /** Vraie photo si possible (plus nette), sinon l'image courante de la vidéo. */
@@ -126,5 +172,14 @@ export class ScanPage implements OnDestroy {
       { width: image.width, height: image.height },
     );
     return { image, repli };
+  }
+}
+
+/** Miniature de la carte redressée, pour la comparer aux propositions ; reste en mémoire. */
+function photoDeLaCarte(lu: ReadResult): string | null {
+  try {
+    return lu.card.toDataURL('image/jpeg', 0.8);
+  } catch {
+    return null;
   }
 }

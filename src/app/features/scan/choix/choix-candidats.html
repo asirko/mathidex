@@ -1,0 +1,72 @@
+<header class="entete">
+  <button class="bouton bouton--second choix-candidats__reprendre" type="button" (click)="reprendre.emit()">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+    Reprendre une photo
+  </button>
+  <h1 class="entete__titre choix-candidats__titre">{{ titre() }}</h1>
+</header>
+
+<main class="choix-candidats__contenu">
+  @if (lecture(); as lu) {
+    <section class="panneau choix-candidats__lu">
+      @if (photo(); as photo) {
+        <img class="choix-candidats__photo" [src]="photo" alt="Ta photo" />
+      }
+      <div>
+        <div class="discret">J’ai lu sur ta photo</div>
+        <div class="choix-candidats__lecture">
+          <span class="chiffre">{{ lu.titre }}</span>
+          @for (detail of lu.details; track detail) {
+            <span class="chiffre">{{ detail }}</span>
+          }
+        </div>
+      </div>
+    </section>
+  }
+
+  @if (enRecherche()) {
+    @if (lecture() && !vignettes().length) {
+      <p class="choix-candidats__aucune-trouvee" role="status">
+        Je ne trouve pas cette carte. Cherche-la avec son nom ou son numéro.
+      </p>
+    }
+    @if (vignettes().length) {
+      <button class="lien choix-candidats__retour" type="button" (click)="revenirAuxPropositions()">
+        Revenir aux cartes proposées
+      </button>
+    }
+    <app-recherche-manuelle (carteChoisie)="choisir($event)" />
+  } @else {
+    <h2 class="choix-candidats__question">Laquelle est-ce ?</h2>
+    <ul class="candidats">
+      @for (vignette of vignettes(); track vignette.carte.id) {
+        <li class="candidats__item">
+          <button
+            class="candidat carte"
+            [class.carte--manquante]="!vignette.image"
+            type="button"
+            (click)="choisir(vignette.carte)"
+          >
+            <!-- Sans image chez TCGdex : le numéro, pour reconnaître la carte quand même. -->
+            <div class="carte__visuel">
+              @if (vignette.image) {
+                <img [src]="vignette.image" alt="" />
+              } @else {
+                <span aria-hidden="true">{{ vignette.carte.localId }}</span>
+              }
+            </div>
+            <div class="carte__nom">{{ vignette.carte.name }}</div>
+            <div class="candidat__serie">
+              {{ vignette.extension }}, <span class="chiffre">{{ vignette.numero }}</span>
+            </div>
+          </button>
+        </li>
+      }
+    </ul>
+    <div class="choix-candidats__aucune">
+      <button class="lien" type="button" (click)="chercherAMain()">
+        Aucune de celles-ci, chercher à la main
+      </button>
+    </div>
+  }
+</main>
