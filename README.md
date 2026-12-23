@@ -138,6 +138,27 @@ peut pas déployer les règles Firestore.
 
 Adresse : https://mathidex-5c8e4.web.app
 
+### Protection de la branche `main`
+
+`main` est protégée par deux rulesets GitHub (Settings → Rules → Rulesets) :
+
+- **`main : historique linéaire`**, sans aucune exemption, propriétaire compris : suppression
+  de `main` interdite, force-push interdit (seule l'avance rapide passe), aucun commit de
+  merge. C'est le flux du projet : rebase, squash, avance rapide.
+- **`main : CI obligatoire`** : le job `Lint, tests, règles, build` de
+  [`ci.yml`](.github/workflows/ci.yml) doit être vert sur une PR, branche à jour avec `main`.
+  Les admins du dépôt (le propriétaire) sont exemptés : le commit `chore: fusionner …` est
+  créé en local et n'a donc pas encore de CI au moment du push direct de `main`. Il n'arrive
+  pas pour autant en production sans contrôle : le déploiement relance la CI et ne déploie
+  que si elle passe (`needs: ci`).
+
+Pour forcer un push sur `main` (exceptionnel), désactiver temporairement le premier ruleset.
+Vérifier les règles actives :
+
+```powershell
+gh api repos/asirko/mathidex/rules/branches/main
+```
+
 ### Manuel
 
 ```powershell

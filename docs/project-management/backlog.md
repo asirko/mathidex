@@ -45,7 +45,7 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 | E1-02 | Workflow `ci.yml` : `npm ci`, lint, tests, tests des règles, build | E1-01, E0-09 | ✅ |
 | E1-03 | Compte de service `github-deploy` en secret GitHub (rôles minimaux) | E1-01 | ✅ |
 | E1-04 | Workflow de déploiement sur push `main` (Hosting + règles), après la CI | E1-02, E1-03 | ✅ |
-| E1-05 | Protection de la branche `main` (CI obligatoire) | E1-02 | ⬜ |
+| E1-05 | Protection de la branche `main` (CI obligatoire) | E1-02 | ✅ |
 
 ## E2 — Domaine personnalisé (actions manuelles)
 
