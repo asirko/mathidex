@@ -1,0 +1,180 @@
+import { CollectionCard } from '../../data/cartes/collection-card.models';
+import {
+  compter,
+  filtrer,
+  formaterEuros,
+  normaliserRecherche,
+  prixAffiche,
+  resumer,
+  trier,
+  urlVignette,
+} from './collection-vue';
+
+function carte(partiel: Partial<CollectionCard> & { id: string }): CollectionCard {
+  return {
+    tcgdexId: partiel.id,
+    setId: 'sv03.5',
+    localId: '001',
+    name: 'Bulbizarre',
+    imageUrl: 'https://assets.tcgdex.net/fr/sv/sv03.5/001',
+    variant: 'normal',
+    quantity: 1,
+    addedAt: new Date('2026-12-01'),
+    estimatedPrice: null,
+    priceHistory: [],
+    ...partiel,
+  };
+}
+
+const estime = (eur: number) => ({ eur, source: 'cardmarket' as const, fetchedAt: new Date() });
+const verifie = (eur: number) => ({ eur, verifiedAt: new Date() });
+const ids = (cartes: CollectionCard[]) => cartes.map((c) => c.id);
+
+describe('prixAffiche', () => {
+  it('prend le prix vérifié avant le prix estimé', () => {
+    expect(prixAffiche(carte({ id: 'a', estimatedPrice: estime(3), verifiedPrice: verifie(5) }))).toBe(5);
+  });
+
+  it('prend le prix estimé sans prix vérifié', () => {
+    expect(prixAffiche(carte({ id: 'a', estimatedPrice: estime(3) }))).toBe(3);
+  });
+
+  it('garde un prix vérifié à 0 €', () => {
+    expect(prixAffiche(carte({ id: 'a', estimatedPrice: estime(3), verifiedPrice: verifie(0) }))).toBe(0);
+  });
+
+  it('vaut null sans aucun prix', () => {
+    expect(prixAffiche(carte({ id: 'a' }))).toBeNull();
+  });
+});
+
+describe('formaterEuros', () => {
+  it('écrit le montant à la française', () => {
+    expect(formaterEuros(1234.5).replace(/\s/g, ' ')).toBe('1 234,50 €');
+  });
+});
+
+describe('compter', () => {
+  it('accorde le mot au nombre', () => {
+    expect(compter(0, 'carte')).toBe('0 carte');
+    expect(compter(1, 'carte')).toBe('1 carte');
+    expect(compter(2, 'carte différente', 'cartes différentes')).toBe('2 cartes différentes');
+  });
+});
+
+describe('resumer', () => {
+  it('additionne prix × quantité, au centime près', () => {
+    const resume = resumer([
+      carte({ id: 'a', estimatedPrice: estime(0.1), quantity: 3 }),
+      carte({ id: 'b', estimatedPrice: estime(0.2), verifiedPrice: verifie(12.5) }),
+      carte({ id: 'c', quantity: 2 }),
+    ]);
+    expect(resume).toEqual({ totalEur: 12.8, differentes: 3, exemplaires: 6, sansPrix: 1 });
+  });
+
+  it('vaut zéro pour une collection vide', () => {
+    expect(resumer([])).toEqual({ totalEur: 0, differentes: 0, exemplaires: 0, sansPrix: 0 });
+  });
+});
+
+describe('normaliserRecherche', () => {
+  it('retire accents, majuscules et espaces en trop', () => {
+    expect(normaliserRecherche('  Méga-DRACAUFEU   X ')).toBe('mega-dracaufeu x');
+  });
+});
+
+describe('filtrer', () => {
+  const cartes = [
+    carte({ id: 'dracaufeu', name: 'Dracaufeu-ex', localId: '199' }),
+    carte({ id: 'mega', name: 'Méga-Dracaufeu X-ex', localId: '013' }),
+    carte({ id: 'pika', name: 'Pikachu', localId: '025' }),
+    carte({ id: 'tg', name: 'Évoli', localId: 'TG05' }),
+  ];
+
+  it('renvoie tout pour une recherche vide', () => {
+    expect(ids(filtrer(cartes, '   '))).toEqual(['dracaufeu', 'mega', 'pika', 'tg']);
+  });
+
+  it('cherche dans le nom, sans accents ni majuscules', () => {
+    expect(ids(filtrer(cartes, 'DRACAU'))).toEqual(['dracaufeu', 'mega']);
+    expect(ids(filtrer(cartes, 'evoli'))).toEqual(['tg']);
+  });
+
+  it('demande que chaque mot corresponde', () => {
+    expect(ids(filtrer(cartes, 'dracaufeu mega'))).toEqual(['mega']);
+  });
+
+  it('trouve une carte par son numéro, avec ou sans zéros', () => {
+    expect(ids(filtrer(cartes, '25'))).toEqual(['pika']);
+    expect(ids(filtrer(cartes, '025/165'))).toEqual(['pika']);
+    expect(ids(filtrer(cartes, 'tg05'))).toEqual(['tg']);
+  });
+
+  it('ne prend pas un bout de numéro pour le numéro', () => {
+    expect(ids(filtrer(cartes, '99'))).toEqual([]);
+  });
+
+  it('ne modifie pas la liste reçue', () => {
+    const copie = [...cartes];
+    filtrer(cartes, 'pika');
+    expect(cartes).toEqual(copie);
+  });
+});
+
+describe('trier', () => {
+  const cartes = [
+    carte({ id: 'sans-prix', name: 'Abo', addedAt: new Date('2026-12-03') }),
+    carte({ id: 'chere', name: 'Dracaufeu', estimatedPrice: estime(40), addedAt: new Date('2026-11-01') }),
+    carte({ id: 'verifiee', name: 'Mew', estimatedPrice: estime(1), verifiedPrice: verifie(60), addedAt: new Date('2026-12-02') }),
+    carte({ id: 'egale', name: 'Carapuce', estimatedPrice: estime(40), addedAt: new Date('2026-10-01') }),
+    carte({ id: 'eclair', name: 'électhor', estimatedPrice: estime(2), addedAt: new Date('2026-12-01') }),
+  ];
+
+  it('les plus chères : prix affiché décroissant, sans prix à la fin, puis par nom', () => {
+    expect(ids(trier(cartes, 'prix'))).toEqual(['verifiee', 'egale', 'chere', 'eclair', 'sans-prix']);
+  });
+
+  it('les plus récentes : date d’ajout décroissante', () => {
+    expect(ids(trier(cartes, 'recent'))).toEqual(['sans-prix', 'verifiee', 'eclair', 'chere', 'egale']);
+  });
+
+  it('de A à Z : ordre français, sans tenir compte des accents ni des majuscules', () => {
+    expect(ids(trier(cartes, 'nom'))).toEqual(['sans-prix', 'egale', 'chere', 'eclair', 'verifiee']);
+  });
+
+  it('à nom égal, par numéro dans l’ordre naturel', () => {
+    const memeNom = [
+      carte({ id: 'n10', name: 'Pikachu', localId: '10' }),
+      carte({ id: 'n9', name: 'Pikachu', localId: '9' }),
+    ];
+    expect(ids(trier(memeNom, 'nom'))).toEqual(['n9', 'n10']);
+  });
+
+  it('ne modifie pas la liste reçue', () => {
+    const copie = [...cartes];
+    trier(cartes, 'prix');
+    expect(cartes).toEqual(copie);
+  });
+});
+
+describe('urlVignette', () => {
+  const base = 'https://assets.tcgdex.net/fr/sv/sv03.5/199';
+
+  it('complète une URL de base TCGdex en petite image', () => {
+    expect(urlVignette(base)).toBe(`${base}/low.webp`);
+    expect(urlVignette(`${base}/`)).toBe(`${base}/low.webp`);
+  });
+
+  it('prend la petite taille d’une URL complète TCGdex', () => {
+    expect(urlVignette(`${base}/high.png`)).toBe(`${base}/low.png`);
+    expect(urlVignette(`${base}/low.webp`)).toBe(`${base}/low.webp`);
+  });
+
+  it('garde une autre image telle quelle', () => {
+    expect(urlVignette('https://exemple.test/carte.jpg')).toBe('https://exemple.test/carte.jpg');
+  });
+
+  it('vaut null sans image', () => {
+    expect(urlVignette('  ')).toBeNull();
+  });
+});

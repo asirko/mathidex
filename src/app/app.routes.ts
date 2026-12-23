@@ -36,9 +36,10 @@ export const routes: Routes = [
     children: [
       {
         path: 'collection',
-        title: 'Mathidex',
-        loadComponent: () => import('./features/a-venir/a-venir.page').then((m) => m.AVenirPage),
-        data: { message: 'Ta collection, ce qu\'elle vaut et tes plus belles cartes.' },
+        title: 'Mes cartes — Mathidex',
+        loadComponent: () =>
+          import('./features/collection/collection.page').then((m) => m.CollectionPage),
+        data: { titre: 'Mes cartes' },
       },
       {
         path: 'series',

@@ -1,0 +1,90 @@
+<div class="l-cartes">
+  <p class="l-cartes__resume">
+    <span class="discret">Ta collection vaut</span>
+    <span class="l-cartes__total chiffre euros">{{ total() }}</span>
+  </p>
+
+  @switch (statut()) {
+    @case ('erreur') {
+      <div class="panneau" role="alert">
+        <strong>Impossible de charger tes cartes</strong>
+        <p class="discret">Vérifie la connexion à Internet, puis réessaie.</p>
+        <button class="bouton" type="button" (click)="reessayer()">Réessayer</button>
+      </div>
+    }
+    @case ('chargement') {
+      <p class="discret" role="status">Chargement de tes cartes…</p>
+    }
+    @default {
+      @if (resume().differentes === 0) {
+        <div class="panneau" role="status">
+          <strong>Aucune carte pour l'instant</strong>
+          @if (collections.peutModifier()) {
+            <p class="discret">Scanne ta première carte pour commencer ta collection.</p>
+            <a class="bouton" routerLink="/scanner">Scanner une carte</a>
+          } @else {
+            <p class="discret">Les cartes apparaîtront ici dès qu'elles seront ajoutées.</p>
+          }
+        </div>
+      } @else {
+        <div class="l-cartes__outils">
+          <label class="recherche">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
+            <input
+              type="search"
+              placeholder="Cherche une carte"
+              aria-label="Chercher une carte par son nom ou son numéro"
+              enterkeyhint="search"
+              autocomplete="off"
+              [value]="recherche()"
+              (input)="chercher($event)"
+            />
+          </label>
+          <div class="puces" role="group" aria-label="Trier les cartes">
+            @for (t of tris; track t) {
+              <button class="puce" type="button" [attr.aria-pressed]="tri() === t" (click)="tri.set(t)">
+                {{ libellesTri[t] }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <p class="l-cartes__compte discret" role="status">
+          {{ compte() }}
+          @if (sansPrix(); as sansPrix) {
+            <br />{{ sansPrix }}
+          }
+        </p>
+
+        <div class="grille" role="list" aria-label="Mes cartes">
+          @for (v of vignettes(); track v.id) {
+            <div class="carte" role="listitem">
+              <div class="carte__visuel">
+                @if (v.image; as image) {
+                  <img [src]="image" [alt]="v.nom" loading="lazy" decoding="async" />
+                } @else {
+                  <span class="l-cartes__sans-image">{{ v.nom }}</span>
+                }
+                @if (v.quantite > 1) {
+                  <span class="carte__qte" [attr.aria-label]="v.quantite + ' exemplaires'">×{{ v.quantite }}</span>
+                }
+                @if (v.variante; as variante) {
+                  <span class="carte__variante">{{ variante }}</span>
+                }
+              </div>
+              <div class="carte__nom" [title]="v.nom">{{ v.nom }}</div>
+              <div class="carte__pied">
+                <span class="discret">n° {{ v.numero }}</span>
+                @if (v.prix; as prix) {
+                  <span class="chiffre euros">{{ prix }}</span>
+                } @else {
+                  <span class="discret">Prix inconnu</span>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      }
+    }
+  }
+</div>

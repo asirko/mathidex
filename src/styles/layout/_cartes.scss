@@ -1,0 +1,54 @@
+// SMACSS — Layout : page collection « Mes cartes » (E6-04, maquette D-02 collection.html).
+
+.l-cartes {
+  display: grid;
+  align-content: start;
+  gap: calc(var(--esp) * 1.5);
+}
+
+.l-cartes__resume {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--esp);
+  margin: 0;
+}
+
+.l-cartes__total {
+  font-size: var(--t-grand);
+  line-height: 1.1;
+}
+
+// Recherche et tri restent visibles en faisant défiler la grille.
+.l-cartes__outils {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: grid;
+  gap: 10px;
+  padding: 4px 0 var(--esp);
+  background: var(--fond);
+}
+
+.l-cartes__compte {
+  margin: 0 0 calc(var(--esp) * 0.5);
+}
+
+// Carte sans image TCGdex : son nom au centre de l'emplacement.
+.l-cartes__sans-image {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--esp);
+  text-align: center;
+  font-size: var(--t-petit);
+  color: var(--texte-2);
+}
+
+@media (min-width: 900px) and (orientation: landscape) {
+  .l-cartes__outils {
+    grid-template-columns: minmax(260px, 380px) 1fr;
+    align-items: center;
+  }
+}
