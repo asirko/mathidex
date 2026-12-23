@@ -16,7 +16,9 @@ La documentation du projet (décisions d'architecture, backlog, tâches en cours
 ## Prérequis
 
 - **Node.js 24** (voir [`.nvmrc`](.nvmrc)) et npm 11.
-- **Java 21 ou plus**, uniquement pour les émulateurs Firebase.
+- **Java 25 ou plus**, uniquement pour les émulateurs Firebase : firebase-tools refuse
+  déjà Java < 21 et annonce l'abandon de Java < 25 dans sa version 16. Sous Windows :
+  `winget install EclipseAdoptium.Temurin.25.JDK`.
 - Rien à installer en global : tous les outils (`ng`, `firebase`) sont des dépendances du
   projet, appelés via `npx` ou les scripts npm.
 
