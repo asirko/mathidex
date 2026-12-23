@@ -28,3 +28,4 @@ Modèle : [`template.md`](template.md).
 | [0019](0019-modele-carte-collection.md) | Modèle d'une carte de la collection : états Cardmarket, prix absent, lecture défensive | Acceptée |
 | [0020](0020-camera-simulee-y4m-sharp.md) | Caméra simulée : vidéo Y4M fabriquée avec `sharp` | Acceptée |
 | [0021](0021-recherche-manuelle-approximative.md) | Recherche manuelle : correspondance approximative maison, sans bibliothèque | Acceptée |
+| [0022](0022-prix-estime-cardmarket.md) | Prix estimé : tendance Cardmarket selon la variante, sans prix pour l'Édition 1 | Acceptée |

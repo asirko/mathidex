@@ -151,7 +151,7 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 
 | ID | Tâche | Dépend de | Statut |
 | --- | --- | --- | --- |
-| E8-01 | Lecture du prix Cardmarket TCGdex selon la variante → `estimatedPrice` | E5-03, E6-01 | ⬜ |
+| E8-01 | Lecture du prix Cardmarket TCGdex selon la variante → `estimatedPrice` | E5-03, E6-01 | ✅ |
 | E8-02 | Historique : ajout si le prix change, plafond 50 — fonction pure testée | E6-01 | ✅ |
 | E8-03 | Rafraîchissement des estimations (à l'ouverture, au plus une fois par jour) | E8-01, E8-02, E6-02 | ⬜ |
 | E8-04 | Saisie manuelle du `verifiedPrice` | E6-05 | ⬜ |
