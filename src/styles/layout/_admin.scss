@@ -1,0 +1,72 @@
+// SMACSS — Layout : page super-admin, hors coquille (E4-10).
+
+.l-admin {
+  min-height: 100dvh;
+  width: min(100%, 640px);
+  margin: 0 auto;
+  display: grid;
+  align-content: start;
+  gap: calc(var(--esp) * 2);
+  padding: 24px;
+}
+
+.l-admin__titre {
+  margin: 0;
+}
+
+.l-admin__bloc {
+  display: grid;
+  gap: calc(var(--esp) * 1.5);
+}
+
+.l-admin__bloc h2,
+.l-admin__bloc p {
+  margin: 0;
+}
+
+.l-admin__formulaire {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--esp);
+}
+
+.l-admin__formulaire .champ {
+  flex: 1 1 240px;
+}
+
+.l-admin__lien {
+  display: grid;
+  gap: var(--esp);
+}
+
+.l-admin__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp);
+}
+
+.l-admin__liste {
+  display: grid;
+  gap: calc(var(--esp) * 1.5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.l-admin__invitation {
+  display: grid;
+  gap: calc(var(--esp) / 2);
+  padding-top: calc(var(--esp) * 1.5);
+  border-top: 1px solid var(--trait);
+}
+
+.l-admin__invitation:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.l-admin__erreur {
+  color: var(--erreur);
+}

@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
+import { AdminService } from '../../core/admin.service';
 import { AuthService } from '../../core/auth.service';
 import { CollectionActiveService } from '../../core/collection-active.service';
 import { ThemeService } from '../../core/theme.service';
@@ -15,6 +16,7 @@ class PageVide {}
 describe('Shell', () => {
   let connecte: ReturnType<typeof signal<boolean>>;
   let seDeconnecter: ReturnType<typeof vi.fn>;
+  let admin: { estAdmin: ReturnType<typeof signal<boolean>>; verifier: ReturnType<typeof vi.fn> };
   let collections: {
     bandeau: ReturnType<typeof signal<string | null>>;
     plusieurs: ReturnType<typeof signal<boolean>>;
@@ -27,6 +29,7 @@ describe('Shell', () => {
       providers: [
         { provide: AuthService, useValue: { pret: signal(true), connecte, seDeconnecter } },
         { provide: CollectionActiveService, useValue: collections },
+        { provide: AdminService, useValue: admin },
         { provide: RafraichissementPrixService, useValue: { demarrer: vi.fn() } },
         provideRouter([
           { path: 'connexion', component: PageVide },
@@ -56,6 +59,7 @@ describe('Shell', () => {
     TestBed.resetTestingModule();
     connecte = signal(true);
     seDeconnecter = vi.fn(async () => connecte.set(false));
+    admin = { estAdmin: signal(false), verifier: vi.fn(async () => false) };
     collections = {
       bandeau: signal(null),
       plusieurs: signal(false),
@@ -171,6 +175,21 @@ describe('Shell', () => {
     await vi.waitFor(async () => {
       await harness.fixture.whenStable();
       expect(url()).toBe('/collections?retour=%2Fseries');
+    });
+  });
+
+  describe('super-admin', () => {
+    it("vérifie le rôle et n'affiche pas le lien pour un utilisateur ordinaire", async () => {
+      const { el } = await demarrer('/collection');
+      expect(admin.verifier).toHaveBeenCalled();
+      expect(el.querySelector('a[aria-label="Administration"]')).toBeNull();
+    });
+
+    it('affiche le lien « Administration » vers /admin pour le super-admin', async () => {
+      admin.estAdmin.set(true);
+      const { el } = await demarrer('/collection');
+      const lien = el.querySelector<HTMLAnchorElement>('a[aria-label="Administration"]');
+      expect(lien?.getAttribute('href')).toBe('/admin');
     });
   });
 });

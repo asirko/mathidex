@@ -1,0 +1,116 @@
+<main class="l-admin">
+  <a class="lien" [routerLink]="accueil">← Retour à la collection</a>
+  <h1 class="l-admin__titre">Administration</h1>
+
+  <section class="panneau l-admin__bloc" aria-labelledby="titre-creer">
+    <h2 id="titre-creer">Inviter à créer une collection</h2>
+    <p class="discret">
+      La personne qui ouvre le lien se connecte avec Google, crée la collection et en devient
+      propriétaire. Le lien ne sert qu'une fois et expire dans 7 jours.
+    </p>
+    <form class="l-admin__formulaire" (submit)="creer($event)">
+      <label class="champ">
+        <span class="champ__libelle">Nom de la collection</span>
+        <input
+          class="champ__saisie"
+          type="text"
+          name="nom"
+          autocomplete="off"
+          placeholder="Collection de Zoé"
+          [attr.maxlength]="longueurMax"
+          [value]="nom()"
+          (input)="saisir($event)"
+        />
+      </label>
+      <button
+        class="bouton"
+        type="submit"
+        [disabled]="creation() || !nom().trim()"
+        [attr.aria-busy]="creation()"
+      >
+        {{ creation() ? 'Création…' : 'Créer le lien' }}
+      </button>
+    </form>
+    @if (erreurCreation(); as erreur) {
+      <p class="l-admin__erreur" role="alert">{{ erreur }}</p>
+    }
+
+    @if (nouvelle(); as ligne) {
+      <div class="l-admin__lien" role="status">
+        <strong>Lien pour « {{ ligne.nom }} » prêt à envoyer</strong>
+        <input
+          class="champ__saisie"
+          type="text"
+          readonly
+          aria-label="Lien d'invitation"
+          [value]="ligne.lien"
+          (focus)="$any($event.target).select()"
+        />
+        <div class="l-admin__actions">
+          <button class="bouton" type="button" (click)="copier(ligne)">
+            {{ copie() === ligne.jeton ? 'Copié !' : 'Copier le lien' }}
+          </button>
+          @if (partageDisponible) {
+            <button class="bouton bouton--second" type="button" (click)="partager(ligne)">
+              Partager
+            </button>
+          }
+        </div>
+      </div>
+    }
+  </section>
+
+  <section class="panneau l-admin__bloc" aria-labelledby="titre-attente">
+    <h2 id="titre-attente">Invitations en attente</h2>
+    @if (erreurListe(); as erreur) {
+      <p class="l-admin__erreur" role="alert">{{ erreur }}</p>
+      <button class="bouton bouton--second" type="button" (click)="charger()">Réessayer</button>
+    } @else if (enAttente(); as lignes) {
+      @if (lignes.length === 0) {
+        <p class="discret">Aucune invitation en attente.</p>
+      } @else {
+        <ul class="l-admin__liste" role="list">
+          @for (ligne of lignes; track ligne.jeton) {
+            <li class="l-admin__invitation">
+              <div>
+                <strong>{{ ligne.nom }}</strong>
+                <span class="discret"> · {{ ligne.expiration }}</span>
+              </div>
+              @if (aConfirmer() === ligne.jeton) {
+                <div class="l-admin__actions" role="group" aria-label="Confirmer la révocation">
+                  <span>Le lien ne marchera plus.</span>
+                  <button
+                    class="bouton"
+                    type="button"
+                    [disabled]="revocation()"
+                    [attr.aria-busy]="revocation()"
+                    (click)="revoquer(ligne.jeton)"
+                  >
+                    Révoquer
+                  </button>
+                  <button class="bouton bouton--second" type="button" (click)="annulerRevocation()">
+                    Garder
+                  </button>
+                </div>
+                @if (erreurRevocation(); as erreur) {
+                  <p class="l-admin__erreur" role="alert">{{ erreur }}</p>
+                }
+              } @else {
+                <div class="l-admin__actions">
+                  <button class="lien" type="button" (click)="copier(ligne)">
+                    {{ copie() === ligne.jeton ? 'Copié !' : 'Copier le lien' }}
+                  </button>
+                  <button class="lien" type="button" (click)="demanderRevocation(ligne.jeton)">
+                    Révoquer…
+                  </button>
+                </div>
+              }
+            </li>
+          }
+        </ul>
+      }
+    } @else {
+      <p class="discret" role="status">Chargement…</p>
+    }
+  </section>
+</main>

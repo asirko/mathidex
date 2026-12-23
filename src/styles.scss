@@ -8,6 +8,7 @@
 @use 'styles/layout/app';
 @use 'styles/layout/connexion';
 @use 'styles/layout/collections';
+@use 'styles/layout/admin';
 @use 'styles/layout/scan';
 @use 'styles/layout/cartes';
 
@@ -21,6 +22,7 @@
 @use 'styles/modules/choix';
 @use 'styles/modules/candidat';
 @use 'styles/modules/recherche';
+@use 'styles/modules/champ';
 @use 'styles/modules/bouton';
 @use 'styles/modules/compteur';
 @use 'styles/modules/bandeau';

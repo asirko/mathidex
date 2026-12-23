@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 
+import { adminGuard } from './core/admin.guard';
 import {
   connecteEnProductionGuard,
   connecteGuard,
@@ -33,6 +34,13 @@ export const routes: Routes = [
     canActivate: [invitationGuard],
     loadComponent: () =>
       import('./features/invitation/invitation.page').then((m) => m.InvitationPage),
+  },
+  // Administration (E4-10, ADR 0024), hors coquille : réservée au super-admin.
+  {
+    path: 'admin',
+    title: 'Administration — Mathidex',
+    canActivate: [connecteGuard, adminGuard],
+    loadComponent: () => import('./features/admin/admin.page').then((m) => m.AdminPage),
   },
   // Scan plein écran, hors coquille (E7-01) : réservé à qui peut modifier la collection.
   {

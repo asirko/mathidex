@@ -12,6 +12,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRouteSnapshot, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 
+import { AdminService } from '../../core/admin.service';
 import { URL_CONNEXION, parametresConnexion, versConnexion } from '../../core/auth.guards';
 import { AuthService } from '../../core/auth.service';
 import { URL_COLLECTIONS } from '../../core/collection-active.guard';
@@ -43,6 +44,8 @@ export class Shell {
   private readonly auth = inject(AuthService);
   protected readonly theme = inject(ThemeService);
   protected readonly collections = inject(CollectionActiveService);
+  /** Super-admin : bouton « Administration » dans l'en-tête (E4-10). */
+  protected readonly admin = inject(AdminService);
 
   private readonly confirmation = viewChild.required<ElementRef<HTMLDialogElement>>('confirmation');
   private deconnexionDemandee = false;
@@ -62,6 +65,11 @@ export class Shell {
     import('../../data/prix/rafraichissement-prix.service')
       .then((m) => injector.get(m.RafraichissementPrixService).demarrer())
       .catch(() => undefined);
+
+    // Un document `admins/{uid}` : une lecture par utilisateur, retentée après une erreur.
+    effect(() => {
+      if (this.auth.connecte()) untracked(() => void this.admin.verifier());
+    });
 
     // Plus connecté : déconnexion demandée ici, ou session fermée ailleurs (autre onglet,
     // compte supprimé). Dans le second cas, on garde la page pour y revenir.

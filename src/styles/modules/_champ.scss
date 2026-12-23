@@ -1,0 +1,25 @@
+// Module champ : libellé au-dessus d'une zone de saisie.
+
+.champ {
+  display: grid;
+  gap: 6px;
+}
+
+.champ__libelle {
+  font-weight: 600;
+}
+
+.champ__saisie {
+  width: 100%;
+  min-height: var(--cible);
+  padding: 0 14px;
+  background: var(--panneau);
+  border: 1px solid var(--trait);
+  color: var(--texte);
+  font-size: var(--t-normal);
+}
+
+.champ__saisie:focus {
+  border-color: var(--action);
+  outline: none;
+}
