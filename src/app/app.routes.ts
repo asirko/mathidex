@@ -56,5 +56,11 @@ export const routes: Routes = [
     canActivate: [connecteEnProductionGuard],
     loadComponent: () => import('./features/ocr-bench/ocr-bench.page').then((m) => m.OcrBenchPage),
   },
+  {
+    path: 'recherche',
+    title: 'Chercher une carte — Mathidex',
+    canActivate: [connecteEnProductionGuard],
+    loadComponent: () => import('./features/recherche/recherche.page').then((m) => m.RecherchePage),
+  },
   { path: '**', redirectTo: 'collection' },
 ];

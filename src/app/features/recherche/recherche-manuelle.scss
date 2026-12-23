@@ -1,0 +1,96 @@
+// Recherche manuelle (E7-03) : placement des modules globaux `recherche`, `puce`, `grille`
+// et `carte` (ADR 0015), et petits ajustements propres à l'écran (maquette recherche.html).
+
+:host {
+  display: block;
+}
+
+.recherche-manuelle__outils {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) auto;
+  gap: 10px;
+  padding: 4px 0 calc(var(--esp) * 1.5);
+  background: var(--fond);
+}
+
+.recherche-manuelle__nom {
+  grid-column: 1 / -1;
+}
+
+.recherche-manuelle__extension select {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--cible);
+  border: 0;
+  background: transparent;
+  outline: none;
+  cursor: pointer;
+}
+
+.recherche-manuelle__extension option {
+  background: var(--panneau);
+  color: var(--texte);
+}
+
+.recherche-manuelle__numero input {
+  width: 100%;
+}
+
+.recherche-manuelle__suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp);
+  margin: 0 0 calc(var(--esp) * 1.5);
+  padding: 0;
+  list-style: none;
+}
+
+// Gros éléments tactiles pour un enfant sur tablette.
+.recherche-manuelle__suggestion {
+  min-height: var(--cible);
+  font-size: var(--t-normal);
+}
+
+.recherche-manuelle__compte {
+  margin: 0 0 calc(var(--esp) * 1.5);
+}
+
+.recherche-manuelle__carte {
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.recherche-manuelle__extension-nom {
+  // Au téléphone, `carte__pied` passe en colonne avec retour à la ligne : sans limite, le
+  // nom prend sa largeur naturelle et déborde sur la carte voisine.
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--texte-2);
+}
+
+// Nom sur toute la largeur ; dessous : numéro, extension, « Effacer ».
+@media (min-width: 600px) {
+  .recherche-manuelle__outils {
+    grid-template-columns: 160px minmax(0, 1fr) auto;
+  }
+}
+
+@media (min-width: 900px) and (orientation: landscape) {
+  .recherche-manuelle__outils {
+    grid-template-columns: minmax(260px, 380px) 140px minmax(0, 320px) auto;
+    justify-content: start;
+  }
+
+  .recherche-manuelle__nom {
+    grid-column: auto;
+  }
+}

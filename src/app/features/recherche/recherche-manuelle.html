@@ -1,0 +1,100 @@
+<div class="recherche-manuelle__outils">
+  <label class="recherche recherche-manuelle__nom">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
+    <input
+      type="search"
+      placeholder="Nom de la carte"
+      aria-label="Nom de la carte"
+      autocomplete="off"
+      autocapitalize="off"
+      spellcheck="false"
+      enterkeyhint="search"
+      [value]="nom()"
+      [disabled]="etat() !== 'pret'"
+      (input)="saisirNom($any($event.target).value)"
+      (keydown.enter)="validerNom()"
+    />
+  </label>
+  <label class="recherche recherche-manuelle__numero">
+    <input
+      type="text"
+      placeholder="Numéro"
+      aria-label="Numéro de la carte, par exemple 25 ou 25/198"
+      autocomplete="off"
+      autocapitalize="characters"
+      spellcheck="false"
+      [value]="numero()"
+      [disabled]="etat() !== 'pret'"
+      (input)="numero.set($any($event.target).value)"
+    />
+  </label>
+  <label class="recherche recherche-manuelle__extension">
+    <select
+      aria-label="Extension"
+      [disabled]="etat() !== 'pret'"
+      (change)="choisirExtension($any($event.target).value)"
+    >
+      <option value="" [selected]="!extension()">Toutes les extensions</option>
+      @for (ext of extensions(); track ext.id) {
+        <option [value]="ext.id" [selected]="ext.id === extension()">{{ ext.name }}</option>
+      }
+    </select>
+  </label>
+  @if (nom() || numero() || extension()) {
+    <button class="bouton bouton--second recherche-manuelle__effacer" type="button" (click)="effacer()">
+      Effacer
+    </button>
+  }
+</div>
+
+@if (suggestions().length) {
+  <ul class="recherche-manuelle__suggestions" aria-label="Noms proposés">
+    @for (suggestion of suggestions(); track suggestion.key) {
+      <li>
+        <button class="puce recherche-manuelle__suggestion" type="button" (click)="choisirNom(suggestion)">
+          {{ suggestion.name }}
+          <span class="discret">{{ suggestion.cards.length }}</span>
+        </button>
+      </li>
+    }
+  </ul>
+}
+
+@switch (etat()) {
+  @case ('chargement') {
+    <p class="discret" role="status">Chargement de la liste des cartes…</p>
+  }
+  @case ('erreur') {
+    <div class="panneau" role="alert">
+      <p>Impossible de charger la liste des cartes. Vérifie la connexion à Internet.</p>
+      <button class="bouton" type="button" (click)="charger()">Réessayer</button>
+    </div>
+  }
+  @default {
+    <p class="discret recherche-manuelle__compte" role="status">{{ message() }}</p>
+    <div class="grille">
+      @for (resultat of resultats(); track resultat.carte.id) {
+        <button
+          class="carte recherche-manuelle__carte"
+          [class.carte--manquante]="!resultat.image"
+          type="button"
+          (click)="choisir(resultat.carte)"
+        >
+          <!-- Sans image chez TCGdex : le numéro, pour reconnaître la carte quand même. -->
+          <div class="carte__visuel">
+            @if (resultat.image) {
+              <img [src]="resultat.image" alt="" loading="lazy" />
+            } @else {
+              <span aria-hidden="true">{{ resultat.carte.localId }}</span>
+            }
+          </div>
+          <div class="carte__nom">{{ resultat.carte.name }}</div>
+          <div class="carte__pied">
+            <span class="recherche-manuelle__extension-nom">{{ resultat.extension }}</span>
+            <span class="discret chiffre">{{ resultat.numero }}</span>
+          </div>
+        </button>
+      }
+    </div>
+  }
+}
