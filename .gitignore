@@ -55,6 +55,7 @@ database-debug.log*
 # Secrets (ne jamais committer)
 .env
 .env.*
+!.env.example
 *service-account*.json
 serviceAccountKey*.json
 
