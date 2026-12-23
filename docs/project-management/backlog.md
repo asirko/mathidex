@@ -129,7 +129,7 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 | --- | --- | --- | --- |
 | E6-01 | Modèle TypeScript `CollectionCard` (variant, prix, historique) → [ADR 0019](../adr/0019-modele-carte-collection.md) | E0-01 | ✅ |
 | E6-02 | `CollectionRepository` Firestore sur `collections/{id}/cards` de la collection active : lister, ajouter, incrémenter la quantité, supprimer | E6-01, E4-06 | ✅ |
-| E6-03 | Fusion des doublons : même `tcgdexId` + `variant` → quantité +1 | E6-02 | ⬜ |
+| E6-03 | Fusion des doublons : même `tcgdexId` + `variant` → quantité +1 | E6-02 | ✅ |
 | E6-04 | Page collection : grille d'images, tri, recherche, total estimé | E6-02, E0-11 | ⬜ |
 | E6-05 | Fiche carte : quantité, état, variante, suppression | E6-04 | ⬜ |
 | E6-06 | Mode hors ligne : persistance Firestore locale activée | E6-02 | ⬜ |

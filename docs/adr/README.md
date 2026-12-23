@@ -29,3 +29,4 @@ Modèle : [`template.md`](template.md).
 | [0020](0020-camera-simulee-y4m-sharp.md) | Caméra simulée : vidéo Y4M fabriquée avec `sharp` | Acceptée |
 | [0021](0021-recherche-manuelle-approximative.md) | Recherche manuelle : correspondance approximative maison, sans bibliothèque | Acceptée |
 | [0022](0022-prix-estime-cardmarket.md) | Prix estimé : tendance Cardmarket selon la variante, sans prix pour l'Édition 1 | Acceptée |
+| [0023](0023-id-carte-deterministe.md) | Id de carte déterministe `<tcgdexId>_<variant>`, fusion des doublons après confirmation | Acceptée |

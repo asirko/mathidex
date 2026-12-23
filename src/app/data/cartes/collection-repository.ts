@@ -5,6 +5,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDoc,
   increment,
   onSnapshot,
   orderBy,
@@ -54,6 +55,23 @@ export class EcritureRefusee extends Error {
 function texteValide(valeur: unknown): boolean {
   return typeof valeur === 'string' && valeur.trim() !== '';
 }
+
+/**
+ * Id du document d'une carte : `<tcgdexId>_<variant>` (ADR 0023). Deux exemplaires de la
+ * même carte dans la même variante ont le même id : c'est ce qui repère un doublon.
+ * Lève `EcritureRefusee` si l'id ne serait pas un id de document Firestore valide.
+ */
+export function idCarte(tcgdexId: string, variant: Variant): string {
+  if (!texteValide(tcgdexId) || tcgdexId.includes('/') || !estVariant(variant)) {
+    throw new EcritureRefusee('Carte invalide : elle ne peut pas être ajoutée.');
+  }
+  return `${tcgdexId}_${variant}`;
+}
+
+/** Issue d'un ajout : la carte est créée, ou elle était déjà là et rien n'est écrit. */
+export type ResultatAjout =
+  | { statut: 'ajoutee'; id: string }
+  | { statut: 'dejaPresente'; carte: CollectionCard };
 
 /**
  * Données écrites à l'ajout d'une carte. Lève `EcritureRefusee` si la carte est invalide
@@ -113,8 +131,10 @@ export interface CartesFirestore {
     suivant: (documents: DocumentBrut[]) => void,
     erreur: (e: unknown) => void,
   ): () => void;
-  /** Crée la carte et renvoie l'id de son document, choisi sur l'appareil. */
-  creer(collectionId: string, donnees: CollectionCardData): Promise<string>;
+  /** Données d'une carte, ou `null` si son document n'existe pas. */
+  lire(collectionId: string, carteId: string): Promise<unknown>;
+  /** Crée la carte sous l'id donné. */
+  creer(collectionId: string, carteId: string, donnees: CollectionCardData): Promise<void>;
   /** Ajoute `n` à la quantité, sans lire le document (`increment`). */
   incrementer(collectionId: string, carteId: string, n: number): Promise<void>;
   supprimer(collectionId: string, carteId: string): Promise<void>;
@@ -133,12 +153,12 @@ export const CARTES_FIRESTORE = new InjectionToken<CartesFirestore>('CARTES_FIRE
           (snap) => suivant(snap.docs.map((d) => ({ id: d.id, donnees: d.data() }))),
           erreur,
         ),
-      creer: async (collectionId, donnees) => {
-        // Id choisi ici : connu tout de suite, même avant la réponse du serveur.
-        const ref = doc(cartes(collectionId));
-        await setDoc(ref, donnees);
-        return ref.id;
+      lire: async (collectionId, carteId) => {
+        const snap = await getDoc(doc(cartes(collectionId), carteId));
+        return snap.exists() ? snap.data() : null;
       },
+      creer: (collectionId, carteId, donnees) =>
+        setDoc(doc(cartes(collectionId), carteId), donnees),
       incrementer: (collectionId, carteId, n) =>
         updateDoc(doc(cartes(collectionId), carteId), { quantity: increment(n) }),
       supprimer: (collectionId, carteId) => deleteDoc(doc(cartes(collectionId), carteId)),
@@ -172,10 +192,27 @@ export class CollectionRepository {
     );
   }
 
-  /** Ajoute une carte à la collection active ; renvoie l'id de son document. */
-  async ajouter(carte: NouvelleCarte, maintenant = new Date()): Promise<string> {
+  /**
+   * Ajoute une carte à la collection active. Si la même carte (même `tcgdexId`, même
+   * variante) y est déjà, rien n'est écrit et elle est renvoyée : à l'écran de demander
+   * confirmation, puis d'appeler `incrementerQuantite` (ADR 0023).
+   */
+  async ajouter(carte: NouvelleCarte, maintenant = new Date()): Promise<ResultatAjout> {
     const collectionId = this.collectionModifiable();
-    return this.firestore.creer(collectionId, preparerAjout(carte, maintenant));
+    const donnees = preparerAjout(carte, maintenant);
+    const id = idCarte(donnees.tcgdexId, donnees.variant);
+
+    const existante = await this.firestore.lire(collectionId, id);
+    if (existante !== null) {
+      const lue = versCollectionCard(id, existante);
+      if (!lue) {
+        throw new EcritureRefusee('Cette carte est déjà dans la collection, mais illisible.');
+      }
+      return { statut: 'dejaPresente', carte: lue };
+    }
+
+    await this.firestore.creer(collectionId, id, donnees);
+    return { statut: 'ajoutee', id };
   }
 
   /** Ajoute `n` exemplaires (1 par défaut) à une carte de la collection active. */

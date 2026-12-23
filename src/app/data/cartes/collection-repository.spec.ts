@@ -11,6 +11,7 @@ import {
   CollectionRepository,
   EcritureRefusee,
   NouvelleCarte,
+  idCarte,
   preparerAjout,
   versCartes,
 } from './collection-repository';
@@ -88,6 +89,23 @@ describe('préparation d’un ajout', () => {
   });
 });
 
+describe('id d’une carte', () => {
+  it('assemble le tcgdexId et la variante', () => {
+    expect(idCarte('swsh3-136', 'holo')).toBe('swsh3-136_holo');
+    expect(idCarte('base1-58', 'firstEdition')).toBe('base1-58_firstEdition');
+  });
+
+  it('distingue les variantes d’une même carte', () => {
+    expect(idCarte('base1-58', 'normal')).not.toBe(idCarte('base1-58', 'reverse'));
+  });
+
+  it('refuse ce qui ne ferait pas un id de document valide', () => {
+    expect(() => idCarte('', 'normal')).toThrow(EcritureRefusee);
+    expect(() => idCarte('base1/58', 'normal')).toThrow(EcritureRefusee);
+    expect(() => idCarte('base1-58', 'shiny' as never)).toThrow(EcritureRefusee);
+  });
+});
+
 describe('CollectionRepository', () => {
   const mathis: CollectionPartagee = { id: 'm', name: 'Mathis', role: 'owner' };
   let active: ReturnType<typeof signal<CollectionPartagee | null>>;
@@ -107,7 +125,8 @@ describe('CollectionRepository', () => {
         ecoutes.push({ id, suivant, arreter });
         return arreter;
       }),
-      creer: vi.fn(async () => 'nouvel-id'),
+      lire: vi.fn(async () => null),
+      creer: vi.fn(async () => undefined),
       incrementer: vi.fn(async () => undefined),
       supprimer: vi.fn(async () => undefined),
     };
@@ -162,17 +181,53 @@ describe('CollectionRepository', () => {
   it('ajoute, incrémente et supprime dans la collection active', async () => {
     const repo = creer();
 
-    await expect(repo.ajouter(pikachu, maintenant)).resolves.toBe('nouvel-id');
+    await expect(repo.ajouter(pikachu, maintenant)).resolves.toEqual({
+      statut: 'ajoutee',
+      id: 'base1-58_normal',
+    });
     await repo.incrementerQuantite('p1');
     await repo.incrementerQuantite('p1', 2);
     await repo.supprimer('p1');
 
-    expect(firestore.creer).toHaveBeenCalledWith('m', preparerAjout(pikachu, maintenant));
+    expect(firestore.lire).toHaveBeenCalledWith('m', 'base1-58_normal');
+    expect(firestore.creer).toHaveBeenCalledWith(
+      'm',
+      'base1-58_normal',
+      preparerAjout(pikachu, maintenant),
+    );
     expect(firestore.incrementer.mock.calls).toEqual([
       ['m', 'p1', 1],
       ['m', 'p1', 2],
     ]);
     expect(firestore.supprimer).toHaveBeenCalledWith('m', 'p1');
+  });
+
+  it('n’écrit rien et renvoie la carte si elle est déjà dans la collection', async () => {
+    const repo = creer();
+    const dejaLa = { ...preparerAjout(pikachu, maintenant), quantity: 2 };
+    firestore.lire.mockResolvedValueOnce(dejaLa);
+
+    await expect(repo.ajouter({ ...pikachu, condition: 'played' })).resolves.toEqual({
+      statut: 'dejaPresente',
+      carte: { id: 'base1-58_normal', ...dejaLa },
+    });
+    expect(firestore.creer).not.toHaveBeenCalled();
+    expect(firestore.incrementer).not.toHaveBeenCalled();
+  });
+
+  it('crée une autre carte pour une autre variante', async () => {
+    const repo = creer();
+    await expect(repo.ajouter({ ...pikachu, variant: 'reverse' })).resolves.toEqual({
+      statut: 'ajoutee',
+      id: 'base1-58_reverse',
+    });
+  });
+
+  it('n’écrase pas une carte déjà là mais illisible', async () => {
+    const repo = creer();
+    firestore.lire.mockResolvedValueOnce({ name: 'Sans le reste' });
+    await expect(repo.ajouter(pikachu)).rejects.toThrow(EcritureRefusee);
+    expect(firestore.creer).not.toHaveBeenCalled();
   });
 
   it('refuse d’écrire sans collection ouverte', async () => {
