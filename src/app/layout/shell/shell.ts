@@ -5,7 +5,9 @@ import {
   Injector,
   computed,
   effect,
+  afterNextRender,
   inject,
+  signal,
   untracked,
   viewChild,
 } from '@angular/core';
@@ -19,6 +21,7 @@ import { AuthService } from '../../core/auth.service';
 import { URL_COLLECTIONS } from '../../core/collection-active.guard';
 import { CollectionActiveService } from '../../core/collection-active.service';
 import { ThemeService } from '../../core/theme.service';
+import { initiale, nomUtilisateur } from '../../core/utilisateur';
 import { TitreEnteteService } from './titre-entete.service';
 
 /** En-tête d'après la route la plus profonde. */
@@ -41,7 +44,8 @@ function enteteDeLaRoute(route: ActivatedRouteSnapshot): EnteteRoute {
 /**
  * Coquille de l'application (ADR 0011) : en-tête, contenu, navigation à 3 entrées.
  * Bandeau quand la collection ouverte n'est pas la sienne, bouton pour en changer et
- * « Scanner » masqué pour un lecteur (E4-06, ADR 0017).
+ * « Scanner » masqué pour un lecteur (E4-06, ADR 0017). L'utilisateur, à droite de
+ * l'en-tête, ouvre un menu : changer de collection, thème, administration, déconnexion.
  * La mise en page vient des styles globaux (`l-app`, modules `entete`, `nav`, `dialogue`).
  */
 @Component({
@@ -50,6 +54,10 @@ function enteteDeLaRoute(route: ActivatedRouteSnapshot): EnteteRoute {
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(document:click)': 'clicDocument($event)',
+    '(document:keydown.escape)': 'fermerMenu(true)',
+  },
 })
 export class Shell {
   private readonly router = inject(Router);
@@ -60,7 +68,16 @@ export class Shell {
   protected readonly admin = inject(AdminService);
 
   private readonly confirmation = viewChild.required<ElementRef<HTMLDialogElement>>('confirmation');
+  private readonly boutonCompte = viewChild.required<ElementRef<HTMLButtonElement>>('boutonCompte');
+  private readonly menuCompte = viewChild<ElementRef<HTMLElement>>('menuCompte');
+  private readonly injecteur = inject(Injector);
   private deconnexionDemandee = false;
+
+  /** Utilisateur affiché : nom Google, sinon e-mail. */
+  protected readonly nom = computed(() => nomUtilisateur(this.auth.utilisateur()));
+  protected readonly email = computed(() => this.auth.utilisateur()?.email ?? null);
+  protected readonly initiale = computed(() => initiale(this.nom()));
+  protected readonly menuOuvert = signal(false);
 
   private readonly titrePage = inject(TitreEnteteService).titre;
   private readonly entete = toSignal(
@@ -100,14 +117,67 @@ export class Shell {
     });
   }
 
+  protected basculerMenu(): void {
+    if (this.menuOuvert()) {
+      this.fermerMenu();
+      return;
+    }
+    this.menuOuvert.set(true);
+    // Focus sur la première action, une fois le menu affiché.
+    afterNextRender(() => this.elementsMenu()[0]?.focus(), { injector: this.injecteur });
+  }
+
+  /** Ferme le menu ; `rendreFocus` le remet sur le bouton (Échap). */
+  protected fermerMenu(rendreFocus = false): void {
+    if (!this.menuOuvert()) return;
+    this.menuOuvert.set(false);
+    if (rendreFocus) this.boutonCompte().nativeElement.focus();
+  }
+
+  /** Un clic hors du bouton et du menu le ferme. */
+  protected clicDocument(evenement: MouseEvent): void {
+    const cible = evenement.target as Node | null;
+    if (!cible || !this.menuOuvert()) return;
+    if (this.boutonCompte().nativeElement.contains(cible)) return;
+    if (this.menuCompte()?.nativeElement.contains(cible)) return;
+    this.fermerMenu();
+  }
+
+  /** Flèches haut/bas, Début et Fin : déplacement entre les actions du menu. */
+  protected naviguerMenu(evenement: KeyboardEvent): void {
+    const elements = this.elementsMenu();
+    if (elements.length === 0) return;
+    const actuel = elements.indexOf(document.activeElement as HTMLElement);
+    const cible = {
+      ArrowDown: (actuel + 1) % elements.length,
+      ArrowUp: (actuel - 1 + elements.length) % elements.length,
+      Home: 0,
+      End: elements.length - 1,
+    }[evenement.key];
+    if (cible === undefined) return;
+    evenement.preventDefault();
+    elements[cible].focus();
+  }
+
+  protected basculerTheme(): void {
+    this.theme.basculer();
+  }
+
   protected changerDeCollection(): void {
+    this.fermerMenu();
     void this.router.navigate([URL_COLLECTIONS], {
       queryParams: parametresConnexion(this.router.url),
     });
   }
 
   protected demanderDeconnexion(): void {
+    this.fermerMenu();
     this.confirmation().nativeElement.showModal();
+  }
+
+  private elementsMenu(): HTMLElement[] {
+    const menu = this.menuCompte()?.nativeElement;
+    return menu ? [...menu.querySelectorAll<HTMLElement>('[role="menuitem"]')] : [];
   }
 
   protected annulerDeconnexion(): void {

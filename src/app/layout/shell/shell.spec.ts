@@ -17,6 +17,7 @@ class PageVide {}
 describe('Shell', () => {
   let connecte: ReturnType<typeof signal<boolean>>;
   let seDeconnecter: ReturnType<typeof vi.fn>;
+  let utilisateur: ReturnType<typeof signal<{ displayName: string | null; email: string | null } | null>>;
   let admin: { estAdmin: ReturnType<typeof signal<boolean>>; verifier: ReturnType<typeof vi.fn> };
   let collections: {
     bandeau: ReturnType<typeof signal<string | null>>;
@@ -28,7 +29,10 @@ describe('Shell', () => {
   async function demarrer(url: string): Promise<{ el: HTMLElement; harness: RouterTestingHarness }> {
     TestBed.configureTestingModule({
       providers: [
-        { provide: AuthService, useValue: { pret: signal(true), connecte, seDeconnecter } },
+        {
+          provide: AuthService,
+          useValue: { pret: signal(true), connecte, seDeconnecter, utilisateur },
+        },
         { provide: CollectionActiveService, useValue: collections },
         { provide: AdminService, useValue: admin },
         { provide: RafraichissementPrixService, useValue: { demarrer: vi.fn() } },
@@ -56,11 +60,31 @@ describe('Shell', () => {
       (b) => b.getAttribute('aria-label') === libelle || b.textContent?.trim() === libelle,
     )!;
   const url = () => TestBed.inject(Router).url;
+  const boutonCompte = (el: HTMLElement) =>
+    el.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]')!;
+  const menu = (el: HTMLElement) => el.querySelector<HTMLElement>('[role="menu"]');
+  const actions = (el: HTMLElement) =>
+    [...(menu(el)?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])].map((a) =>
+      a.textContent?.trim(),
+    );
+  const action = (el: HTMLElement, libelle: string) =>
+    [...(menu(el)?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])].find(
+      (a) => a.textContent?.trim() === libelle,
+    );
+  async function ouvrirMenu(el: HTMLElement, harness: RouterTestingHarness): Promise<void> {
+    boutonCompte(el).click();
+    harness.detectChanges();
+    await harness.fixture.whenStable();
+  }
 
   beforeEach(() => {
     TestBed.resetTestingModule();
     connecte = signal(true);
     seDeconnecter = vi.fn(async () => connecte.set(false));
+    utilisateur = signal<{ displayName: string | null; email: string | null } | null>({
+      displayName: 'Zoé Martin',
+      email: 'zoe@example.com',
+    });
     admin = { estAdmin: signal(false), verifier: vi.fn(async () => false) };
     collections = {
       bandeau: signal(null),
@@ -118,38 +142,126 @@ describe('Shell', () => {
     expect(el.querySelector('h1')?.textContent?.trim()).toBe('Séries');
   });
 
-  it('le bouton de thème bascule entre clair et sombre', async () => {
-    const { el } = await demarrer('/collection');
-    const theme = TestBed.inject(ThemeService);
-    expect(theme.actif()).toBe('sombre');
-    el.querySelector<HTMLButtonElement>('header button')?.click();
-    expect(theme.actif()).toBe('clair');
-  });
+  describe("menu de l'utilisateur", () => {
+    it('affiche le nom Google, sinon l’e-mail', async () => {
+      const { el } = await demarrer('/collection');
+      expect(boutonCompte(el).textContent).toContain('Zoé Martin');
+      expect(boutonCompte(el).getAttribute('aria-expanded')).toBe('false');
+      expect(menu(el)).toBeNull();
 
-  it('demande confirmation avant de déconnecter, et « Rester » annule', async () => {
-    const { el } = await demarrer('/series');
-    const dialogue = el.querySelector('dialog')!;
-    expect(dialogue.open).toBe(false);
+      TestBed.resetTestingModule();
+      utilisateur.set({ displayName: null, email: 'zoe@example.com' });
+      expect(boutonCompte((await demarrer('/collection')).el).textContent).toContain(
+        'zoe@example.com',
+      );
+    });
 
-    bouton(el, 'Se déconnecter').click();
-    expect(dialogue.open).toBe(true);
-    expect(seDeconnecter).not.toHaveBeenCalled();
+    it('ouvre le menu : identité et actions, sans collection à changer ni admin', async () => {
+      const { el, harness } = await demarrer('/collection');
+      await ouvrirMenu(el, harness);
+      expect(boutonCompte(el).getAttribute('aria-expanded')).toBe('true');
+      expect(menu(el)?.textContent).toContain('zoe@example.com');
+      expect(actions(el)).toEqual(['Passer en clair', 'Se déconnecter']);
+      expect(document.activeElement?.textContent?.trim()).toBe('Passer en clair');
+    });
 
-    bouton(el, 'Rester').click();
-    expect(dialogue.open).toBe(false);
-    expect(seDeconnecter).not.toHaveBeenCalled();
-  });
+    it('toutes les actions : changer de collection et administration', async () => {
+      collections.plusieurs.set(true);
+      admin.estAdmin.set(true);
+      const { el, harness } = await demarrer('/collection');
+      expect(admin.verifier).toHaveBeenCalled();
+      await ouvrirMenu(el, harness);
+      expect(actions(el)).toEqual([
+        'Changer de collection',
+        'Passer en clair',
+        'Administration',
+        'Se déconnecter',
+      ]);
+      expect(action(el, 'Administration')?.getAttribute('href')).toBe('/admin');
+    });
 
-  it('se déconnecte après confirmation et ramène sur /connexion', async () => {
-    const { el, harness } = await demarrer('/series');
-    bouton(el, 'Se déconnecter').click();
-    bouton(el, 'Me déconnecter').click();
-    expect(seDeconnecter).toHaveBeenCalledTimes(1);
-    expect(collections.oublier).toHaveBeenCalledTimes(1);
+    it('bascule le thème sans fermer le menu', async () => {
+      const { el, harness } = await demarrer('/collection');
+      const theme = TestBed.inject(ThemeService);
+      expect(theme.actif()).toBe('sombre');
+      await ouvrirMenu(el, harness);
+      action(el, 'Passer en clair')!.click();
+      harness.detectChanges();
+      expect(theme.actif()).toBe('clair');
+      expect(actions(el)).toContain('Passer en sombre');
+    });
 
-    await vi.waitFor(async () => {
-      await harness.fixture.whenStable();
-      expect(url()).toBe('/connexion');
+    it('se ferme avec Échap (focus rendu au bouton), un clic dehors, ou un 2e clic', async () => {
+      const { el, harness } = await demarrer('/collection');
+      await ouvrirMenu(el, harness);
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      harness.detectChanges();
+      expect(menu(el)).toBeNull();
+      expect(document.activeElement).toBe(boutonCompte(el));
+
+      await ouvrirMenu(el, harness);
+      el.querySelector<HTMLElement>('main')!.click();
+      harness.detectChanges();
+      expect(menu(el)).toBeNull();
+
+      await ouvrirMenu(el, harness);
+      await ouvrirMenu(el, harness);
+      expect(menu(el)).toBeNull();
+    });
+
+    it('flèches : passe d’une action à l’autre, en boucle', async () => {
+      admin.estAdmin.set(true);
+      const { el, harness } = await demarrer('/collection');
+      await ouvrirMenu(el, harness);
+      const touche = (key: string) =>
+        menu(el)!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+      touche('ArrowDown');
+      expect(document.activeElement?.textContent?.trim()).toBe('Administration');
+      touche('End');
+      expect(document.activeElement?.textContent?.trim()).toBe('Se déconnecter');
+      touche('ArrowDown');
+      expect(document.activeElement?.textContent?.trim()).toBe('Passer en clair');
+      touche('ArrowUp');
+      expect(document.activeElement?.textContent?.trim()).toBe('Se déconnecter');
+    });
+
+    it('demande confirmation avant de déconnecter, et « Rester » annule', async () => {
+      const { el, harness } = await demarrer('/series');
+      const dialogue = el.querySelector('dialog')!;
+      await ouvrirMenu(el, harness);
+      action(el, 'Se déconnecter')!.click();
+      harness.detectChanges();
+      expect(dialogue.open).toBe(true);
+      expect(menu(el)).toBeNull();
+      expect(seDeconnecter).not.toHaveBeenCalled();
+
+      bouton(el, 'Rester').click();
+      expect(dialogue.open).toBe(false);
+      expect(seDeconnecter).not.toHaveBeenCalled();
+    });
+
+    it('se déconnecte après confirmation et ramène sur /connexion', async () => {
+      const { el, harness } = await demarrer('/series');
+      await ouvrirMenu(el, harness);
+      action(el, 'Se déconnecter')!.click();
+      bouton(el, 'Me déconnecter').click();
+      expect(seDeconnecter).toHaveBeenCalledTimes(1);
+      expect(collections.oublier).toHaveBeenCalledTimes(1);
+      await vi.waitFor(async () => {
+        await harness.fixture.whenStable();
+        expect(url()).toBe('/connexion');
+      });
+    });
+
+    it('change de collection en gardant la page courante', async () => {
+      collections.plusieurs.set(true);
+      const { el, harness } = await demarrer('/series');
+      await ouvrirMenu(el, harness);
+      action(el, 'Changer de collection')!.click();
+      await vi.waitFor(async () => {
+        await harness.fixture.whenStable();
+        expect(url()).toBe('/collections?retour=%2Fseries');
+      });
     });
   });
 
@@ -162,10 +274,9 @@ describe('Shell', () => {
     });
   });
 
-  it("n'affiche ni bandeau ni bouton de changement dans sa seule collection", async () => {
+  it("n'affiche pas de bandeau dans sa propre collection", async () => {
     const { el } = await demarrer('/collection');
     expect(el.querySelector('.bandeau')).toBeNull();
-    expect(bouton(el, 'Changer de collection')).toBeUndefined();
   });
 
   it('affiche le bandeau quand la collection ouverte est celle de quelqu\'un d\'autre', async () => {
@@ -181,30 +292,5 @@ describe('Shell', () => {
     const { el } = await demarrer('/collection');
     const liens = [...el.querySelectorAll('nav a')].map((a) => a.textContent?.trim());
     expect(liens).toEqual(['Collection', 'Séries']);
-  });
-
-  it('change de collection en gardant la page courante', async () => {
-    collections.plusieurs.set(true);
-    const { el, harness } = await demarrer('/series');
-    bouton(el, 'Changer de collection').click();
-    await vi.waitFor(async () => {
-      await harness.fixture.whenStable();
-      expect(url()).toBe('/collections?retour=%2Fseries');
-    });
-  });
-
-  describe('super-admin', () => {
-    it("vérifie le rôle et n'affiche pas le lien pour un utilisateur ordinaire", async () => {
-      const { el } = await demarrer('/collection');
-      expect(admin.verifier).toHaveBeenCalled();
-      expect(el.querySelector('a[aria-label="Administration"]')).toBeNull();
-    });
-
-    it('affiche le lien « Administration » vers /admin pour le super-admin', async () => {
-      admin.estAdmin.set(true);
-      const { el } = await demarrer('/collection');
-      const lien = el.querySelector<HTMLAnchorElement>('a[aria-label="Administration"]');
-      expect(lien?.getAttribute('href')).toBe('/admin');
-    });
   });
 });

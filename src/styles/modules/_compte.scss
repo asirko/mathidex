@@ -1,0 +1,113 @@
+// Module compte : utilisateur connecté dans l'en-tête, et son menu d'actions.
+// Le menu se combine avec `panneau` : <div class="compte__menu panneau">.
+
+.compte {
+  position: relative;
+  flex: none;
+  min-width: 0;
+}
+
+.compte__bouton {
+  --coupe: 10px;
+  max-width: min(46vw, 280px);
+  min-height: var(--cible);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px 0 6px;
+  background: var(--panneau);
+  border: 1px solid var(--trait);
+  color: var(--texte);
+  font-weight: 600;
+  cursor: pointer;
+  clip-path: var(--forme-coupee);
+}
+
+.compte__bouton[aria-expanded='true'] {
+  border-color: var(--action);
+}
+
+.compte__pastille {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--action-doux);
+  color: var(--action);
+  font-family: var(--police-titre);
+  font-weight: 700;
+}
+
+.compte__nom {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.compte__chevron {
+  flex: none;
+  color: var(--texte-2);
+}
+
+.compte__menu {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 6px);
+  right: 0;
+  width: max-content;
+  min-width: 240px;
+  max-width: min(320px, calc(100vw - 32px));
+  display: grid;
+  padding: var(--esp);
+  filter: drop-shadow(0 8px 20px rgb(0 0 0 / 0.3));
+}
+
+.compte__identite {
+  display: grid;
+  gap: 2px;
+  padding: var(--esp) calc(var(--esp) * 1.5) calc(var(--esp) * 1.5);
+  margin-bottom: calc(var(--esp) / 2);
+  border-bottom: 1px solid var(--trait);
+  overflow-wrap: anywhere;
+}
+
+.compte__action {
+  min-height: var(--cible);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 calc(var(--esp) * 1.5);
+  background: none;
+  border: 0;
+  color: var(--texte);
+  font-size: var(--t-normal);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.compte__action:hover,
+.compte__action:focus-visible {
+  background: var(--action-doux);
+  outline: none;
+}
+
+.compte__action svg {
+  flex: none;
+  color: var(--texte-2);
+}
+
+// Téléphone : la pastille seule, le nom est dans le menu.
+@media (max-width: 479px) {
+  .compte__nom,
+  .compte__chevron {
+    display: none;
+  }
+
+  .compte__bouton {
+    padding: 0 6px;
+  }
+}
