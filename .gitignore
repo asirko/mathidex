@@ -47,6 +47,9 @@ Thumbs.db
 .firebase/
 .emulators-data/
 firebase-debug.log*
+.emulateurs.json
+firebase.emulateurs.json
+firebase.emulateurs-exec.json
 firestore-debug.log*
 ui-debug.log*
 database-debug.log*

@@ -4,9 +4,19 @@
 // N'écrit jamais dans le vrai projet : seules les adresses localhost sont utilisées.
 import { readFileSync } from 'node:fs';
 
+import { FICHIER_ETAT, portsApp } from './emulateurs/ports.mjs';
+
 const PROJET = JSON.parse(readFileSync('.firebaserc', 'utf8')).projects.default;
-const AUTH = 'http://127.0.0.1:9099';
-const FIRESTORE = 'http://127.0.0.1:8080';
+// Ports de cette copie du dépôt (ADR 0029), choisis par npm run emulators.
+let etat = null;
+try {
+  etat = JSON.parse(readFileSync(FICHIER_ETAT, 'utf8'));
+} catch {
+  // Pas de fichier d'état : ports de base.
+}
+const ports = portsApp(etat);
+const AUTH = `http://127.0.0.1:${ports.auth}`;
+const FIRESTORE = `http://127.0.0.1:${ports.firestore}`;
 const ENTETES = { 'Content-Type': 'application/json', Authorization: 'Bearer owner' };
 
 /** Comptes de test : adresses @example.com réservées, aucune vraie personne. */

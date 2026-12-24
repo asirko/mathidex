@@ -27,6 +27,7 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 | E0-10 | README en français (installation, émulateurs, déploiement, domaine) | E0-06 | ✅ |
 | E0-11 | Shell de l'app : layout tablette (portrait/paysage), navigation, thème | E0-01, D-02 | ✅ |
 | E0-12 | Charger Firebase à la demande (routes lazy) pour respecter le budget de 500 kB → [ADR 0026](../adr/0026-firebase-a-la-demande.md) | E4-02 | ✅ |
+| E0-13 | Émulateurs par copie du dépôt ([ADR 0029](../adr/0029-ports-emulateurs-par-copie.md)) : créneau de ports libre choisi au lancement, app, seed et tests des règles alignés, `npm run emulators:stop` qui arrête les orphelins | E0-07 | ✅ |
 
 ## D — Design (dans une session/discussion séparée)
 

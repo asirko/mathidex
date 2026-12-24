@@ -38,7 +38,8 @@ carte TCGdex → ajout en collection avec estimation de prix. Dépôt **public**
 
 ```
 npm start              # dev, branché sur les émulateurs
-npm run emulators      # Auth + Firestore + Hosting (UI :4000)
+npm run emulators      # Auth + Firestore + Hosting, ports propres à la copie (ADR 0029)
+npm run emulators:stop # arrête les émulateurs de cette copie, orphelins compris
 npm test               # tests unitaires (Vitest)
 npm run test:rules     # tests des règles Firestore (émulateur lancé automatiquement)
 npm run lint

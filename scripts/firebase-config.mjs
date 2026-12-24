@@ -3,6 +3,8 @@
 // (ignoré par git). Aucune clé API ne doit jamais être versionnée.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
+import { FICHIER_ETAT, portsApp } from './emulateurs/ports.mjs';
+
 const CIBLE = 'src/environments/firebase-config.ts';
 const CLE_EMULATEURS = 'cle-absente-emulateurs-uniquement';
 
@@ -28,6 +30,15 @@ if (!apiKey) {
   apiKey = CLE_EMULATEURS;
 }
 
+// Ports des émulateurs de cette copie du dépôt (ADR 0029), choisis par npm run emulators.
+let etatEmulateurs = null;
+try {
+  etatEmulateurs = JSON.parse(readFileSync(FICHIER_ETAT, 'utf8'));
+} catch {
+  // Pas encore lancés ici : ports de base.
+}
+const ports = portsApp(etatEmulateurs);
+
 const contenu = `// Fichier GÉNÉRÉ par scripts/firebase-config.mjs — ne pas modifier, ne jamais committer.
 import { FirebaseOptions } from 'firebase/app';
 
@@ -39,6 +50,9 @@ export const firebaseConfig: FirebaseOptions = {
   messagingSenderId: '692071303943',
   appId: '1:692071303943:web:41eaf694323cc7e3c813a2',
 };
+
+/** Ports des émulateurs Auth et Firestore de cette copie du dépôt (ADR 0029). */
+export const portsEmulateurs = { auth: ${ports.auth}, firestore: ${ports.firestore} };
 `;
 
 writeFileSync(CIBLE, contenu);

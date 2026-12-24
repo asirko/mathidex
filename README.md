@@ -33,8 +33,10 @@ npm ci
 | Commande | Rôle |
 | --- | --- |
 | `npm start` | Serveur de développement sur http://localhost:4200 (branché sur les émulateurs) |
-| `npm run emulators` | Émulateurs Auth, Firestore et Hosting (interface sur http://localhost:4000) |
+| `npm run emulators` | Émulateurs Auth, Firestore et Hosting, sur des ports propres à cette copie du dépôt (interface sur http://localhost:4000 par défaut) |
 | `npm run emulators:seed` | Comptes et données de test fictifs dans les émulateurs (à lancer quand ils tournent) |
+| `npm run emulators:stop` | Arrête les émulateurs de cette copie, y compris ceux restés orphelins |
+| `npm run emulators:ports` | Affiche les ports choisis pour cette copie |
 | `npm test` | Tests unitaires (Vitest), puis ceux des scripts (`npm run test:scripts`) |
 | `npm run test:rules` | Tests des règles Firestore (démarre l'émulateur Firestore tout seul) |
 | `npm run lint` | Lint (angular-eslint) |
@@ -62,6 +64,20 @@ On peut aussi créer d'autres comptes dans la popup, puis leur document
 `allowedUsers/<e-mail en minuscules>` et une collection dans l'interface de l'émulateur
 (http://localhost:4000, voir [Collections et membres](#collections-et-membres)). Les données
 des émulateurs sont conservées dans `.emulators-data/` (ignoré par git).
+
+#### Plusieurs copies du dépôt en même temps
+
+Chaque copie (dossier principal, worktrees) prend ses propres ports
+([ADR 0029](docs/adr/0029-ports-emulateurs-par-copie.md)) : le premier créneau libre parmi
+les ports de base décalés de 0, 10, 20… jusqu'à 90 (Auth 9099, Firestore 8080, UI 4000,
+Hosting 5000, ou 9109, 8090, 4010, 5010…). Le choix est retenu dans `.emulateurs.json`.
+L'app et le seed le suivent : lancer les émulateurs **avant** `npm start`. Pour imposer un
+créneau, ajouter `EMULATEURS_DECALAGE=20` au `.env`. `npm run test:rules` prend lui aussi
+un créneau libre, et peut donc tourner à côté.
+
+Si un terminal est fermé brutalement, l'émulateur Firestore (Java) peut rester actif.
+`npm run emulators:stop` arrête les processus de cette copie (et seulement eux).
+`npm run emulators` le fait aussi avant de démarrer.
 
 ### Tester le scan sans tablette
 

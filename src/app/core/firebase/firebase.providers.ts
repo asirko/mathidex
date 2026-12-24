@@ -8,6 +8,7 @@ import {
 } from '@angular/fire/firestore';
 
 import { environment } from '../../../environments/environment';
+import { portsEmulateurs } from '../../../environments/firebase-config';
 
 /**
  * Providers AngularFire (App, Auth, Firestore), branchés sur les émulateurs en
@@ -19,14 +20,17 @@ export const providersFirebase: (EnvironmentProviders)[] = [
   provideAuth(() => {
     const auth = getAuth();
     if (environment.useEmulators) {
-      connectAuthEmulator(auth, 'http://localhost:9099', { disableWarnings: true });
+      // Ports propres à cette copie du dépôt (ADR 0029), générés par scripts/firebase-config.mjs.
+      connectAuthEmulator(auth, `http://localhost:${portsEmulateurs.auth}`, {
+        disableWarnings: true,
+      });
     }
     return auth;
   }),
   provideFirestore(() => {
     const firestore = getFirestore();
     if (environment.useEmulators) {
-      connectFirestoreEmulator(firestore, 'localhost', 8080);
+      connectFirestoreEmulator(firestore, 'localhost', portsEmulateurs.firestore);
     }
     return firestore;
   }),
