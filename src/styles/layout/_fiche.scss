@@ -83,6 +83,31 @@
   display: block;
 }
 
+// Une version possédée (E6-08) : nom, prix et compteur, puis état et retrait.
+.l-fiche__version {
+  display: grid;
+  gap: var(--esp);
+  padding-bottom: calc(var(--esp) * 1.5);
+}
+
+.l-fiche__version + .l-fiche__version {
+  padding-top: calc(var(--esp) * 1.5);
+  border-top: 1px solid var(--trait);
+}
+
+.l-fiche__version .l-fiche__retirer {
+  justify-self: start;
+}
+
+.l-fiche__etat {
+  display: grid;
+  gap: calc(var(--esp) / 2);
+}
+
+.l-fiche__historique li.l-fiche__historique-titre {
+  font-size: var(--t-normal);
+}
+
 .l-fiche__choix {
   display: grid;
   gap: var(--esp);

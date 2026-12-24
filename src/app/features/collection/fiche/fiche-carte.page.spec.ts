@@ -45,12 +45,11 @@ describe('FicheCartePage', () => {
   let repository: {
     cartes$: Subject<CollectionCard[]>;
     modifier: ReturnType<typeof vi.fn>;
-    changerVariante: ReturnType<typeof vi.fn>;
+    ajouter: ReturnType<typeof vi.fn>;
     supprimer: ReturnType<typeof vi.fn>;
   };
   let estimer: ReturnType<typeof vi.fn>;
   let fixture: ComponentFixture<FicheCartePage>;
-  let navigate: ReturnType<typeof vi.spyOn>;
   let navigateByUrl: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
@@ -60,7 +59,7 @@ describe('FicheCartePage', () => {
     repository = {
       cartes$: flux,
       modifier: vi.fn(async () => undefined),
-      changerVariante: vi.fn(async () => ({ statut: 'change', id: 'sv03.5-199_reverse' })),
+      ajouter: vi.fn(async () => ({ statut: 'ajoutee', id: 'sv03.5-199_reverse' })),
       supprimer: vi.fn(async () => undefined),
     };
     estimer = vi.fn(async () => null);
@@ -90,7 +89,6 @@ describe('FicheCartePage', () => {
       this.open = false;
     };
     const router = TestBed.inject(Router);
-    navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
     navigateByUrl = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
     fixture = TestBed.createComponent(FicheCartePage);
     fixture.componentRef.setInput('id', 'sv03.5-199_holo');
@@ -147,12 +145,12 @@ describe('FicheCartePage', () => {
 
   it('change la quantité, sans descendre sous 1', async () => {
     await recevoir([carte()]);
-    expect(bouton('En retirer un')?.disabled).toBe(true);
-    bouton('En ajouter un')?.click();
+    expect(bouton('En retirer un en Holo')?.disabled).toBe(true);
+    bouton('En ajouter un en Holo')?.click();
     expect(repository.modifier).toHaveBeenCalledWith('sv03.5-199_holo', { quantity: 2 });
 
     await recevoir([carte({ quantity: 2 })]);
-    bouton('En retirer un')?.click();
+    bouton('En retirer un en Holo')?.click();
     expect(repository.modifier).toHaveBeenLastCalledWith('sv03.5-199_holo', { quantity: 1 });
   });
 
@@ -175,49 +173,77 @@ describe('FicheCartePage', () => {
     expect(bouton('Excellente')).toBeDefined();
   });
 
-  it('propose les versions connues de TCGdex et suit la carte dans sa nouvelle version', async () => {
+  it('montre chaque version possédée avec son prix et sa quantité', async () => {
+    const reverse = carte({
+      id: 'sv03.5-199_reverse',
+      variant: 'reverse',
+      quantity: 2,
+      estimatedPrice: { eur: 20, source: 'cardmarket', fetchedAt: ajout },
+    });
+    await recevoir([reverse, carte()]);
+    const versions = [...el().querySelectorAll('.l-fiche__version')];
+    expect(versions.map((v) => v.getAttribute('aria-label'))).toEqual([
+      'Version Reverse',
+      'Version Holo',
+    ]);
+    expect(versions[0].querySelector('output')?.textContent?.trim()).toBe('2');
+    expect(versions[0].textContent?.replace(/\s/g, ' ')).toContain('20,00 € l’une');
+    expect(texte().replace(/\s/g, ' ')).toContain('352,43 €');
+    expect(texte()).toContain('Pour tes 3 exemplaires');
+
+    bouton('En ajouter un en Reverse')?.click();
+    expect(repository.modifier).toHaveBeenCalledWith('sv03.5-199_reverse', { quantity: 3 });
+  });
+
+  it('ouvre la fiche depuis le tcgdexId de la carte', async () => {
+    fixture.componentRef.setInput('id', 'sv03.5-199');
+    await recevoir([carte()]);
+    expect(TestBed.inject(TitreEnteteService).titre()).toBe('Dracaufeu-ex');
+  });
+
+  it('ajoute une version connue de TCGdex pas encore possédée, avec son prix', async () => {
     estimer.mockResolvedValueOnce({ eur: 40, source: 'cardmarket', fetchedAt: ajout });
     await recevoir([carte()]);
-    const versions = [...el().querySelectorAll('[aria-labelledby="titre-variante"] .puce')];
-    expect(versions.map((b) => b.textContent?.trim())).toEqual(['Reverse', 'Holo']);
+    const ajouts = [...el().querySelectorAll('[aria-labelledby="titre-ajout"] .puce')];
+    expect(ajouts.map((b) => b.textContent?.trim())).toEqual(['+ Reverse']);
 
-    bouton('Reverse')?.click();
+    bouton('+ Reverse')?.click();
     await fixture.whenStable();
     expect(estimer).toHaveBeenCalledWith('sv03.5-199', 'reverse');
-    expect(repository.changerVariante).toHaveBeenCalledWith(carte(), 'reverse', {
-      eur: 40,
-      source: 'cardmarket',
-      fetchedAt: ajout,
-    });
-    expect(navigate).toHaveBeenCalledWith(['/collection', 'sv03.5-199_reverse'], {
-      replaceUrl: true,
+    expect(repository.ajouter).toHaveBeenCalledWith({
+      tcgdexId: 'sv03.5-199',
+      setId: 'sv03.5',
+      localId: '199',
+      name: 'Dracaufeu-ex',
+      imageUrl: 'https://assets.tcgdex.net/fr/sv/sv03.5/199',
+      variant: 'reverse',
+      estimatedPrice: { eur: 40, source: 'cardmarket', fetchedAt: ajout },
     });
   });
 
-  it('demande confirmation avant de ranger ensemble deux versions', async () => {
-    const reverse = carte({ id: 'sv03.5-199_reverse', variant: 'reverse', quantity: 2 });
-    repository.changerVariante.mockResolvedValueOnce({ statut: 'dejaPresente', carte: reverse });
-    await recevoir([carte(), reverse]);
+  it('ne propose plus d’ajout quand toutes les versions sont là', async () => {
+    await recevoir([carte(), carte({ id: 'sv03.5-199_reverse', variant: 'reverse' })]);
+    expect(el().querySelector('[aria-labelledby="titre-ajout"]')).toBeNull();
+  });
 
-    bouton('Reverse')?.click();
-    await fixture.whenStable();
+  it('retire une version parmi d’autres sans quitter la fiche', async () => {
+    await recevoir([carte(), carte({ id: 'sv03.5-199_reverse', variant: 'reverse' })]);
+    bouton('Retirer la version Reverse')?.click();
     fixture.detectChanges();
-    const dialogue = el().querySelector<HTMLDialogElement>('dialog[aria-labelledby="titre-fusion"]')!;
-    expect(dialogue.open).toBe(true);
-    expect(dialogue.textContent).toContain('Tu auras alors 3 exemplaires en Reverse.');
-    expect(navigate).not.toHaveBeenCalled();
-
-    bouton('Oui, les ranger ensemble')?.click();
+    const dialogue = el().querySelector<HTMLDialogElement>(
+      'dialog[aria-labelledby="titre-suppression"]',
+    )!;
+    expect(dialogue.textContent).toContain('Retirer Dracaufeu-ex en Reverse ?');
+    bouton('Oui, la retirer')?.click();
     await fixture.whenStable();
-    expect(repository.changerVariante).toHaveBeenLastCalledWith(carte(), 'reverse', null, true);
-    expect(navigate).toHaveBeenCalledWith(['/collection', 'sv03.5-199_reverse'], {
-      replaceUrl: true,
-    });
+    expect(repository.supprimer).toHaveBeenCalledWith('sv03.5-199_reverse');
+    expect(navigateByUrl).not.toHaveBeenCalled();
   });
 
   it('retire la carte après confirmation et revient à la collection', async () => {
     await recevoir([carte({ quantity: 3 })]);
     bouton('Retirer de ma collection')?.click();
+    fixture.detectChanges();
     const dialogue = el().querySelector<HTMLDialogElement>(
       'dialog[aria-labelledby="titre-suppression"]',
     )!;
@@ -229,6 +255,7 @@ describe('FicheCartePage', () => {
     expect(repository.supprimer).not.toHaveBeenCalled();
 
     bouton('Retirer de ma collection')?.click();
+    fixture.detectChanges();
     bouton('Oui, la retirer')?.click();
     await fixture.whenStable();
     expect(repository.supprimer).toHaveBeenCalledWith('sv03.5-199_holo');
@@ -238,7 +265,7 @@ describe('FicheCartePage', () => {
   it('affiche l’erreur d’une écriture refusée', async () => {
     repository.modifier.mockRejectedValueOnce(new EcritureRefusee('Aucune collection ouverte.'));
     await recevoir([carte()]);
-    bouton('En ajouter un')?.click();
+    bouton('En ajouter un en Holo')?.click();
     await fixture.whenStable();
     fixture.detectChanges();
     expect(el().querySelector('[role="alert"]')?.textContent).toContain('Aucune collection ouverte.');

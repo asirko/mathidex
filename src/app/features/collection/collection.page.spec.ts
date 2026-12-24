@@ -97,6 +97,21 @@ describe('CollectionPage', () => {
     expect(evoli.textContent).toContain('Prix inconnu');
   });
 
+  it('regroupe les versions d’une même carte dans une seule vignette', async () => {
+    await recevoir([
+      carte({ id: 'pika_normal', tcgdexId: 'pika', name: 'Pikachu', quantity: 2, estimatedPrice: estime(1) }),
+      carte({ id: 'pika_reverse', tcgdexId: 'pika', name: 'Pikachu', variant: 'reverse', estimatedPrice: estime(4) }),
+    ]);
+    const vignettes = [...el().querySelectorAll('a.carte')];
+    expect(vignettes).toHaveLength(1);
+    expect(vignettes[0].getAttribute('href')).toBe('/collection/pika');
+    expect(vignettes[0].querySelector('.carte__qte')?.textContent?.trim()).toBe('×3');
+    expect(vignettes[0].querySelector('.carte__variante')?.textContent?.trim()).toBe('2 versions');
+    expect(sans(vignettes[0].querySelector('.euros')?.textContent?.trim())).toBe('4,00 €');
+    expect(texte()).toContain('1 carte différente, 3 en tout');
+    expect(sans(el().querySelector('.l-cartes__total')?.textContent?.trim())).toBe('6,00 €');
+  });
+
   it('ouvre la fiche d’une carte en la touchant', async () => {
     await recevoir(cartes);
     const liens = [...el().querySelectorAll('a.carte')].map((a) => a.getAttribute('href'));

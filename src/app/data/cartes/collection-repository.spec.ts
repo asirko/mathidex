@@ -11,7 +11,6 @@ import {
   CollectionRepository,
   EcritureRefusee,
   NouvelleCarte,
-  planifierChangementVariante,
   preparerModification,
   idCarte,
   preparerAjout,
@@ -132,7 +131,6 @@ describe('CollectionRepository', () => {
       incrementer: vi.fn(async () => undefined),
       majPrix: vi.fn(async () => undefined),
       modifier: vi.fn(async () => undefined),
-      changerVariante: vi.fn(async () => undefined),
       supprimer: vi.fn(async () => undefined),
     };
     TestBed.configureTestingModule({
@@ -297,8 +295,6 @@ describe('CollectionRepository', () => {
   });
 
   describe('fiche carte (E6-05)', () => {
-    const carte = { id: 'base1-58_normal', ...preparerAjout(pikachu, maintenant), quantity: 2 };
-
     it('modifie la quantité et l’état, ou retire l’état', async () => {
       const repo = creer();
       await repo.modifier('p1', { quantity: 3 });
@@ -315,61 +311,7 @@ describe('CollectionRepository', () => {
       const repo = creer();
       active.set({ id: 'z', name: 'Zoé', role: 'viewer' });
       await expect(repo.modifier('p1', { quantity: 3 })).rejects.toThrow(EcritureRefusee);
-      await expect(repo.changerVariante(carte, 'holo', null)).rejects.toThrow(EcritureRefusee);
       expect(firestore.modifier).not.toHaveBeenCalled();
-      expect(firestore.changerVariante).not.toHaveBeenCalled();
-    });
-
-    it('déplace la carte vers une variante absente', async () => {
-      const repo = creer();
-      await expect(repo.changerVariante(carte, 'reverse', null)).resolves.toEqual({
-        statut: 'change',
-        id: 'base1-58_reverse',
-      });
-      expect(firestore.lire).toHaveBeenCalledWith('m', 'base1-58_reverse');
-      expect(firestore.changerVariante).toHaveBeenCalledWith(
-        'm',
-        planifierChangementVariante(carte, 'reverse', null, null),
-      );
-    });
-
-    it('demande confirmation avant de fusionner avec une variante déjà là', async () => {
-      const repo = creer();
-      const reverse = { ...preparerAjout({ ...pikachu, variant: 'reverse' }, maintenant) };
-      firestore.lire.mockResolvedValue(reverse);
-
-      await expect(repo.changerVariante(carte, 'reverse', null)).resolves.toEqual({
-        statut: 'dejaPresente',
-        carte: { id: 'base1-58_reverse', ...reverse },
-      });
-      expect(firestore.changerVariante).not.toHaveBeenCalled();
-
-      await repo.changerVariante(carte, 'reverse', null, true);
-      expect(firestore.changerVariante).toHaveBeenCalledWith('m', {
-        type: 'fusion',
-        ancienId: 'base1-58_normal',
-        nouvelId: 'base1-58_reverse',
-        champs: { quantity: 3 },
-      });
-    });
-
-    it('ne fusionne pas avec une variante déjà là mais illisible', async () => {
-      const repo = creer();
-      firestore.lire.mockResolvedValue({ name: 'Sans le reste' });
-      await expect(repo.changerVariante(carte, 'holo', null, true)).rejects.toThrow(
-        EcritureRefusee,
-      );
-      expect(firestore.changerVariante).not.toHaveBeenCalled();
-    });
-
-    it('n’écrit rien si la variante ne change pas', async () => {
-      const repo = creer();
-      await expect(repo.changerVariante(carte, 'normal', null)).resolves.toEqual({
-        statut: 'change',
-        id: 'base1-58_normal',
-      });
-      expect(firestore.lire).not.toHaveBeenCalled();
-      expect(firestore.changerVariante).not.toHaveBeenCalled();
     });
   });
 });
@@ -394,67 +336,5 @@ describe('modification depuis la fiche', () => {
       {},
     ];
     for (const m of invalides) expect(() => preparerModification(m)).toThrow(EcritureRefusee);
-  });
-});
-
-describe('changement de variante', () => {
-  const estimation = { eur: 4.5, source: 'cardmarket' as const, fetchedAt: maintenant };
-  const avant = new Date('2026-11-01T10:00:00Z');
-  const carte = {
-    id: 'base1-58_normal',
-    ...preparerAjout(pikachu, avant),
-    quantity: 2,
-    condition: 'good' as const,
-    estimatedPrice: { eur: 1, source: 'cardmarket' as const, fetchedAt: avant },
-    verifiedPrice: { eur: 2, verifiedAt: avant },
-    priceHistory: [{ eur: 1, date: avant }],
-  };
-
-  it('déplace la carte : date, quantité et état gardés, prix de la nouvelle variante', () => {
-    expect(planifierChangementVariante(carte, 'holo', null, estimation)).toEqual({
-      type: 'deplacement',
-      ancienId: 'base1-58_normal',
-      nouvelId: 'base1-58_holo',
-      donnees: {
-        ...preparerAjout({ ...pikachu, variant: 'holo', estimatedPrice: estimation }, avant),
-        quantity: 2,
-        condition: 'good',
-      },
-    });
-  });
-
-  it('omet l’état absent (Firestore refuse undefined)', () => {
-    const sansEtat = { ...carte, condition: undefined };
-    const plan = planifierChangementVariante(sansEtat, 'holo', null, null);
-    expect(plan.type === 'deplacement' && 'condition' in plan.donnees).toBe(false);
-  });
-
-  it('fusionne : quantités additionnées, état de la carte existante prioritaire', () => {
-    const existante = {
-      ...carte,
-      id: 'base1-58_reverse',
-      variant: 'reverse' as const,
-      quantity: 1,
-      condition: 'mint' as const,
-    };
-    expect(planifierChangementVariante(carte, 'reverse', existante, estimation)).toEqual({
-      type: 'fusion',
-      ancienId: 'base1-58_normal',
-      nouvelId: 'base1-58_reverse',
-      champs: { quantity: 3, condition: 'mint' },
-    });
-
-    const sansEtat = { ...existante, condition: undefined };
-    const plan = planifierChangementVariante(carte, 'reverse', sansEtat, estimation);
-    expect(plan.type === 'fusion' && plan.champs.condition).toBe('good');
-  });
-
-  it('refuse la même variante ou une variante inconnue', () => {
-    expect(() => planifierChangementVariante(carte, 'normal', null, null)).toThrow(
-      EcritureRefusee,
-    );
-    expect(() => planifierChangementVariante(carte, 'shiny' as never, null, null)).toThrow(
-      EcritureRefusee,
-    );
   });
 });

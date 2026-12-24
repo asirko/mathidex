@@ -7,13 +7,14 @@ import { CollectionActiveService } from '../../core/collection-active.service';
 import { CollectionCard, LIBELLES_VARIANT } from '../../data/cartes/collection-card.models';
 import { CollectionRepository } from '../../data/cartes/collection-repository';
 import {
+  GroupeCarte,
   LIBELLES_TRI,
   TRIS,
   Tri,
   compter,
   filtrer,
   formaterEuros,
-  prixAffiche,
+  regrouperParCarte,
   resumer,
   trier,
   urlVignette,
@@ -24,33 +25,39 @@ type EtatCartes =
   | { statut: 'erreur' }
   | { statut: 'pret'; cartes: CollectionCard[] };
 
-/** Vignette prête à afficher. */
+/** Vignette prête à afficher : une carte, toutes versions regroupées (ADR 0032). */
 interface Vignette {
+  /** `tcgdexId` de la carte : l'URL de sa fiche. */
   id: string;
   nom: string;
   numero: string;
   image: string | null;
+  /** Exemplaires, toutes versions comprises. */
   quantite: number;
-  /** Libellé de la variante, sauf pour une carte normale. */
+  /** « Reverse » pour une seule version autre que la normale, « 2 versions », sinon `null`. */
   variante: string | null;
+  /** Prix unitaire de la version la plus chère. */
   prix: string | null;
 }
 
-function versVignette(carte: CollectionCard): Vignette {
-  const prix = prixAffiche(carte);
+function versVignette(carte: GroupeCarte): Vignette {
+  const [premiere] = carte.versions;
+  let variante: string | null = null;
+  if (carte.versions.length > 1) variante = compter(carte.versions.length, 'version');
+  else if (premiere.variant !== 'normal') variante = LIBELLES_VARIANT[premiere.variant];
   return {
     id: carte.id,
     nom: carte.name,
     numero: carte.localId,
     image: urlVignette(carte.imageUrl),
-    quantite: carte.quantity,
-    variante: carte.variant === 'normal' ? null : LIBELLES_VARIANT[carte.variant],
-    prix: prix === null ? null : formaterEuros(prix),
+    quantite: carte.quantite,
+    variante,
+    prix: carte.prixMax === null ? null : formaterEuros(carte.prixMax),
   };
 }
 
 /**
- * Page collection (E6-04) : les cartes de la collection active en grille, avec recherche,
+ * Page collection (E6-04, E6-08) : les cartes de la collection active en grille, avec recherche,
  * tri et total estimé (le prix vérifié prime sur l'estimation). Calculs dans
  * `collection-vue.ts` ; style global : layout `l-cartes`, modules `grille`, `carte`,
  * `recherche`, `puce` (ADR 0015).
@@ -95,8 +102,10 @@ export class CollectionPage {
   protected readonly resume = computed(() => resumer(this.cartes()));
   protected readonly total = computed(() => formaterEuros(this.resume().totalEur));
 
+  private readonly groupes = computed(() => regrouperParCarte(this.cartes()));
+
   protected readonly vignettes = computed(() =>
-    trier(filtrer(this.cartes(), this.recherche()), this.tri()).map(versVignette),
+    trier(filtrer(this.groupes(), this.recherche()), this.tri()).map(versVignette),
   );
 
   protected readonly compte = computed(() => {

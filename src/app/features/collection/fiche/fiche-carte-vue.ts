@@ -1,6 +1,6 @@
 /**
- * Calculs de la fiche carte (E6-05) : textes, rang de prix, historique, variantes
- * proposées. Fonctions pures.
+ * Calculs de la fiche carte (E6-05, E6-08) : textes, rang de prix, historique, versions
+ * à ajouter. Fonctions pures.
  */
 
 import {
@@ -12,7 +12,13 @@ import {
   Variant,
 } from '../../../data/cartes/collection-card.models';
 import { TcgdexVariants } from '../../../data/tcgdex/tcgdex.models';
-import { compter, formaterEuros, prixAffiche, urlVignette } from '../collection-vue';
+import {
+  GroupeCarte,
+  formaterEuros,
+  prixAffiche,
+  urlVignette,
+  valeurTotale,
+} from '../collection-vue';
 
 const MOIS = [
   'janvier',
@@ -69,6 +75,32 @@ export function prixFiche(carte: CollectionCard, maintenant: Date): PrixFiche {
   return { montant: null, source: 'Cardmarket n’a pas encore de prix pour cette carte.' };
 }
 
+/**
+ * Bloc « Elle vaut » d'une carte et de toutes ses versions (ADR 0032) : le prix unitaire
+ * pour un seul exemplaire, sinon la valeur de tous les exemplaires.
+ */
+export function valeurFiche(carte: GroupeCarte, maintenant: Date): PrixFiche {
+  if (carte.quantite === 1) return prixFiche(carte.versions[0], maintenant);
+  const avecPrix = carte.versions.filter((v) => prixAffiche(v) !== null);
+  if (avecPrix.length === 0) {
+    return { montant: null, source: 'Cardmarket n’a pas encore de prix pour cette carte.' };
+  }
+  const exemplaires = `Pour tes ${carte.quantite} exemplaires`;
+  return {
+    montant: formaterEuros(valeurTotale(carte.versions)),
+    source:
+      avecPrix.length < carte.versions.length
+        ? `${exemplaires}, sans les versions au prix inconnu`
+        : exemplaires,
+  };
+}
+
+/** Prix unitaire d'une version, sur sa ligne : « 12,50 € l'une », « Prix inconnu ». */
+export function prixVersion(carte: CollectionCard): string {
+  const prix = prixAffiche(carte);
+  return prix === null ? 'Prix inconnu' : `${formaterEuros(prix)} l’une`;
+}
+
 /** Ligne de l'historique des prix. */
 export interface LignePrix {
   date: string;
@@ -87,16 +119,16 @@ export function historiqueFiche(carte: CollectionCard, maintenant: Date): LigneP
 }
 
 /**
- * Rang de la carte parmi les cartes de la collection qui ont un prix, au prix unitaire
- * affiché : 1 pour la plus chère, à égalité avec celles du même prix. `null` sans prix.
+ * Rang de la carte parmi les cartes de la collection qui ont un prix, au prix unitaire de
+ * leur version la plus chère (comme le tri de la collection) : 1 pour la plus chère, à
+ * égalité avec celles du même prix. `null` sans prix.
  */
-export function rangPrix(carte: CollectionCard, cartes: readonly CollectionCard[]): number | null {
-  const prix = prixAffiche(carte);
+export function rangPrix(carte: GroupeCarte, cartes: readonly GroupeCarte[]): number | null {
+  const prix = carte.prixMax;
   if (prix === null) return null;
-  const plusCheres = cartes.filter((c) => {
-    const p = prixAffiche(c);
-    return c.id !== carte.id && p !== null && p > prix;
-  }).length;
+  const plusCheres = cartes.filter(
+    (c) => c.id !== carte.id && c.prixMax !== null && c.prixMax > prix,
+  ).length;
   return plusCheres + 1;
 }
 
@@ -107,15 +139,25 @@ export function texteRang(rang: number | null): string | null {
 }
 
 /**
- * Variantes proposées pour la carte : celles que TCGdex connaît pour elle, plus sa
- * variante actuelle ; toutes quand TCGdex n'est pas disponible. Dans l'ordre de `VARIANTS`.
+ * Versions que l'on peut ajouter à la carte : celles que TCGdex connaît pour elle (toutes
+ * quand TCGdex n'est pas disponible), moins celles déjà possédées. Dans l'ordre de `VARIANTS`.
  */
-export function variantesProposees(
-  carte: Pick<CollectionCard, 'variant'>,
+export function versionsAjoutables(
+  possedees: readonly Variant[],
   tcgdex: TcgdexVariants | undefined,
 ): Variant[] {
-  if (!tcgdex) return [...VARIANTS];
-  return VARIANTS.filter((v) => v === carte.variant || tcgdex[v]);
+  return VARIANTS.filter((v) => !possedees.includes(v) && (!tcgdex || tcgdex[v]));
+}
+
+/**
+ * `tcgdexId` de la carte d'une URL `/collection/:id` : l'id lui-même, ou celui d'un ancien
+ * lien vers une version (`<tcgdexId>_<variant>`, ADR 0023).
+ */
+export function tcgdexIdDeLUrl(id: string): string {
+  for (const v of VARIANTS) {
+    if (id.endsWith(`_${v}`) && id.length > v.length + 1) return id.slice(0, -(v.length + 1));
+  }
+  return id;
 }
 
 /**
@@ -140,31 +182,25 @@ export interface TexteConfirmation {
   annuler: string;
 }
 
-export function texteSuppression(carte: Pick<CollectionCard, 'name' | 'quantity'>): TexteConfirmation {
+/**
+ * Confirmation avant de retirer une version. `seule` : c'est la dernière version de la
+ * carte, qui quitte alors la collection.
+ */
+export function texteSuppression(
+  carte: Pick<CollectionCard, 'name' | 'quantity' | 'variant'>,
+  seule: boolean,
+): TexteConfirmation {
   const exemplaires =
     carte.quantity > 1
       ? `Tes ${carte.quantity} exemplaires disparaîtront de ta collection.`
       : 'Elle disparaîtra de ta collection.';
   return {
-    titre: `Retirer ${carte.name} ?`,
+    titre: seule
+      ? `Retirer ${carte.name} ?`
+      : `Retirer ${carte.name} en ${LIBELLES_VARIANT[carte.variant]} ?`,
     texte: `${exemplaires} Les cartes en papier, elles, ne bougent pas !`,
     confirmer: 'Oui, la retirer',
     annuler: 'Non, la garder',
-  };
-}
-
-/** Confirmation quand la nouvelle variante est déjà dans la collection. */
-export function texteFusion(
-  carte: Pick<CollectionCard, 'name' | 'quantity'>,
-  existante: Pick<CollectionCard, 'quantity' | 'variant'>,
-): TexteConfirmation {
-  const version = LIBELLES_VARIANT[existante.variant];
-  const total = existante.quantity + carte.quantity;
-  return {
-    titre: `Tu as déjà ${carte.name} en ${version}`,
-    texte: `On les range ensemble ? Tu auras alors ${compter(total, 'exemplaire')} en ${version}.`,
-    confirmer: 'Oui, les ranger ensemble',
-    annuler: 'Non, annuler',
   };
 }
 

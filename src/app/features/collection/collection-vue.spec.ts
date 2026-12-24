@@ -5,6 +5,7 @@ import {
   formaterEuros,
   normaliserRecherche,
   prixAffiche,
+  regrouperParCarte,
   resumer,
   trier,
   urlVignette,
@@ -28,7 +29,9 @@ function carte(partiel: Partial<CollectionCard> & { id: string }): CollectionCar
 
 const estime = (eur: number) => ({ eur, source: 'cardmarket' as const, fetchedAt: new Date() });
 const verifie = (eur: number) => ({ eur, verifiedAt: new Date() });
-const ids = (cartes: CollectionCard[]) => cartes.map((c) => c.id);
+const ids = (cartes: { id: string }[]) => cartes.map((c) => c.id);
+/** Une carte par groupe : chaque `id` de test est aussi le `tcgdexId`. */
+const groupes = (cartes: CollectionCard[]) => regrouperParCarte(cartes);
 
 describe('prixAffiche', () => {
   it('prend le prix vérifié avant le prix estimé', () => {
@@ -72,6 +75,14 @@ describe('resumer', () => {
     expect(resume).toEqual({ totalEur: 12.8, differentes: 3, exemplaires: 6, sansPrix: 1 });
   });
 
+  it('compte une seule carte différente pour plusieurs versions', () => {
+    const resume = resumer([
+      carte({ id: 'a_normal', tcgdexId: 'a', estimatedPrice: estime(1), quantity: 2 }),
+      carte({ id: 'a_reverse', tcgdexId: 'a', variant: 'reverse' }),
+    ]);
+    expect(resume).toEqual({ totalEur: 2, differentes: 1, exemplaires: 3, sansPrix: 1 });
+  });
+
   it('vaut zéro pour une collection vide', () => {
     expect(resumer([])).toEqual({ totalEur: 0, differentes: 0, exemplaires: 0, sansPrix: 0 });
   });
@@ -83,13 +94,42 @@ describe('normaliserRecherche', () => {
   });
 });
 
-describe('filtrer', () => {
+describe('regrouperParCarte', () => {
   const cartes = [
+    carte({ id: 'a_reverse', tcgdexId: 'a', variant: 'reverse', estimatedPrice: estime(5), addedAt: new Date('2026-12-10'), imageUrl: '' }),
+    carte({ id: 'b_normal', tcgdexId: 'b', name: 'Pikachu' }),
+    carte({ id: 'a_normal', tcgdexId: 'a', quantity: 2, estimatedPrice: estime(1), addedAt: new Date('2026-12-02') }),
+  ];
+
+  it('regroupe les versions d’une carte, dans l’ordre des variantes', () => {
+    const [a, b] = regrouperParCarte(cartes);
+    expect(a.id).toBe('a');
+    expect(ids(a.versions)).toEqual(['a_normal', 'a_reverse']);
+    expect(a.quantite).toBe(3);
+    expect(b.id).toBe('b');
+    expect(ids(b.versions)).toEqual(['b_normal']);
+  });
+
+  it('retient le prix de la version la plus chère et les dates extrêmes', () => {
+    const [a, b] = regrouperParCarte(cartes);
+    expect(a.prixMax).toBe(5);
+    expect(a.dernierAjout).toEqual(new Date('2026-12-10'));
+    expect(a.premierAjout).toEqual(new Date('2026-12-02'));
+    expect(b.prixMax).toBeNull();
+  });
+
+  it('prend l’image d’une version qui en a une', () => {
+    expect(regrouperParCarte(cartes)[0].imageUrl).toBe('https://assets.tcgdex.net/fr/sv/sv03.5/001');
+  });
+});
+
+describe('filtrer', () => {
+  const cartes = groupes([
     carte({ id: 'dracaufeu', name: 'Dracaufeu-ex', localId: '199' }),
     carte({ id: 'mega', name: 'Méga-Dracaufeu X-ex', localId: '013' }),
     carte({ id: 'pika', name: 'Pikachu', localId: '025' }),
     carte({ id: 'tg', name: 'Évoli', localId: 'TG05' }),
-  ];
+  ]);
 
   it('renvoie tout pour une recherche vide', () => {
     expect(ids(filtrer(cartes, '   '))).toEqual(['dracaufeu', 'mega', 'pika', 'tg']);
@@ -122,13 +162,13 @@ describe('filtrer', () => {
 });
 
 describe('trier', () => {
-  const cartes = [
+  const cartes = groupes([
     carte({ id: 'sans-prix', name: 'Abo', addedAt: new Date('2026-12-03') }),
     carte({ id: 'chere', name: 'Dracaufeu', estimatedPrice: estime(40), addedAt: new Date('2026-11-01') }),
     carte({ id: 'verifiee', name: 'Mew', estimatedPrice: estime(1), verifiedPrice: verifie(60), addedAt: new Date('2026-12-02') }),
     carte({ id: 'egale', name: 'Carapuce', estimatedPrice: estime(40), addedAt: new Date('2026-10-01') }),
     carte({ id: 'eclair', name: 'électhor', estimatedPrice: estime(2), addedAt: new Date('2026-12-01') }),
-  ];
+  ]);
 
   it('les plus chères : prix affiché décroissant, sans prix à la fin, puis par nom', () => {
     expect(ids(trier(cartes, 'prix'))).toEqual(['verifiee', 'egale', 'chere', 'eclair', 'sans-prix']);
@@ -143,11 +183,20 @@ describe('trier', () => {
   });
 
   it('à nom égal, par numéro dans l’ordre naturel', () => {
-    const memeNom = [
+    const memeNom = groupes([
       carte({ id: 'n10', name: 'Pikachu', localId: '10' }),
       carte({ id: 'n9', name: 'Pikachu', localId: '9' }),
-    ];
+    ]);
     expect(ids(trier(memeNom, 'nom'))).toEqual(['n9', 'n10']);
+  });
+
+  it('classe une carte au prix de sa version la plus chère', () => {
+    const versions = groupes([
+      carte({ id: 'x_normal', tcgdexId: 'x', name: 'Abra', estimatedPrice: estime(1) }),
+      carte({ id: 'x_reverse', tcgdexId: 'x', name: 'Abra', variant: 'reverse', estimatedPrice: estime(9) }),
+      carte({ id: 'y', name: 'Zarbi', estimatedPrice: estime(5) }),
+    ]);
+    expect(ids(trier(versions, 'prix'))).toEqual(['x', 'y']);
   });
 
   it('ne modifie pas la liste reçue', () => {

@@ -12,7 +12,6 @@ import {
   query,
   setDoc,
   updateDoc,
-  writeBatch,
 } from '@angular/fire/firestore';
 
 import type { CartesFirestore } from './collection-repository';
@@ -44,14 +43,6 @@ export function cartesFirestore(): CartesFirestore {
         ...(quantity !== undefined && { quantity }),
         ...(condition !== undefined && { condition: condition ?? deleteField() }),
       }),
-    changerVariante: (collectionId, changement) => {
-      const lot = writeBatch(firestore);
-      const nouvelle = doc(cartes(collectionId), changement.nouvelId);
-      if (changement.type === 'deplacement') lot.set(nouvelle, changement.donnees);
-      else lot.update(nouvelle, changement.champs);
-      lot.delete(doc(cartes(collectionId), changement.ancienId));
-      return lot.commit();
-    },
     supprimer: (collectionId, carteId) => deleteDoc(doc(cartes(collectionId), carteId)),
   };
 }

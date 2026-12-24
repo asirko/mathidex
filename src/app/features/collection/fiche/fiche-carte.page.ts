@@ -19,7 +19,6 @@ import {
   CONDITIONS,
   CollectionCard,
   Condition,
-  EstimatedPrice,
   LIBELLES_CONDITION,
   LIBELLES_VARIANT,
   Variant,
@@ -29,19 +28,20 @@ import { PrixEstimeService } from '../../../data/prix/prix-estime.service';
 import { TcgdexCard } from '../../../data/tcgdex/tcgdex.models';
 import { TcgdexService } from '../../../data/tcgdex/tcgdex.service';
 import { TitreEnteteService } from '../../../layout/shell/titre-entete.service';
+import { regrouperParCarte } from '../collection-vue';
 import {
-  TexteConfirmation,
   conditionsProposees,
   formaterDateLongue,
   historiqueFiche,
   numeroImprime,
-  prixFiche,
+  prixVersion,
   rangPrix,
-  texteFusion,
+  tcgdexIdDeLUrl,
   texteRang,
   texteSuppression,
   urlImageFiche,
-  variantesProposees,
+  valeurFiche,
+  versionsAjoutables,
 } from './fiche-carte-vue';
 
 type EtatCartes =
@@ -49,16 +49,10 @@ type EtatCartes =
   | { statut: 'erreur' }
   | { statut: 'pret'; cartes: CollectionCard[] };
 
-/** Fusion en attente de la confirmation de l'enfant. */
-interface FusionEnAttente {
-  variante: Variant;
-  estimation: EstimatedPrice | null;
-  texte: TexteConfirmation;
-}
-
 /**
- * Fiche d'une carte de la collection (E6-05, maquette D-02 carte.html) : image, prix et
- * historique, quantité, état, variante, suppression. Un lecteur la voit sans les
+ * Fiche d'une carte de la collection (E6-05, E6-08, maquette D-02 carte.html) : image,
+ * valeur, et chaque version possédée avec son prix, sa quantité, son état et son
+ * historique ; ajout et retrait de versions (ADR 0032). Un lecteur la voit sans les
  * boutons de modification (ADR 0017). Calculs dans `fiche-carte-vue.ts` ; style global :
  * layout `l-fiche`, modules `panneau`, `compteur`, `puce`, `dialogue` (ADR 0015).
  */
@@ -76,7 +70,7 @@ export class FicheCartePage {
   private readonly titreEntete = inject(TitreEnteteService).titre;
   protected readonly collections = inject(CollectionActiveService);
 
-  /** Id du document de la carte, depuis l'URL `/collection/:id`. */
+  /** `tcgdexId` de la carte (ou id d'une de ses versions), depuis l'URL `/collection/:id`. */
   readonly id = input.required<string>();
 
   protected readonly libellesVariant = LIBELLES_VARIANT;
@@ -84,7 +78,6 @@ export class FicheCartePage {
 
   private readonly confirmationSuppression =
     viewChild<ElementRef<HTMLDialogElement>>('dialogueSuppression');
-  private readonly confirmationFusion = viewChild<ElementRef<HTMLDialogElement>>('dialogueFusion');
 
   private readonly etat = toSignal(
     this.repository.cartes$.pipe(
@@ -96,15 +89,19 @@ export class FicheCartePage {
   );
 
   protected readonly statut = computed(() => this.etat().statut);
-  private readonly cartes = computed(() => {
+  private readonly groupes = computed(() => {
     const etat = this.etat();
-    return etat.statut === 'pret' ? etat.cartes : [];
+    return etat.statut === 'pret' ? regrouperParCarte(etat.cartes) : [];
   });
-  protected readonly carte = computed(() => this.cartes().find((c) => c.id === this.id()) ?? null);
+  /** La carte et toutes ses versions possédées. */
+  protected readonly carte = computed(() => {
+    const tcgdexId = tcgdexIdDeLUrl(this.id());
+    return this.groupes().find((g) => g.id === tcgdexId) ?? null;
+  });
 
-  /** Fiche TCGdex (extension, rareté, variantes existantes), facultative. */
+  /** Fiche TCGdex (extension, rareté, versions existantes), facultative. */
   private readonly infos = toSignal(
-    toObservable(computed(() => this.carte()?.tcgdexId ?? null)).pipe(
+    toObservable(computed(() => this.carte()?.id ?? null)).pipe(
       distinctUntilChanged(),
       switchMap((tcgdexId) =>
         tcgdexId
@@ -127,43 +124,66 @@ export class FicheCartePage {
   });
 
   private readonly maintenant = new Date();
-  protected readonly prix = computed(() => {
+  protected readonly valeur = computed(() => {
     const carte = this.carte();
-    return carte ? prixFiche(carte, this.maintenant) : null;
-  });
-  protected readonly historique = computed(() => {
-    const carte = this.carte();
-    return carte ? historiqueFiche(carte, this.maintenant) : [];
+    return carte ? valeurFiche(carte, this.maintenant) : null;
   });
   protected readonly ajouteeLe = computed(() => {
     const carte = this.carte();
-    return carte ? formaterDateLongue(carte.addedAt) : '';
+    return carte ? formaterDateLongue(carte.premierAjout) : '';
   });
   protected readonly rang = computed(() => {
     const carte = this.carte();
-    return carte ? texteRang(rangPrix(carte, this.cartes())) : null;
+    return carte ? texteRang(rangPrix(carte, this.groupes())) : null;
   });
 
-  protected readonly variantes = computed(() => {
+  /** Versions dont l'enfant a demandé tous les états. */
+  private readonly tousLesEtats = signal<ReadonlySet<Variant>>(new Set());
+
+  /** Une ligne par version possédée. */
+  protected readonly versions = computed(() => {
     const carte = this.carte();
-    return carte ? variantesProposees(carte, this.infos()?.variants) : [];
+    if (!carte) return [];
+    const tous = this.tousLesEtats();
+    return carte.versions.map((version) => {
+      const etats = conditionsProposees(version.condition, tous.has(version.variant));
+      return {
+        carte: version,
+        libelle: LIBELLES_VARIANT[version.variant],
+        prix: prixVersion(version),
+        etats,
+        etatsCaches: etats.length < CONDITIONS.length,
+        historique: historiqueFiche(version, this.maintenant),
+      };
+    });
   });
-  protected readonly tousLesEtats = signal(false);
-  protected readonly etats = computed(() =>
-    conditionsProposees(this.carte()?.condition, this.tousLesEtats()),
+  /** Historiques de prix à montrer : ceux des versions dont le prix a changé. */
+  protected readonly historiques = computed(() =>
+    this.versions().filter((v) => v.historique.length > 1),
   );
-  protected readonly etatsCaches = computed(() => this.etats().length < CONDITIONS.length);
 
-  protected readonly suppression = computed(() => {
+  protected readonly ajoutables = computed(() => {
     const carte = this.carte();
-    return carte ? texteSuppression(carte) : null;
+    return carte
+      ? versionsAjoutables(
+          carte.versions.map((v) => v.variant),
+          this.infos()?.variants,
+        )
+      : [];
   });
-  protected readonly fusion = signal<FusionEnAttente | null>(null);
 
-  /** Une écriture longue (variante, suppression) est en cours : boutons désactivés. */
+  /** Version dont le retrait attend la confirmation de l'enfant. */
+  protected readonly aRetirer = signal<CollectionCard | null>(null);
+  protected readonly suppression = computed(() => {
+    const version = this.aRetirer();
+    const carte = this.carte();
+    return version && carte ? texteSuppression(version, carte.versions.length === 1) : null;
+  });
+
+  /** Une écriture longue (ajout de version, retrait) est en cours : boutons désactivés. */
   protected readonly occupe = signal(false);
   protected readonly erreur = signal<string | null>(null);
-  /** La carte vient d'être retirée ou déplacée par cette page : on la quitte. */
+  /** La carte vient d'être retirée par cette page : on la quitte. */
   private partie = false;
   protected readonly introuvable = computed(
     () => this.statut() === 'pret' && this.carte() === null && !this.partie,
@@ -175,42 +195,47 @@ export class FicheCartePage {
     inject(DestroyRef).onDestroy(() => this.titreEntete.set(null));
   }
 
-  protected changerQuantite(delta: number): void {
-    const carte = this.carte();
-    if (!carte) return;
-    const quantity = carte.quantity + delta;
+  /** Le compteur s'arrête à 1 : pour ne plus avoir une version, on la retire. */
+  protected changerQuantite(version: CollectionCard, delta: number): void {
+    const quantity = version.quantity + delta;
     if (quantity < 1) return;
-    this.ecrire(() => this.repository.modifier(carte.id, { quantity }));
+    this.ecrire(() => this.repository.modifier(version.id, { quantity }));
   }
 
   /** Toucher l'état déjà choisi le retire (« je ne sais pas »). */
-  protected choisirEtat(condition: Condition): void {
-    const carte = this.carte();
-    if (!carte) return;
+  protected choisirEtat(version: CollectionCard, condition: Condition): void {
     this.ecrire(() =>
-      this.repository.modifier(carte.id, {
-        condition: carte.condition === condition ? null : condition,
+      this.repository.modifier(version.id, {
+        condition: version.condition === condition ? null : condition,
       }),
     );
   }
 
-  protected async choisirVariante(variante: Variant): Promise<void> {
+  protected montrerTousLesEtats(variante: Variant): void {
+    this.tousLesEtats.update((tous) => new Set([...tous, variante]));
+  }
+
+  /** Ajoute la carte dans une autre version, en un exemplaire, avec son propre prix. */
+  protected async ajouterVersion(variante: Variant): Promise<void> {
     const carte = this.carte();
-    if (!carte || variante === carte.variant || this.occupe()) return;
+    if (!carte || this.occupe()) return;
+    const [modele] = carte.versions;
     this.occupe.set(true);
     this.erreur.set(null);
     try {
-      // Le prix dépend de la variante (ADR 0022) ; sans réseau, il sera relu plus tard.
-      const estimation = await this.prixEstime
-        .estimer(carte.tcgdexId, variante)
+      // Le prix dépend de la version (ADR 0022) ; sans réseau, il sera relu plus tard.
+      const estimatedPrice = await this.prixEstime
+        .estimer(carte.id, variante)
         .catch(() => null);
-      const resultat = await this.repository.changerVariante(carte, variante, estimation);
-      if (resultat.statut === 'dejaPresente') {
-        this.fusion.set({ variante, estimation, texte: texteFusion(carte, resultat.carte) });
-        this.confirmationFusion()?.nativeElement.showModal();
-      } else {
-        await this.allerA(resultat.id);
-      }
+      await this.repository.ajouter({
+        tcgdexId: carte.id,
+        setId: modele.setId,
+        localId: modele.localId,
+        name: modele.name,
+        imageUrl: carte.imageUrl,
+        variant: variante,
+        estimatedPrice,
+      });
     } catch (e) {
       this.signaler(e);
     } finally {
@@ -218,64 +243,34 @@ export class FicheCartePage {
     }
   }
 
-  protected async confirmerFusion(): Promise<void> {
-    const carte = this.carte();
-    const fusion = this.fusion();
-    this.fermerFusion();
-    if (!carte || !fusion) return;
-    this.occupe.set(true);
-    try {
-      const resultat = await this.repository.changerVariante(
-        carte,
-        fusion.variante,
-        fusion.estimation,
-        true,
-      );
-      if (resultat.statut === 'change') await this.allerA(resultat.id);
-    } catch (e) {
-      this.signaler(e);
-    } finally {
-      this.occupe.set(false);
-    }
-  }
-
-  protected fermerFusion(): void {
-    this.confirmationFusion()?.nativeElement.close();
-    this.fusion.set(null);
-  }
-
-  protected demanderSuppression(): void {
+  protected demanderSuppression(version: CollectionCard): void {
     this.erreur.set(null);
+    this.aRetirer.set(version);
     this.confirmationSuppression()?.nativeElement.showModal();
   }
 
   protected fermerSuppression(): void {
     this.confirmationSuppression()?.nativeElement.close();
+    this.aRetirer.set(null);
   }
 
   protected async supprimer(): Promise<void> {
-    const carte = this.carte();
+    const version = this.aRetirer();
+    const derniere = this.carte()?.versions.length === 1;
     this.fermerSuppression();
-    if (!carte) return;
+    if (!version) return;
     this.occupe.set(true);
     try {
-      this.partie = true;
-      await this.repository.supprimer(carte.id);
-      await this.router.navigateByUrl('/collection');
+      // Sans sa dernière version, la carte quitte la collection : on revient à la liste.
+      if (derniere) this.partie = true;
+      await this.repository.supprimer(version.id);
+      if (derniere) await this.router.navigateByUrl('/collection');
     } catch (e) {
       this.partie = false;
       this.signaler(e);
     } finally {
       this.occupe.set(false);
     }
-  }
-
-  /** Après un changement de variante, la carte a un nouvel id : la fiche le suit. */
-  private async allerA(id: string): Promise<void> {
-    if (id === this.id()) return;
-    this.partie = true;
-    await this.router.navigate(['/collection', id], { replaceUrl: true });
-    this.partie = false;
   }
 
   /**

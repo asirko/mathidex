@@ -37,18 +37,24 @@
 
           <section class="panneau panneau--fort" aria-labelledby="titre-prix">
             <h2 id="titre-prix" class="l-fiche__surtitre discret">Elle vaut</h2>
-            @if (prix(); as prix) {
-              @if (prix.montant; as montant) {
+            @if (valeur(); as valeur) {
+              @if (valeur.montant; as montant) {
                 <div class="l-fiche__prix chiffre euros">{{ montant }}</div>
               } @else {
                 <div class="l-fiche__prix chiffre">?</div>
               }
-              <div class="discret">{{ prix.source }}</div>
+              <div class="discret">{{ valeur.source }}</div>
             }
             <!-- E8-04 : bouton « Indiquer un autre prix » (saisie du prix vérifié). -->
-            @if (historique().length > 1) {
-              <ul class="l-fiche__historique" aria-label="Changements de prix">
-                @for (ligne of historique(); track $index) {
+            @for (h of historiques(); track h.carte.id) {
+              <ul
+                class="l-fiche__historique"
+                [attr.aria-label]="'Changements de prix' + (carte.versions.length > 1 ? ', ' + h.libelle : '')"
+              >
+                @if (carte.versions.length > 1) {
+                  <li class="l-fiche__historique-titre"><strong>{{ h.libelle }}</strong></li>
+                }
+                @for (ligne of h.historique; track $index) {
                   <li>
                     <span>{{ ligne.date }}</span>
                     <span class="chiffre euros">{{ ligne.montant }}</span>
@@ -71,83 +77,103 @@
           <section class="panneau l-fiche__large" aria-labelledby="titre-exemplaires">
             <h2 id="titre-exemplaires" class="l-fiche__titre">Tes exemplaires</h2>
 
-            <div class="l-fiche__ligne">
-              <div>
-                <strong>{{ libellesVariant[carte.variant] }}</strong>
-                <span class="discret">La version de cette carte</span>
-              </div>
-              @if (collections.peutModifier()) {
-                <div class="compteur">
-                  <button
-                    type="button"
-                    aria-label="En retirer un"
-                    [disabled]="carte.quantity <= 1 || occupe()"
-                    (click)="changerQuantite(-1)"
-                  >
-                    −
-                  </button>
-                  <output aria-live="polite" [attr.aria-label]="carte.quantity + ' exemplaires'">{{
-                    carte.quantity
-                  }}</output>
-                  <button
-                    type="button"
-                    aria-label="En ajouter un"
-                    [disabled]="occupe()"
-                    (click)="changerQuantite(1)"
-                  >
-                    +
-                  </button>
-                </div>
-              } @else {
-                <strong class="chiffre l-fiche__quantite">×{{ carte.quantity }}</strong>
-              }
-            </div>
-
-            @if (collections.peutModifier()) {
-              @if (variantes().length > 1) {
-                <div class="l-fiche__choix">
-                  <div class="discret" id="titre-variante">Changer de version</div>
-                  <div class="puces l-fiche__puces" role="group" aria-labelledby="titre-variante">
-                    @for (v of variantes(); track v) {
-                      <button
-                        class="puce"
-                        type="button"
-                        [attr.aria-pressed]="v === carte.variant"
-                        [disabled]="occupe()"
-                        (click)="choisirVariante(v)"
-                      >
-                        {{ libellesVariant[v] }}
-                      </button>
-                    }
+            @for (v of versions(); track v.carte.id) {
+              <div
+                class="l-fiche__version"
+                role="group"
+                [attr.aria-label]="'Version ' + v.libelle"
+              >
+                <div class="l-fiche__ligne">
+                  <div>
+                    <strong>{{ v.libelle }}</strong>
+                    <span class="discret">{{ v.prix }}</span>
                   </div>
+                  @if (collections.peutModifier()) {
+                    <div class="compteur">
+                      <button
+                        type="button"
+                        [attr.aria-label]="'En retirer un en ' + v.libelle"
+                        [disabled]="v.carte.quantity <= 1"
+                        (click)="changerQuantite(v.carte, -1)"
+                      >
+                        −
+                      </button>
+                      <output
+                        aria-live="polite"
+                        [attr.aria-label]="v.carte.quantity + ' exemplaires en ' + v.libelle"
+                        >{{ v.carte.quantity }}</output
+                      >
+                      <button
+                        type="button"
+                        [attr.aria-label]="'En ajouter un en ' + v.libelle"
+                        (click)="changerQuantite(v.carte, 1)"
+                      >
+                        +
+                      </button>
+                    </div>
+                  } @else {
+                    <strong class="chiffre l-fiche__quantite">×{{ v.carte.quantity }}</strong>
+                  }
                 </div>
-              }
 
+                @if (collections.peutModifier()) {
+                  <div class="l-fiche__etat">
+                    <div class="discret" [id]="'etat-' + v.carte.variant">Son état</div>
+                    <div
+                      class="puces l-fiche__puces"
+                      role="group"
+                      [attr.aria-labelledby]="'etat-' + v.carte.variant"
+                    >
+                      @for (c of v.etats; track c) {
+                        <button
+                          class="puce"
+                          type="button"
+                          [attr.aria-pressed]="c === v.carte.condition"
+                          (click)="choisirEtat(v.carte, c)"
+                        >
+                          {{ libellesCondition[c] }}
+                        </button>
+                      }
+                      @if (v.etatsCaches) {
+                        <button class="lien" type="button" (click)="montrerTousLesEtats(v.carte.variant)">
+                          Plus de choix
+                        </button>
+                      }
+                    </div>
+                  </div>
+                  <button
+                    class="lien l-fiche__retirer"
+                    type="button"
+                    aria-haspopup="dialog"
+                    [disabled]="occupe()"
+                    (click)="demanderSuppression(v.carte)"
+                  >
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></svg>
+                    {{ carte.versions.length > 1 ? 'Retirer la version ' + v.libelle : 'Retirer de ma collection' }}
+                  </button>
+                } @else {
+                  <div class="discret">
+                    Son état :
+                    {{ v.carte.condition ? libellesCondition[v.carte.condition] : 'non indiqué' }}
+                  </div>
+                }
+              </div>
+            }
+
+            @if (collections.peutModifier() && ajoutables().length > 0) {
               <div class="l-fiche__choix">
-                <div class="discret" id="titre-etat">Son état</div>
-                <div class="puces l-fiche__puces" role="group" aria-labelledby="titre-etat">
-                  @for (c of etats(); track c) {
+                <div class="discret" id="titre-ajout">Tu l'as aussi dans une autre version ?</div>
+                <div class="puces l-fiche__puces" role="group" aria-labelledby="titre-ajout">
+                  @for (variante of ajoutables(); track variante) {
                     <button
                       class="puce"
                       type="button"
-                      [attr.aria-pressed]="c === carte.condition"
-                      (click)="choisirEtat(c)"
+                      [disabled]="occupe()"
+                      (click)="ajouterVersion(variante)"
                     >
-                      {{ libellesCondition[c] }}
+                      + {{ libellesVariant[variante] }}
                     </button>
                   }
-                  @if (etatsCaches()) {
-                    <button class="lien" type="button" (click)="tousLesEtats.set(true)">
-                      Plus de choix
-                    </button>
-                  }
-                </div>
-              </div>
-            } @else {
-              <div class="l-fiche__ligne">
-                <div>
-                  <strong>{{ carte.condition ? libellesCondition[carte.condition] : 'Non indiqué' }}</strong>
-                  <span class="discret">Son état</span>
                 </div>
               </div>
             }
@@ -155,30 +181,18 @@
             @if (erreur(); as erreur) {
               <p class="l-fiche__erreur" role="alert">{{ erreur }}</p>
             }
-
-            @if (collections.peutModifier()) {
-              <button
-                class="lien l-fiche__retirer"
-                type="button"
-                aria-haspopup="dialog"
-                [disabled]="occupe()"
-                (click)="demanderSuppression()"
-              >
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></svg>
-                Retirer de ma collection
-              </button>
-            }
           </section>
         </div>
       </div>
 
-      @if (suppression(); as texte) {
-        <dialog
-          #dialogueSuppression
-          class="dialogue panneau"
-          aria-labelledby="titre-suppression"
-          aria-describedby="texte-suppression"
-        >
+      <dialog
+        #dialogueSuppression
+        class="dialogue panneau"
+        aria-labelledby="titre-suppression"
+        aria-describedby="texte-suppression"
+        (close)="aRetirer.set(null)"
+      >
+        @if (suppression(); as texte) {
           <h2 id="titre-suppression">{{ texte.titre }}</h2>
           <p id="texte-suppression" class="dialogue__texte discret">{{ texte.texte }}</p>
           <div class="dialogue__actions">
@@ -187,33 +201,12 @@
             </button>
             <button class="bouton" type="button" (click)="supprimer()">{{ texte.confirmer }}</button>
           </div>
-        </dialog>
-      }
-
-      <dialog
-        #dialogueFusion
-        class="dialogue panneau"
-        aria-labelledby="titre-fusion"
-        aria-describedby="texte-fusion"
-        (close)="fusion.set(null)"
-      >
-        @if (fusion(); as attente) {
-          <h2 id="titre-fusion">{{ attente.texte.titre }}</h2>
-          <p id="texte-fusion" class="dialogue__texte discret">{{ attente.texte.texte }}</p>
-          <div class="dialogue__actions">
-            <button class="bouton bouton--second" type="button" (click)="fermerFusion()">
-              {{ attente.texte.annuler }}
-            </button>
-            <button class="bouton" type="button" (click)="confirmerFusion()">
-              {{ attente.texte.confirmer }}
-            </button>
-          </div>
         }
       </dialog>
     } @else if (introuvable()) {
       <div class="panneau" role="status">
         <strong>Cette carte n'est plus dans ta collection</strong>
-        <p class="discret">Elle a peut-être été retirée ou changée de version.</p>
+        <p class="discret">Elle a peut-être été retirée.</p>
         <a class="bouton" routerLink="/collection">Revenir à mes cartes</a>
       </div>
     }

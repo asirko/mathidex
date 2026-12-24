@@ -1,4 +1,5 @@
 import { CollectionCard } from '../../../data/cartes/collection-card.models';
+import { regrouperParCarte } from '../collection-vue';
 import {
   CONDITIONS_COURANTES,
   LIGNES_HISTORIQUE,
@@ -8,12 +9,14 @@ import {
   historiqueFiche,
   numeroImprime,
   prixFiche,
+  prixVersion,
   rangPrix,
-  texteFusion,
+  tcgdexIdDeLUrl,
   texteRang,
   texteSuppression,
   urlImageFiche,
-  variantesProposees,
+  valeurFiche,
+  versionsAjoutables,
 } from './fiche-carte-vue';
 
 const maintenant = new Date(2026, 11, 23, 10);
@@ -77,6 +80,39 @@ describe('prix de la fiche', () => {
     expect(prixFiche(carte('a'), maintenant).montant).toBeNull();
   });
 
+  it('donne le prix unitaire d’une version sur sa ligne', () => {
+    expect(net(prixVersion(carte('a', { estimatedPrice: estimation(2) })))).toBe('2,00 € l’une');
+    expect(prixVersion(carte('a'))).toBe('Prix inconnu');
+  });
+
+  it('additionne toutes les versions quand il y a plusieurs exemplaires', () => {
+    const [groupe] = regrouperParCarte([
+      carte('a_normal', { variant: 'normal', quantity: 2, estimatedPrice: estimation(1.5) }),
+      carte('a_reverse', { variant: 'reverse', estimatedPrice: estimation(4) }),
+    ]);
+    expect(valeurFiche(groupe, maintenant)).toEqual({
+      montant: expect.stringContaining('7,00'),
+      source: 'Pour tes 3 exemplaires',
+    });
+  });
+
+  it('signale les versions sans prix dans la valeur totale', () => {
+    const [groupe] = regrouperParCarte([
+      carte('a_normal', { variant: 'normal', estimatedPrice: estimation(1) }),
+      carte('a_first', { variant: 'firstEdition' }),
+    ]);
+    expect(valeurFiche(groupe, maintenant).source).toBe(
+      'Pour tes 2 exemplaires, sans les versions au prix inconnu',
+    );
+    const [sansPrix] = regrouperParCarte([carte('b', { quantity: 2 })]);
+    expect(valeurFiche(sansPrix, maintenant).montant).toBeNull();
+  });
+
+  it('garde le prix unitaire et sa source pour un seul exemplaire', () => {
+    const [groupe] = regrouperParCarte([carte('a', { estimatedPrice: estimation(3) })]);
+    expect(valeurFiche(groupe, maintenant).source).toContain('Prix moyen sur Cardmarket');
+  });
+
   it('montre les derniers changements de prix, le plus récent d’abord', () => {
     const priceHistory = Array.from({ length: 8 }, (_, i) => ({
       eur: i + 1,
@@ -90,13 +126,14 @@ describe('prix de la fiche', () => {
 });
 
 describe('rang de prix', () => {
-  const cartes = [
-    carte('a', { estimatedPrice: estimation(50) }),
-    carte('b', { estimatedPrice: estimation(20) }),
-    carte('c', { estimatedPrice: estimation(20) }),
-    carte('d'),
-    carte('e', { estimatedPrice: estimation(5), verifiedPrice: { eur: 80, verifiedAt: maintenant } }),
-  ];
+  const cartes = regrouperParCarte([
+    carte('a', { tcgdexId: 'a', estimatedPrice: estimation(50) }),
+    carte('b', { tcgdexId: 'b', estimatedPrice: estimation(20) }),
+    carte('c', { tcgdexId: 'c', estimatedPrice: estimation(20) }),
+    carte('d', { tcgdexId: 'd' }),
+    carte('e', { tcgdexId: 'e', estimatedPrice: estimation(5), verifiedPrice: { eur: 80, verifiedAt: maintenant } }),
+    carte('b_reverse', { tcgdexId: 'b', variant: 'reverse', estimatedPrice: estimation(1) }),
+  ]);
 
   it('classe au prix affiché, ex aequo compris, sans compter les cartes sans prix', () => {
     expect(rangPrix(cartes[4], cartes)).toBe(1);
@@ -115,14 +152,15 @@ describe('rang de prix', () => {
 });
 
 describe('choix proposés', () => {
-  it('propose les variantes connues de TCGdex et la variante actuelle', () => {
+  it('propose d’ajouter les versions connues de TCGdex pas encore possédées', () => {
     const tcgdex = { normal: true, reverse: true, holo: false, firstEdition: false };
-    expect(variantesProposees({ variant: 'holo' }, tcgdex)).toEqual(['normal', 'reverse', 'holo']);
-    expect(variantesProposees({ variant: 'normal' }, tcgdex)).toEqual(['normal', 'reverse']);
+    expect(versionsAjoutables(['holo'], tcgdex)).toEqual(['normal', 'reverse']);
+    expect(versionsAjoutables(['normal'], tcgdex)).toEqual(['reverse']);
+    expect(versionsAjoutables(['normal', 'reverse'], tcgdex)).toEqual([]);
   });
 
-  it('propose toutes les variantes sans TCGdex', () => {
-    expect(variantesProposees({ variant: 'normal' }, undefined)).toHaveLength(4);
+  it('propose toutes les autres versions sans TCGdex', () => {
+    expect(versionsAjoutables(['normal'], undefined)).toEqual(['reverse', 'holo', 'firstEdition']);
   });
 
   it('montre d’abord les états courants, tous sur demande ou si la carte en a un autre', () => {
@@ -135,19 +173,19 @@ describe('choix proposés', () => {
 
 describe('textes de confirmation', () => {
   it('rassure l’enfant avant de retirer une carte', () => {
-    expect(texteSuppression({ name: 'Pikachu', quantity: 1 })).toMatchObject({
+    expect(texteSuppression({ name: 'Pikachu', quantity: 1, variant: 'normal' }, true)).toMatchObject({
       titre: 'Retirer Pikachu ?',
       texte: expect.stringContaining('Elle disparaîtra de ta collection.'),
     });
-    expect(texteSuppression({ name: 'Pikachu', quantity: 3 }).texte).toContain(
+    expect(texteSuppression({ name: 'Pikachu', quantity: 3, variant: 'normal' }, true).texte).toContain(
       'Tes 3 exemplaires disparaîtront',
     );
   });
 
-  it('annonce le total après fusion des deux versions', () => {
-    const t = texteFusion({ name: 'Pikachu', quantity: 2 }, { quantity: 1, variant: 'reverse' });
-    expect(t.titre).toBe('Tu as déjà Pikachu en Reverse');
-    expect(t.texte).toBe('On les range ensemble ? Tu auras alors 3 exemplaires en Reverse.');
+  it('nomme la version quand la carte en a d’autres', () => {
+    expect(texteSuppression({ name: 'Pikachu', quantity: 1, variant: 'reverse' }, false).titre).toBe(
+      'Retirer Pikachu en Reverse ?',
+    );
   });
 });
 
@@ -157,6 +195,18 @@ describe('image de la fiche', () => {
     expect(urlImageFiche(base)).toBe(`${base}/high.webp`);
     expect(urlImageFiche(`${base}/low.png`)).toBe(`${base}/high.png`);
     expect(urlImageFiche('')).toBeNull();
+  });
+});
+
+describe('tcgdexId de l’URL', () => {
+  it('reconnaît un ancien lien vers une version', () => {
+    expect(tcgdexIdDeLUrl('sv03.5-199_reverse')).toBe('sv03.5-199');
+    expect(tcgdexIdDeLUrl('base1-4_firstEdition')).toBe('base1-4');
+  });
+
+  it('garde un tcgdexId tel quel', () => {
+    expect(tcgdexIdDeLUrl('sv03.5-199')).toBe('sv03.5-199');
+    expect(tcgdexIdDeLUrl('_holo')).toBe('_holo');
   });
 });
 

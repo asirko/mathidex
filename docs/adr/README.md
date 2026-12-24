@@ -38,3 +38,4 @@ Modèle : [`template.md`](template.md).
 | [0029](0029-ports-emulateurs-par-copie.md) | Ports des émulateurs propres à chaque copie du dépôt (créneaux), arrêt par PID retenus | Acceptée |
 | [0030](0030-node-modules-partage-worktrees.md) | node_modules partagé entre worktrees par version du lockfile, relié par une jonction (`npm run deps`) | Acceptée |
 | [0031](0031-guidage-en-direct-worker.md) | Guidage en direct : détection du contour dans un Web Worker, OpenCV chargé dans le worker | Acceptée |
+| [0032](0032-versions-d-une-carte.md) | Versions d'une carte regroupées à l'affichage (un document par version), « Ajouter une version » sur la fiche | Acceptée |

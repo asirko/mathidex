@@ -159,6 +159,7 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 | E6-05 | Fiche carte : quantité, état, variante, suppression | E6-04 | ✅ |
 | E6-06 | Mode hors ligne : persistance Firestore locale activée | E6-02 | ⬜ |
 | E6-07 | Vue « séries » : progression par bloc et par série, cartes manquantes (listes TCGdex) | E6-04, E5-03 | ✅ |
+| E6-08 | Plusieurs versions d'une carte : vignette regroupée, quantité par version, « Ajouter une version » sur la fiche → [ADR 0032](../adr/0032-versions-d-une-carte.md) | E6-05 | ✅ |
 
 ## E7 — Flux de scan complet
 

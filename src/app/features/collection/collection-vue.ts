@@ -1,9 +1,9 @@
 /**
- * Calculs de la page collection (E6-04) : prix affiché, total, recherche et tri.
- * Fonctions pures.
+ * Calculs de la page collection (E6-04, E6-08) : regroupement des versions d'une carte,
+ * prix affiché, total, recherche et tri. Fonctions pures.
  */
 
-import { CollectionCard } from '../../data/cartes/collection-card.models';
+import { CollectionCard, VARIANTS } from '../../data/cartes/collection-card.models';
 import { cardImageUrl } from '../../data/tcgdex/tcgdex-assets';
 
 /** Prix unitaire affiché : le prix vérifié prime sur l'estimation ; `null` sans prix. */
@@ -23,30 +23,95 @@ export function compter(n: number, singulier: string, pluriel = `${singulier}s`)
   return `${n} ${n > 1 ? pluriel : singulier}`;
 }
 
+/**
+ * Une carte de la collection et toutes ses versions possédées (ADR 0032) : un document
+ * Firestore par version, regroupés par `tcgdexId`.
+ */
+export interface GroupeCarte {
+  /** Le `tcgdexId` commun aux versions. */
+  id: string;
+  name: string;
+  setId: string;
+  localId: string;
+  imageUrl: string;
+  /** Les versions possédées, dans l'ordre de `VARIANTS`. */
+  versions: CollectionCard[];
+  /** Exemplaires, toutes versions comprises. */
+  quantite: number;
+  /** Prix unitaire affiché de la version la plus chère ; `null` si aucune n'a de prix. */
+  prixMax: number | null;
+  /** Ajout de version le plus récent. */
+  dernierAjout: Date;
+  /** Première version ajoutée. */
+  premierAjout: Date;
+}
+
+/** Regroupe les versions d'une même carte, dans l'ordre où chaque carte apparaît. */
+export function regrouperParCarte(cartes: readonly CollectionCard[]): GroupeCarte[] {
+  const parId = new Map<string, CollectionCard[]>();
+  for (const carte of cartes) {
+    const versions = parId.get(carte.tcgdexId);
+    if (versions) versions.push(carte);
+    else parId.set(carte.tcgdexId, [carte]);
+  }
+  return [...parId.entries()].map(([id, liste]) => {
+    const versions = [...liste].sort(
+      (a, b) => VARIANTS.indexOf(a.variant) - VARIANTS.indexOf(b.variant),
+    );
+    const premiere = versions[0];
+    let prixMax: number | null = null;
+    for (const v of versions) {
+      const prix = prixAffiche(v);
+      if (prix !== null && (prixMax === null || prix > prixMax)) prixMax = prix;
+    }
+    const dates = versions.map((v) => v.addedAt.getTime());
+    return {
+      id,
+      name: premiere.name,
+      setId: premiere.setId,
+      localId: premiere.localId,
+      imageUrl: versions.find((v) => v.imageUrl.trim() !== '')?.imageUrl ?? '',
+      versions,
+      quantite: versions.reduce((n, v) => n + v.quantity, 0),
+      prixMax,
+      dernierAjout: new Date(Math.max(...dates)),
+      premierAjout: new Date(Math.min(...dates)),
+    };
+  });
+}
+
+/**
+ * Valeur de versions : somme des prix affichés × quantités, en euros, au centime près
+ * (0,1 + 0,2 fait bien 0,30 €) ; les versions sans prix comptent 0.
+ */
+export function valeurTotale(cartes: readonly CollectionCard[]): number {
+  let centimes = 0;
+  for (const carte of cartes) {
+    const prix = prixAffiche(carte);
+    if (prix !== null) centimes += Math.round(prix * 100) * carte.quantity;
+  }
+  return centimes / 100;
+}
+
 /** Résumé d'une liste de cartes. */
 export interface Resume {
-  /** Somme des prix affichés × quantités, en euros ; les cartes sans prix comptent 0. */
+  /** Somme des prix affichés × quantités, en euros ; les versions sans prix comptent 0. */
   totalEur: number;
-  /** Cartes différentes (documents). */
+  /** Cartes différentes (versions regroupées). */
   differentes: number;
   /** Exemplaires, quantités comprises. */
   exemplaires: number;
-  /** Cartes différentes sans prix connu. */
+  /** Versions sans prix connu. */
   sansPrix: number;
 }
 
 export function resumer(cartes: readonly CollectionCard[]): Resume {
-  let centimes = 0;
-  let exemplaires = 0;
-  let sansPrix = 0;
-  for (const carte of cartes) {
-    const prix = prixAffiche(carte);
-    exemplaires += carte.quantity;
-    if (prix === null) sansPrix++;
-    // En centimes, pour que 0,1 + 0,2 fasse bien 0,30 €.
-    else centimes += Math.round(prix * 100) * carte.quantity;
-  }
-  return { totalEur: centimes / 100, differentes: cartes.length, exemplaires, sansPrix };
+  return {
+    totalEur: valeurTotale(cartes),
+    differentes: new Set(cartes.map((c) => c.tcgdexId)).size,
+    exemplaires: cartes.reduce((n, c) => n + c.quantity, 0),
+    sansPrix: cartes.filter((c) => prixAffiche(c) === null).length,
+  };
 }
 
 /** Minuscules, sans accents, espaces réduits : « Méga-Dracaufeu » → « mega-dracaufeu ». */
@@ -63,7 +128,7 @@ export function normaliserRecherche(texte: string): string {
  * Cartes qui correspondent à la recherche : chaque mot doit se trouver dans le nom, ou
  * être le numéro de la carte (« 25 » trouve la carte n° 025). Recherche vide : tout.
  */
-export function filtrer(cartes: readonly CollectionCard[], recherche: string): CollectionCard[] {
+export function filtrer(cartes: readonly GroupeCarte[], recherche: string): GroupeCarte[] {
   const mots = normaliserRecherche(recherche).split(' ').filter(Boolean);
   if (mots.length === 0) return [...cartes];
   return cartes.filter((carte) => {
@@ -93,30 +158,31 @@ export const LIBELLES_TRI: Readonly<Record<Tri, string>> = {
 
 const comparateurNom = new Intl.Collator('fr', { sensitivity: 'base', numeric: true });
 
-function parNom(a: CollectionCard, b: CollectionCard): number {
+function parNom(a: GroupeCarte, b: GroupeCarte): number {
   return (
     comparateurNom.compare(a.name, b.name) ||
     comparateurNom.compare(a.setId, b.setId) ||
     comparateurNom.compare(a.localId, b.localId) ||
-    comparateurNom.compare(a.variant, b.variant)
+    comparateurNom.compare(a.id, b.id)
   );
 }
 
-function parDate(a: CollectionCard, b: CollectionCard): number {
-  return b.addedAt.getTime() - a.addedAt.getTime();
+function parDate(a: GroupeCarte, b: GroupeCarte): number {
+  return b.dernierAjout.getTime() - a.dernierAjout.getTime();
 }
 
 /**
- * Cartes triées, sans modifier la liste reçue. « Les plus chères » : prix unitaire
- * affiché décroissant, les cartes sans prix à la fin ; à prix égal, par nom.
+ * Cartes triées, sans modifier la liste reçue. « Les plus chères » : prix unitaire de la
+ * version la plus chère, décroissant, les cartes sans prix à la fin ; à prix égal, par nom.
+ * « Les plus récentes » : ajout de version le plus récent d'abord.
  */
-export function trier(cartes: readonly CollectionCard[], tri: Tri): CollectionCard[] {
+export function trier(cartes: readonly GroupeCarte[], tri: Tri): GroupeCarte[] {
   const copie = [...cartes];
   switch (tri) {
     case 'prix':
       return copie.sort((a, b) => {
-        const pa = prixAffiche(a);
-        const pb = prixAffiche(b);
+        const pa = a.prixMax;
+        const pb = b.prixMax;
         if (pa !== pb) {
           if (pa === null) return 1;
           if (pb === null) return -1;
