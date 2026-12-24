@@ -4,6 +4,7 @@ import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
 import { AdminService } from '../../core/admin.service';
+import { MODE_DEVELOPPEMENT } from '../../core/mode-developpement';
 import { AuthService } from '../../core/auth.service';
 import { CollectionActiveService } from '../../core/collection-active.service';
 import { ThemeService } from '../../core/theme.service';
@@ -18,6 +19,7 @@ describe('Shell', () => {
   let connecte: ReturnType<typeof signal<boolean>>;
   let seDeconnecter: ReturnType<typeof vi.fn>;
   let utilisateur: ReturnType<typeof signal<{ displayName: string | null; email: string | null } | null>>;
+  let developpement: boolean;
   let admin: { estAdmin: ReturnType<typeof signal<boolean>>; verifier: ReturnType<typeof vi.fn> };
   let collections: {
     bandeau: ReturnType<typeof signal<string | null>>;
@@ -36,6 +38,7 @@ describe('Shell', () => {
         },
         { provide: CollectionActiveService, useValue: collections },
         { provide: AdminService, useValue: admin },
+        { provide: MODE_DEVELOPPEMENT, useValue: developpement },
         { provide: RafraichissementPrixService, useValue: { demarrer: vi.fn() } },
         provideRouter([
           { path: 'connexion', component: PageVide },
@@ -86,6 +89,7 @@ describe('Shell', () => {
       displayName: 'Zoé Martin',
       email: 'zoe@example.com',
     });
+    developpement = false;
     admin = { estAdmin: signal(false), verifier: vi.fn(async () => false) };
     collections = {
       bandeau: signal(null),
@@ -179,10 +183,19 @@ describe('Shell', () => {
         'Passer en clair',
         'Membres',
         'Administration',
+        "Banc d'essai",
         'Se déconnecter',
       ]);
       expect(action(el, 'Membres')?.getAttribute('href')).toBe('/membres');
       expect(action(el, 'Administration')?.getAttribute('href')).toBe('/admin');
+      expect(action(el, "Banc d'essai")?.getAttribute('href')).toBe('/ocr-bench');
+    });
+
+    it("montre le banc d'essai en développement, même sans être super-admin", async () => {
+      developpement = true;
+      const { el, harness } = await demarrer('/collection');
+      await ouvrirMenu(el, harness);
+      expect(actions(el)).toEqual(['Passer en clair', "Banc d'essai", 'Se déconnecter']);
     });
 
     it('bascule le thème sans fermer le menu', async () => {

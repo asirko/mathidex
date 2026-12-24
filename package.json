@@ -27,7 +27,8 @@
     "firestore": "node scripts/firestore-prod.mjs",
     "emulators:stop": "node scripts/emulateurs.mjs arreter",
     "emulators:ports": "node scripts/emulateurs.mjs ports",
-    "deps": "node scripts/deps-worktree.mjs"
+    "deps": "node scripts/deps-worktree.mjs",
+    "banc": "node scripts/banc.mjs"
   },
   "private": true,
   "packageManager": "npm@11.16.0",

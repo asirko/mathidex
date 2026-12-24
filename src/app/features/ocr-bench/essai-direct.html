@@ -1,0 +1,163 @@
+@if (message(); as message) {
+  <p class="essai__message" role="status">{{ message }}</p>
+}
+@if (erreur(); as erreur) {
+  <p class="essai__erreur" role="alert">{{ erreur }}</p>
+}
+
+@switch (etape()) {
+  @case ('photo') {
+    <section class="panneau essai__depart">
+      <h2>Essai en direct</h2>
+      <p class="discret">
+        Prends une carte en photo : on regarde ce que l'ordinateur arrive à lire, puis on lui
+        dit quelle était la bonne carte.
+      </p>
+      <div class="essai__boutons">
+        <label class="bouton essai__photo">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>
+          Prendre une photo
+          <input type="file" accept="image/*" capture="environment" (change)="photoChoisie($event)" />
+        </label>
+        <label class="bouton bouton--second essai__photo">
+          Choisir une photo
+          <input type="file" accept="image/jpeg,image/png,image/webp" (change)="photoChoisie($event)" />
+        </label>
+      </div>
+      <p class="discret essai__stockage">
+        @if (recepteur() !== null) {
+          Enregistrement local actif : {{ recepteur() }} exemple(s) dans <code>dataset/</code>.
+        } @else {
+          Pas d'enregistrement : lance <code>npm run banc</code> sur le PC pour garder les photos.
+        }
+      </p>
+    </section>
+  }
+
+  @case ('lecture') {
+    <section class="panneau essai__attente" aria-live="polite">
+      <div class="essai__roue" aria-hidden="true"></div>
+      <p>Je cherche la carte, je la redresse, puis je lis le texte…</p>
+    </section>
+  }
+
+  @case ('choix') {
+    @if (lecture(); as lu) {
+      <section class="panneau essai__vision">
+        <h2>Ce que l'ordinateur a vu <small class="discret">en {{ (lu.resultat.ms / 1000).toFixed(1) }} s</small></h2>
+        <ol class="essai__etapes">
+          @for (e of lu.etapes; track e.titre) {
+            <li class="essai__etape">
+              <div class="discret">{{ e.titre }}</div>
+              <img [src]="e.image" alt="" />
+              @if (e.texte !== null) {
+                <code>{{ e.texte || '(rien lu)' }}</code>
+              }
+            </li>
+          }
+        </ol>
+      </section>
+      <div class="essai__choix">
+        <app-choix-candidats
+          [lecture]="lu.resume"
+          [photo]="lu.photoCarte"
+          [candidats]="candidatsCarte()"
+          (carteChoisie)="choisir($event)"
+          (reprendre)="recommencer()"
+        />
+        <button class="lien essai__introuvable" type="button" [disabled]="occupe()" (click)="choisir(null)">
+          Je ne trouve pas la carte : l'évaluer sans carte
+        </button>
+      </div>
+    }
+  }
+
+  @case ('evaluation') {
+    @if (designee(); as d) {
+      <section class="panneau essai__evaluation">
+        <h2>Résultat</h2>
+        <div class="essai__comparaison">
+          @if (d.image) {
+            <img class="essai__carte" [src]="d.image" alt="La bonne carte" />
+          }
+          <table>
+            <thead>
+              <tr><th></th><th>Sur la carte</th><th>Lu</th></tr>
+            </thead>
+            <tbody>
+              @let ev = d.evaluation;
+              <tr>
+                <th>Nom</th>
+                <td>{{ ev.attendu?.nom ?? '?' }}</td>
+                <td [class.ok]="ev.score?.name" [class.ko]="ev.score && !ev.score.name">
+                  {{ ev.lu.nom ?? '—' }}
+                  @if (ev.score && !ev.score.name && ev.score.nameInText) {
+                    <small>(caché dans le texte)</small>
+                  }
+                </td>
+              </tr>
+              <tr>
+                <th>Numéro</th>
+                <td>{{ ev.attendu?.numero ?? '?' }}</td>
+                <td [class.ok]="ev.score?.number" [class.ko]="ev.score && !ev.score.number">{{ ev.lu.numero ?? '—' }}</td>
+              </tr>
+              <tr>
+                <th>Code</th>
+                <td>{{ ev.attendu ? (ev.attendu.code ?? 'pas noté') : '?' }}</td>
+                <td [class.ok]="ev.score?.code" [class.ko]="ev.score?.code === false">{{ ev.lu.code ?? '—' }}</td>
+              </tr>
+              <tr>
+                <th>Proposée</th>
+                <td colspan="2" [class.ok]="ev.rang === 1" [class.ko]="ev.rang === null">
+                  {{ ev.rang ? 'en position ' + ev.rang : (ev.tcgdexId ? 'non' : 'carte introuvable') }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <label class="essai__commentaire">
+          Commentaire (reflet, flou, carte brillante, de travers…)
+          <textarea rows="3" maxlength="2000" [value]="commentaire()" (input)="commentaire.set($any($event.target).value)"></textarea>
+        </label>
+        <div class="essai__boutons">
+          @if (recepteur() !== null) {
+            <button class="bouton" type="button" [disabled]="occupe()" (click)="enregistrer()">
+              {{ occupe() ? 'Enregistrement…' : 'Enregistrer l’exemple' }}
+            </button>
+          } @else {
+            <button class="bouton" type="button" (click)="copier()">Copier l’évaluation (JSON)</button>
+          }
+          <button class="bouton bouton--second" type="button" [disabled]="occupe()" (click)="changerDeCarte()">Changer de carte</button>
+          <button class="lien" type="button" [disabled]="occupe()" (click)="recommencer()">Carte suivante sans garder</button>
+        </div>
+      </section>
+    }
+  }
+}
+
+@if (seance().length) {
+  @let b = bilan();
+  <section class="panneau essai__seance">
+    <h2>Séance : {{ b.essais }} essai(s)</h2>
+    <div class="essai__bilan">
+      <div><span>Nom lu</span><strong>{{ ratio(b.nom) | percent }}</strong><em>{{ b.nom.ok }}/{{ b.nom.total }}</em></div>
+      <div><span>Nom dans le texte</span><strong>{{ ratio(b.nomDansTexte) | percent }}</strong><em>{{ b.nomDansTexte.ok }}/{{ b.nomDansTexte.total }}</em></div>
+      <div><span>Numéro lu</span><strong>{{ ratio(b.numero) | percent }}</strong><em>{{ b.numero.ok }}/{{ b.numero.total }}</em></div>
+      <div><span>Code lu</span><strong>{{ ratio(b.code) | percent }}</strong><em>{{ b.code.ok }}/{{ b.code.total }}</em></div>
+      <div><span>Bonne carte 1re</span><strong>{{ ratio(b.premiere) | percent }}</strong><em>{{ b.premiere.ok }}/{{ b.premiere.total }}</em></div>
+      <div><span>Dans les 3</span><strong>{{ ratio(b.dansLes3) | percent }}</strong><em>{{ b.dansLes3.ok }}/{{ b.dansLes3.total }}</em></div>
+    </div>
+    <ul class="essai__historique">
+      @for (s of seance(); track s.evaluation.date) {
+        <li>
+          @if (s.image) { <img [src]="s.image" alt="" /> }
+          <span>
+            <strong>{{ s.evaluation.attendu?.nom ?? 'Carte introuvable' }}</strong>
+            <small>lu : {{ s.evaluation.lu.nom ?? '—' }} · {{ s.evaluation.lu.numero ?? '—' }}</small>
+            @if (s.evaluation.commentaire) { <small>« {{ s.evaluation.commentaire }} »</small> }
+          </span>
+        </li>
+      }
+    </ul>
+  </section>
+}

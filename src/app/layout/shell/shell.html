@@ -72,6 +72,12 @@
               Administration
             </a>
           }
+          @if (bancVisible()) {
+            <a class="compte__action" role="menuitem" routerLink="/ocr-bench" (click)="fermerMenu()">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3" /><path d="M7.5 14h9" /></svg>
+              Banc d'essai
+            </a>
+          }
           <button
             class="compte__action"
             type="button"

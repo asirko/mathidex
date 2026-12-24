@@ -47,6 +47,7 @@ npm run lint
 npm run build
 npm run deploy         # déploiement manuel
 npm run firestore -- lire <chemin>   # Firestore en production, lecture seule (ADR 0027)
+npm run banc           # banc d'essai ouvert au téléphone, photos écrites dans dataset/ (ADR 0033)
 ```
 
 ## Fichiers importants

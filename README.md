@@ -90,6 +90,25 @@ Si un terminal est fermé brutalement, l'émulateur Firestore (Java) peut rester
 `npm run emulators:stop` arrête les processus de cette copie (et seulement eux).
 `npm run emulators` le fait aussi avant de démarrer.
 
+### Banc d'essai avec un téléphone
+
+Le banc d'essai OCR (menu du compte → « Banc d'essai », visible en développement ou pour le
+super-admin) a un mode « Essai en direct » : on prend une carte en photo, on voit ce que
+l'OCR a lu à chaque étape, on désigne la bonne carte, on ajoute un commentaire
+([ADR 0033](docs/adr/0033-banc-essai-en-direct-recepteur-local.md)).
+
+1. Sur le PC : `npm run banc` (à la place de `npm start`). Le terminal affiche l'adresse à
+   ouvrir sur le téléphone ou la tablette, par exemple `http://192.168.1.31:4200/ocr-bench`.
+2. Le téléphone doit être sur le même Wi-Fi ; au premier lancement, autoriser Node.js
+   dans le pare-feu Windows (réseau privé).
+3. « Enregistrer l'exemple » écrit la photo d'origine dans `dataset/photos/BANC-….jpg` et
+   l'évaluation dans `dataset/evaluations.json`. Le mode « Vraies photos » les rejoue
+   ensuite avec les autres.
+
+Les photos sont versionnées dans le dépôt **public** : ne photographier que des cartes.
+Sans `npm run banc` (production, `npm start`), rien n'est gardé : l'évaluation se copie
+en JSON.
+
 ### Tester le scan sans tablette
 
 Une caméra simulée remplace celle de la tablette : une vidéo fabriquée à partir des photos

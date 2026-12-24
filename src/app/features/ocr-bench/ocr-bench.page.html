@@ -7,11 +7,15 @@
 <div class="controls">
   <label>Mode
     <select [ngModel]="mode()" (ngModelChange)="mode.set($event)" [disabled]="running()">
+      <option value="live">Essai en direct (photo, bonne carte, commentaire)</option>
       <option value="photo">Photo simulée (carte de travers sur un fond)</option>
       <option value="direct">Image directe (carte seule)</option>
       <option value="real">Vraies photos (dossier local)</option>
     </select>
   </label>
+  @if (mode() === 'live') {
+    <!-- Réglages par défaut : ceux de l'écran de scan. -->
+  } @else {
   @if (mode() === 'real') {
     <label>Photos
       <input type="file" accept="image/jpeg" multiple (change)="pickPhotos($event)" [disabled]="running()" />
@@ -46,7 +50,11 @@
     <button class="primary" (click)="run()" [disabled]="cards().length === 0">Lancer ({{ cards().length }} cartes)</button>
   }
   <button (click)="copy()" [disabled]="rows().length === 0">{{ copied() ? 'Copié !' : 'Copier (JSON)' }}</button>
+  }
 </div>
+@if (mode() === 'live') {
+  <app-essai-direct />
+} @else {
 @if (mode() === 'real') {
   <p class="hint">
     Choisis les photos du dossier <code>dataset/photos</code> (elles restent sur l'appareil).
@@ -114,4 +122,5 @@
       }
     </tbody>
   </table>
+}
 }

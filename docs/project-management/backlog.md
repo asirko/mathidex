@@ -76,6 +76,7 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 | E3-13 | Banc d'essai `/ocr-bench` : 41 cartes TCGdex en « photo simulée », score numéro / code / nom | E3-09 | ✅ |
 | E3-14 | Lire le code d'extension (lettres blanches dans un cartouche noir) : 0/21 au banc | E3-13 | ✅ |
 | E3-15 | Numéro des vieilles cartes (bas à droite, petit et flou) : 35 % au banc | E3-13 | ✅ |
+| E3-16 | Banc d'essai en direct ([ADR 0033](../adr/0033-banc-essai-en-direct-recepteur-local.md)) : lien dans le menu (super-admin ou développement), photo → bonne carte désignée → score + commentaire, enregistrement en local (`npm run banc`) dans `dataset/` | E3-13, E7-03 | ✅ |
 
 > Pas de tablette disponible pour l'instant : la campagne de test sur tablette (ancienne E3-12)
 > passe dans « Plus tard ». La mesure de référence est le banc `/ocr-bench` sur les vraies
@@ -121,6 +122,12 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 > seuls (liste blanche `0-9/`, invente des chiffres : « 15/002 »), relecture binarisée à
 > 60 % du seuil d'Otsu (+1 juste, +1 faux selon le tirage). Pas de vieille carte parmi les
 > vraies photos : à compléter quand le dataset en aura.
+
+> Banc d'essai en direct (E3-16, [ADR 0033](../adr/0033-banc-essai-en-direct-recepteur-local.md)) :
+> `npm run banc` ouvre le banc au téléphone sur le Wi-Fi ; chaque exemple enregistré ajoute
+> la photo à `dataset/photos/BANC-….jpg` et son évaluation (bonne carte, lu, score,
+> commentaire) à `dataset/evaluations.json`, rejoués par le mode « Vraies photos ».
+> Vérifié sur PC le 2026-12-24 ; reste à l'essayer depuis un téléphone (pare-feu Windows).
 
 > En parallèle dès le début : E3-01, E3-03, E3-06, E3-08 n'ont aucune dépendance entre elles.
 
@@ -177,7 +184,7 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 | E6-05 | Fiche carte : quantité, état, variante, suppression | E6-04 | ✅ |
 | E6-06 | Mode hors ligne : persistance Firestore locale activée | E6-02 | ⬜ |
 | E6-07 | Vue « séries » : progression par bloc et par série, cartes manquantes (listes TCGdex) | E6-04, E5-03 | ✅ |
-| E6-08 | Plusieurs versions d'une carte : vignette regroupée, quantité par version, « Ajouter une version » sur la fiche → [ADR 0032](../adr/0032-versions-d-une-carte.md) | E6-05 | ✅ |
+| E6-08 | Plusieurs versions d'une carte : vignette regroupée, quantité par version, « Ajouter une version » sur la fiche → [ADR 0033](../adr/0032-versions-d-une-carte.md) | E6-05 | ✅ |
 
 ## E7 — Flux de scan complet
 

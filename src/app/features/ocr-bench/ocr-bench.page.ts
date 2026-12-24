@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DecimalPipe, PercentPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
@@ -9,9 +9,12 @@ import { CardCandidate } from '../scan/matching/candidate-ranking';
 import { parseCopyrightYear } from '../scan/parsing/card-text-parser';
 import { BENCH_CARDS, BenchCard } from './bench-cards';
 import { Expected, Score, score } from './bench-scoring';
+import { SetInfo, blobToCanvas, fetchExpected } from './bench-tcgdex';
+import { EssaiDirect } from './essai-direct';
+import { Evaluation, codesAttendus, etiquettes } from './essai-direct.models';
 import { REAL_PHOTOS } from './real-photos';
 
-type BenchMode = 'direct' | 'photo' | 'real';
+type BenchMode = 'live' | 'direct' | 'photo' | 'real';
 
 /** Une entrée du banc : une carte TCGdex, et pour les vraies photos le fichier choisi. */
 interface BenchItem extends BenchCard {
@@ -42,8 +45,6 @@ interface Rate {
   total: number;
 }
 
-const API = 'https://api.tcgdex.net/v2/fr';
-
 /**
  * Banc d'essai : fait passer des cartes TCGdex dans la vraie chaîne de lecture et mesure
  * le taux de réussite (numéro, code, nom). Mode « photo » : la carte est posée de travers
@@ -51,17 +52,17 @@ const API = 'https://api.tcgdex.net/v2/fr';
  */
 @Component({
   selector: 'app-ocr-bench-page',
-  imports: [FormsModule, DecimalPipe, PercentPipe],
+  imports: [FormsModule, DecimalPipe, PercentPipe, EssaiDirect],
   templateUrl: './ocr-bench.page.html',
   styleUrl: './ocr-bench.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class OcrBenchPage {
+export class OcrBenchPage implements OnInit {
   private readonly reader = inject(CardReaderService);
   private readonly candidateSearch = inject(CardCandidatesService);
   protected readonly version = appVersion;
 
-  protected readonly mode = signal<BenchMode>('photo');
+  protected readonly mode = signal<BenchMode>('live');
   protected readonly era = signal<'toutes' | BenchCard['era']>('toutes');
   protected readonly splitBottom = signal(DEFAULT_READ_SETTINGS.splitBottom);
   protected readonly numberLine = signal(DEFAULT_READ_SETTINGS.numberLine);
@@ -75,21 +76,38 @@ export class OcrBenchPage {
   protected readonly running = signal(false);
   protected readonly rows = signal<BenchRow[]>([]);
   protected readonly copied = signal(false);
-  /** Vraies photos choisies dont le nom figure dans REAL_PHOTOS. */
+  /**
+   * Étiquettes des vraies photos : REAL_PHOTOS, plus les photos enregistrées par l'essai en
+   * direct (`dataset/evaluations.json`, lu par le récepteur de `npm run banc`).
+   */
+  protected readonly labels = signal<Readonly<Record<string, string>>>(REAL_PHOTOS);
+  /** Vraies photos choisies dont le nom a une étiquette. */
   protected readonly photos = signal<File[]>([]);
   protected readonly unknownPhotos = signal(0);
   private stopRequested = false;
 
   protected readonly cards = computed<BenchItem[]>(() =>
     this.mode() === 'real'
-      ? this.photos().map((file) => ({ id: REAL_PHOTOS[file.name], era: 'récente', file }))
+      ? this.photos().map((file) => ({ id: this.labels()[file.name], era: 'récente', file }))
       : BENCH_CARDS.filter((c) => this.era() === 'toutes' || c.era === this.era()),
   );
 
+  async ngOnInit(): Promise<void> {
+    try {
+      const response = await fetch('/banc-api/evaluations');
+      if (!response.ok) return;
+      const evaluations = (await response.json()) as Evaluation[];
+      this.labels.set(etiquettes(REAL_PHOTOS, evaluations));
+    } catch {
+      // Pas de récepteur (production, `npm start`) : les étiquettes fixes suffisent.
+    }
+  }
+
   protected pickPhotos(event: Event): void {
     const files = Array.from((event.target as HTMLInputElement).files ?? []);
+    const labels = this.labels();
     const known = files
-      .filter((f) => f.name in REAL_PHOTOS)
+      .filter((f) => f.name in labels)
       .sort((a, b) => a.name.localeCompare(b.name));
     this.photos.set(known);
     this.unknownPhotos.set(files.length - known.length);
@@ -134,7 +152,7 @@ export class OcrBenchPage {
     this.rows.set([]);
     // L'index des cartes (2 Mo la première fois) ne doit pas fausser le temps de la 1re carte.
     await this.candidateSearch.loadIndex();
-    const sets = new Map<string, Promise<string[]>>();
+    const sets = new Map<string, Promise<SetInfo>>();
     const cards = this.cards();
     for (const [index, card] of cards.entries()) {
       if (this.stopRequested) break;
@@ -195,7 +213,7 @@ export class OcrBenchPage {
   private async runOne(
     card: BenchItem,
     index: number,
-    sets: Map<string, Promise<string[]>>,
+    sets: Map<string, Promise<SetInfo>>,
   ): Promise<BenchRow> {
     const row: BenchRow = {
       card,
@@ -213,15 +231,15 @@ export class OcrBenchPage {
       error: null,
     };
     try {
-      const data = await fetchJson<TcgdexCard>(`${API}/cards/${card.id}`);
-      if (!sets.has(data.set.id)) sets.set(data.set.id, fetchSetCodes(data.set.id));
-      const codes = await (sets.get(data.set.id) as Promise<string[]>);
-      row.expected = {
-        name: data.name,
-        localId: data.localId,
-        total: data.set.cardCount.official,
-        codes: card.era === 'récente' ? codes : [],
-      };
+      // Vraies photos : cartes de toutes les époques, code noté selon la série.
+      const { card: data, expected } = await fetchExpected(card.id, sets, (info) =>
+        card.file
+          ? codesAttendus(info.serieId, info.codes)
+          : card.era === 'récente'
+            ? info.codes
+            : [],
+      );
+      row.expected = expected;
       row.imageUrl = `${data.image}/low.webp`;
       let source: HTMLCanvasElement;
       if (card.file) {
@@ -263,37 +281,6 @@ export class OcrBenchPage {
     }
     return row;
   }
-}
-
-interface TcgdexCard {
-  name: string;
-  localId: string;
-  image: string;
-  set: { id: string; cardCount: { official: number } };
-}
-
-async function fetchJson<T>(url: string): Promise<T> {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`${url} : HTTP ${response.status}`);
-  return (await response.json()) as T;
-}
-
-async function fetchSetCodes(setId: string): Promise<string[]> {
-  const set = await fetchJson<{ abbreviation?: { official?: string; localized?: string } }>(
-    `${API}/sets/${setId}`,
-  );
-  return [set.abbreviation?.official, set.abbreviation?.localized].filter((c): c is string => !!c);
-}
-
-async function blobToCanvas(blob: Blob): Promise<HTMLCanvasElement> {
-  // Respecte l'orientation EXIF des photos.
-  const bitmap = await createImageBitmap(blob, { imageOrientation: 'from-image' });
-  const canvas = document.createElement('canvas');
-  canvas.width = bitmap.width;
-  canvas.height = bitmap.height;
-  canvas.getContext('2d')?.drawImage(bitmap, 0, 0);
-  bitmap.close();
-  return canvas;
 }
 
 /** Générateur pseudo-aléatoire reproductible (mulberry32). */

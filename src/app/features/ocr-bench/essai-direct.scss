@@ -1,0 +1,207 @@
+// Essai en direct du banc (E3-16) : page de mise au point, styles locaux sur la base des
+// modules globaux (panneau, bouton, lien).
+:host {
+  display: grid;
+  gap: 1rem;
+  margin-block: 1rem;
+}
+
+h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.2rem;
+}
+
+.essai__message,
+.essai__erreur {
+  margin: 0;
+  padding: 0.6rem 0.9rem;
+  border-radius: 0.5rem;
+}
+
+.essai__message {
+  background: rgb(46 160 67 / 15%);
+}
+
+.essai__erreur {
+  background: rgb(220 53 69 / 15%);
+}
+
+.essai__boutons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.essai__photo {
+  position: relative;
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  cursor: pointer;
+
+  input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+}
+
+.essai__stockage {
+  margin: 0.75rem 0 0;
+}
+
+.essai__attente {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+
+.essai__roue {
+  width: 2rem;
+  height: 2rem;
+  border: 0.25rem solid currentcolor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: tourner 0.8s linear infinite;
+}
+
+@keyframes tourner {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+.essai__etapes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.essai__etape {
+  display: grid;
+  gap: 0.35rem;
+  align-content: start;
+
+  img {
+    max-width: 100%;
+    max-height: 14rem;
+    object-fit: contain;
+    background: #fff;
+    border-radius: 0.25rem;
+  }
+
+  code {
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+}
+
+.essai__choix {
+  display: grid;
+  gap: 0.5rem;
+}
+
+// L'écran de choix du scan couvre l'écran ; dans le banc, il suit les étapes de la lecture.
+app-choix-candidats {
+  position: static;
+  z-index: auto;
+  overflow: visible;
+  border-radius: 0.5rem;
+}
+
+.essai__introuvable {
+  justify-self: center;
+}
+
+.essai__comparaison {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: flex-start;
+
+  table {
+    border-collapse: collapse;
+  }
+
+  th,
+  td {
+    padding: 0.35rem 0.6rem;
+    text-align: left;
+    border-bottom: 1px solid rgb(128 128 128 / 25%);
+  }
+}
+
+.essai__carte {
+  width: 9rem;
+  border-radius: 0.4rem;
+}
+
+.ok {
+  color: #2e9e4f;
+  font-weight: 600;
+}
+
+.ko {
+  color: #d64545;
+  font-weight: 600;
+}
+
+.essai__commentaire {
+  display: grid;
+  gap: 0.35rem;
+  margin-block: 1rem;
+
+  textarea {
+    font: inherit;
+    padding: 0.5rem;
+    border-radius: 0.4rem;
+  }
+}
+
+.essai__bilan {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+
+  div {
+    display: grid;
+  }
+
+  span,
+  em {
+    font-size: 0.8rem;
+    opacity: 0.75;
+  }
+
+  strong {
+    font-size: 1.4rem;
+  }
+}
+
+.essai__historique {
+  display: grid;
+  gap: 0.5rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+  }
+
+  img {
+    width: 3rem;
+    border-radius: 0.2rem;
+  }
+
+  span {
+    display: grid;
+  }
+}

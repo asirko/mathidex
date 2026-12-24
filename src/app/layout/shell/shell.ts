@@ -21,6 +21,7 @@ import { AuthService } from '../../core/auth.service';
 import { URL_COLLECTIONS } from '../../core/collection-active.guard';
 import { CollectionActiveService } from '../../core/collection-active.service';
 import { ThemeService } from '../../core/theme.service';
+import { MODE_DEVELOPPEMENT } from '../../core/mode-developpement';
 import { initiale, nomUtilisateur } from '../../core/utilisateur';
 import { TitreEnteteService } from './titre-entete.service';
 
@@ -66,6 +67,9 @@ export class Shell {
   protected readonly collections = inject(CollectionActiveService);
   /** Super-admin : bouton « Administration » dans l'en-tête (E4-10). */
   protected readonly admin = inject(AdminService);
+  private readonly developpement = inject(MODE_DEVELOPPEMENT);
+  /** Banc d'essai OCR (E3-16, ADR 0033) : super-admin, ou application en développement. */
+  protected readonly bancVisible = computed(() => this.developpement || this.admin.estAdmin());
 
   private readonly confirmation = viewChild.required<ElementRef<HTMLDialogElement>>('confirmation');
   private readonly boutonCompte = viewChild.required<ElementRef<HTMLButtonElement>>('boutonCompte');

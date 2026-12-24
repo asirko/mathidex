@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 
-import { adminGuard } from './core/admin.guard';
+import { adminEnProductionGuard, adminGuard } from './core/admin.guard';
 import {
   connecteEnProductionGuard,
   connecteGuard,
@@ -99,17 +99,17 @@ export const routes: Routes = [
     ],
   },
   // Pages de mise au point, en plein écran hors de la coquille : libres en développement,
-  // réservées aux utilisateurs connectés en production.
+  // réservées au super-admin en production (ADR 0033).
   {
     path: 'ocr-test',
     title: 'Test OCR — Mathidex',
-    canActivate: [connecteEnProductionGuard],
+    canActivate: [adminEnProductionGuard],
     loadComponent: () => import('./features/ocr-test/ocr-test.page').then((m) => m.OcrTestPage),
   },
   {
     path: 'ocr-bench',
     title: 'Banc d\'essai OCR — Mathidex',
-    canActivate: [connecteEnProductionGuard],
+    canActivate: [adminEnProductionGuard],
     loadComponent: () => import('./features/ocr-bench/ocr-bench.page').then((m) => m.OcrBenchPage),
   },
   {
