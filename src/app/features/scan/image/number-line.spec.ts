@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { flattenLine, numberLineCandidates, numberLineRect } from './number-line';
+import {
+  OLD_NUMBER_REGION,
+  RECENT_NUMBER_REGION,
+  flattenLine,
+  interleaveLines,
+  numberLineCandidates,
+  numberLineRect,
+} from './number-line';
 
 /** Carte grise unie de `w` × `h`. */
 function card(w: number, h: number, value = 180): Uint8Array {
@@ -47,6 +54,24 @@ describe('numberLineCandidates', () => {
   it('ne trouve rien sur une carte unie', () => {
     expect(numberLineCandidates(card(w, h), w, h)).toEqual([]);
   });
+
+  it("cherche le numéro d'une vieille carte en bas à droite", () => {
+    const gray = card(w, h);
+    // « 58/102 » : seulement à droite, entre 80 et 93 % de la largeur.
+    for (let y = 955; y <= 968; y++) {
+      for (let x = 160; x < 186; x++) if (Math.floor(x / 3) % 2 === 0) gray[y * w + x] = 20;
+    }
+    expect(numberLineCandidates(gray, w, h, 3, RECENT_NUMBER_REGION)).toEqual([]);
+    const [line] = numberLineCandidates(gray, w, h, 3, OLD_NUMBER_REGION);
+    expect(line.top).toBeGreaterThanOrEqual(951);
+    expect(line.bottom).toBeLessThanOrEqual(972);
+  });
+
+  it('ignore le texte d’ambiance au-dessus du numéro des vieilles cartes', () => {
+    const gray = card(w, h);
+    writeLine(gray, w, 905, 920); // « NIV. 12 No. 25 », dans le cadre du texte
+    expect(numberLineCandidates(gray, w, h, 3, OLD_NUMBER_REGION)).toEqual([]);
+  });
 });
 
 describe('numberLineRect', () => {
@@ -55,9 +80,35 @@ describe('numberLineRect', () => {
     expect(rect).toEqual({ x: 155, y: 929, width: 295, height: 42 });
   });
 
+  it('prend la largeur du numéro des vieilles cartes, à droite', () => {
+    const rect = numberLineRect({ top: 960, bottom: 971 }, 1000, 1000, OLD_NUMBER_REGION);
+    expect(rect).toEqual({ x: 740, y: 952, width: 230, height: 28 });
+  });
+
   it('reste dans la carte', () => {
     const rect = numberLineRect({ top: 990, bottom: 999 }, 1000, 1000);
     expect(rect.y + rect.height).toBe(1000);
+  });
+});
+
+describe('interleaveLines', () => {
+  const l = (top: number) => ({ top, bottom: top + 10 });
+
+  it('alterne les lignes des deux régions, récentes d’abord', () => {
+    const lines = interleaveLines([l(1), l(2), l(3)], [l(10)]);
+    expect(lines.map((r) => r.line.top)).toEqual([1, 10, 2, 3]);
+    expect(lines[1].region).toBe(OLD_NUMBER_REGION);
+    expect(lines[0].region).toBe(RECENT_NUMBER_REGION);
+  });
+
+  it('commence par les anciennes sur une vieille carte', () => {
+    const lines = interleaveLines([l(1)], [l(10), l(20)], true);
+    expect(lines.map((r) => r.line.top)).toEqual([10, 1, 20]);
+    expect(lines[0].region).toBe(OLD_NUMBER_REGION);
+  });
+
+  it('ne renvoie rien sans ligne', () => {
+    expect(interleaveLines([], [])).toEqual([]);
   });
 });
 

@@ -12,11 +12,39 @@ export interface TextLine {
   bottom: number;
 }
 
-/** Bande où chercher la ligne, en fractions de la carte. */
-export const NUMBER_SEARCH = { top: 0.88, bottom: 0.995, left: 0.16, right: 0.31 } as const;
+/**
+ * Où chercher la ligne du numéro, en fractions de la carte : bande où mesurer le profil
+ * (`top`, `bottom`, `left`, `right`) et largeur lue autour de la ligne trouvée (`crop`).
+ */
+export interface NumberRegion {
+  top: number;
+  bottom: number;
+  left: number;
+  right: number;
+  crop: { left: number; right: number };
+}
 
-/** Largeur lue autour du numéro, en fractions de la carte (après le badge d'extension). */
-export const NUMBER_CROP = { left: 0.155, right: 0.45 } as const;
+/** Cartes récentes : numéro en bas à gauche, juste après le cartouche du code d'extension. */
+export const RECENT_NUMBER_REGION: NumberRegion = {
+  top: 0.88,
+  bottom: 0.995,
+  left: 0.16,
+  right: 0.31,
+  crop: { left: 0.155, right: 0.45 },
+};
+
+/**
+ * Vieilles cartes (Wizards, Neo…) : numéro en bas à droite (« 58/102 »), petit, suivi du
+ * symbole de rareté, sous le cadre du texte d'ambiance (« NIV. 12 No. 25 ») qu'on évite.
+ */
+export const OLD_NUMBER_REGION: NumberRegion = {
+  top: 0.935,
+  bottom: 0.995,
+  left: 0.8,
+  right: 0.93,
+  crop: { left: 0.74, right: 0.97 },
+};
+
 
 /** Hauteur d'une ligne de numéro plausible, en fractions de la hauteur de la carte. */
 const LINE_MIN = 0.008;
@@ -26,7 +54,7 @@ const LINE_MAX = 0.035;
  * Lignes de texte candidates, de la plus contrastée à la moins contrastée.
  *
  * Profil par rangée de la somme des écarts horizontaux (le texte en crée beaucoup) dans
- * la bande `NUMBER_SEARCH`, lissé ; chaque pic s'étend tant qu'il dépasse 35 % de sa
+ * la bande de `region`, lissé ; chaque pic s'étend tant qu'il dépasse 35 % de sa
  * hauteur. Les lignes trop fines ou trop hautes (bord de la carte, illustration) sont écartées.
  */
 export function numberLineCandidates(
@@ -34,11 +62,12 @@ export function numberLineCandidates(
   width: number,
   height: number,
   max = 3,
+  region: NumberRegion = RECENT_NUMBER_REGION,
 ): TextLine[] {
-  const y0 = Math.round(NUMBER_SEARCH.top * height);
-  const y1 = Math.round(NUMBER_SEARCH.bottom * height);
-  const x0 = Math.round(NUMBER_SEARCH.left * width);
-  const x1 = Math.round(NUMBER_SEARCH.right * width);
+  const y0 = Math.round(region.top * height);
+  const y1 = Math.round(region.bottom * height);
+  const x0 = Math.round(region.left * width);
+  const x1 = Math.round(region.right * width);
   const rows = y1 - y0;
   if (rows <= 0 || x1 - x0 < 2) return [];
 
@@ -74,12 +103,49 @@ export function numberLineCandidates(
 }
 
 /** Rectangle à lire autour d'une ligne (marge verticale de 35 % de sa hauteur). */
-export function numberLineRect(line: TextLine, width: number, height: number) {
+export function numberLineRect(
+  line: TextLine,
+  width: number,
+  height: number,
+  region: NumberRegion = RECENT_NUMBER_REGION,
+) {
   const pad = Math.round(0.35 * (line.bottom - line.top + 1)) + 4;
   const top = Math.max(0, line.top - pad);
   const bottom = Math.min(height, line.bottom + 1 + pad);
-  const x = Math.round(NUMBER_CROP.left * width);
-  return { x, y: top, width: Math.round(NUMBER_CROP.right * width) - x, height: bottom - top };
+  const x = Math.round(region.crop.left * width);
+  return { x, y: top, width: Math.round(region.crop.right * width) - x, height: bottom - top };
+}
+
+/** Ligne candidate et région (récente ou ancienne) où elle a été trouvée. */
+export interface RegionLine {
+  line: TextLine;
+  region: NumberRegion;
+}
+
+/**
+ * Ordre de lecture des lignes candidates des deux régions : on alterne (meilleure ligne des
+ * récentes, meilleure des anciennes, deuxième des récentes…) pour ne pas lire toutes les
+ * lignes d'une région avant d'essayer l'autre. `oldFirst` commence par les anciennes.
+ */
+export function interleaveLines(
+  recent: readonly TextLine[],
+  old: readonly TextLine[],
+  oldFirst = false,
+): RegionLine[] {
+  const a = (oldFirst ? old : recent).map((line) => ({
+    line,
+    region: oldFirst ? OLD_NUMBER_REGION : RECENT_NUMBER_REGION,
+  }));
+  const b = (oldFirst ? recent : old).map((line) => ({
+    line,
+    region: oldFirst ? RECENT_NUMBER_REGION : OLD_NUMBER_REGION,
+  }));
+  const out: RegionLine[] = [];
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    if (i < a.length) out.push(a[i]);
+    if (i < b.length) out.push(b[i]);
+  }
+  return out;
 }
 
 /**

@@ -75,7 +75,7 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 | E3-11 | Réglages de debug sur la page (seuil, zone, langue) pour ajuster sur la tablette | E3-09 | ✅ |
 | E3-13 | Banc d'essai `/ocr-bench` : 41 cartes TCGdex en « photo simulée », score numéro / code / nom | E3-09 | ✅ |
 | E3-14 | Lire le code d'extension (lettres blanches dans un cartouche noir) : 0/21 au banc | E3-13 | ✅ |
-| E3-15 | Numéro des vieilles cartes (bas à droite, petit et flou) : 35 % au banc | E3-13 | ⬜ |
+| E3-15 | Numéro des vieilles cartes (bas à droite, petit et flou) : 35 % au banc | E3-13 | ✅ |
 
 > Pas de tablette disponible pour l'instant : la campagne de test sur tablette (ancienne E3-12)
 > passe dans « Plus tard ». La mesure de référence est le banc `/ocr-bench` sur les vraies
@@ -103,6 +103,24 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 > 28/55) et nom inchangés. Candidats : photo simulée inchangés (1re 28/41, top 3 31/41, le
 > numéro suffisait déjà sur les récentes) ; vraies photos 1re 34/55 → 35/55, top 3 36/55.
 > Le code seul ne désigne pas une carte : il départage surtout quand le numéro est mal lu.
+
+> Numéro des vieilles cartes (E3-15), mesuré au banc le 2026-12-24 : la ligne du numéro
+> n'était cherchée qu'en bas à gauche (cartes récentes) ; sur les vieilles cartes, seule la
+> zone basse entière lue en bloc donnait parfois le numéro. Elle est maintenant cherchée aussi
+> en bas à droite (sous le cadre du texte d'ambiance, sans le « NIV. 12 No. 25 ») ; les lignes
+> des deux côtés sont lues en alternance, en commençant à droite quand le copyright lu date
+> d'avant 2011. **Photo simulée** : numéro des anciennes 6/20 → 16/20, récentes 20/21
+> inchangées (numéro 26/41 → 36/41) ; code 17/21 et nom 25/41 → 26/41 inchangés à une
+> lecture près ; candidats 1re 28/41 → 36/41, top 3 31/41 → 38/41 ; 4,3 → 3,8 s par carte
+> (moins de relectures de la carte à l'envers). **Vraies photos** (55, toutes récentes) :
+> identiques photo par photo (numéro 28/55, code 16/55, 1re 35/55, top 3 36/55) ; temps
+> 8,7 → 9,7 s par photo, dans le bruit de la machine partagée (5,9 s sur un autre passage),
+> un peu plus de lectures quand aucun numéro n'est trouvé. Échecs restants : image TCGdex
+> elle-même floue (base3-5), chiffres à empattements lus comme des lettres (« 9/111 »),
+> dresseur de base1 mal recadré. Pistes écartées, sans gain mesuré : relecture en chiffres
+> seuls (liste blanche `0-9/`, invente des chiffres : « 15/002 »), relecture binarisée à
+> 60 % du seuil d'Otsu (+1 juste, +1 faux selon le tirage). Pas de vieille carte parmi les
+> vraies photos : à compléter quand le dataset en aura.
 
 > En parallèle dès le début : E3-01, E3-03, E3-06, E3-08 n'ont aucune dépendance entre elles.
 

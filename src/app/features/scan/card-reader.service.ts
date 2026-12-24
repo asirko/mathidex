@@ -12,13 +12,21 @@ import {
   preprocessCanvas,
   zoneToRect,
 } from './image/card-zones';
-import { flattenLine, numberLineCandidates, numberLineRect } from './image/number-line';
+import {
+  OLD_NUMBER_REGION,
+  RECENT_NUMBER_REGION,
+  flattenLine,
+  interleaveLines,
+  numberLineCandidates,
+  numberLineRect,
+} from './image/number-line';
 import { ThresholdMode, grayToRgba, stretchContrast, toGrayscale } from './image/preprocess';
 import { badgeTextRect, badgeVariants, findSetCodeBadge } from './image/set-code-badge';
 import {
   CardNumber,
   parseBottomText,
   parseCardName,
+  parseCopyrightYear,
   parseNumberLine,
   voteBadgeCode,
 } from './parsing/card-text-parser';
@@ -221,7 +229,9 @@ export class CardReaderService {
     const nameOcr = namePrep ? await this.ocr.recognize(namePrep.processed, { psm: '6' }) : null;
     if (nameOcr) timings.push({ label: 'OCR nom', ms: nameOcr.ms });
 
-    const line = settings.numberLine ? await this.readNumberLine(card, timings) : null;
+    const line = settings.numberLine
+      ? await this.readNumberLine(card, timings, oldLayoutHint(bottomOcr.text))
+      : null;
     const badge = settings.setCodeBadge ? await this.readSetCodeBadge(card, timings) : null;
 
     const parsed = await time('Parsing', () => {
@@ -244,23 +254,30 @@ export class CardReaderService {
   }
 
   /**
-   * Lit les lignes candidates du numéro, de la plus contrastée à la moins contrastée,
+   * Lit les lignes candidates du numéro, en bas à gauche (cartes récentes) et en bas à
+   * droite (vieilles cartes), en alternant, de la plus contrastée à la moins contrastée,
    * jusqu'à trouver un numéro. Renvoie la dernière ligne lue.
+   * @param oldFirst commencer par le bas à droite (copyright d'une vieille carte lu en bas)
    */
   private async readNumberLine(
     card: HTMLCanvasElement,
     timings: ReadResult['timings'],
+    oldFirst: boolean,
   ): Promise<{ read: ZoneRead; number: CardNumber | null } | null> {
     const start = performance.now();
     const ctx = card.getContext('2d', { willReadFrequently: true });
     if (!ctx) return null;
     const gray = toGrayscale(ctx.getImageData(0, 0, card.width, card.height).data);
-    const lines = numberLineCandidates(gray, card.width, card.height);
+    const lines = interleaveLines(
+      numberLineCandidates(gray, card.width, card.height, 3, RECENT_NUMBER_REGION),
+      numberLineCandidates(gray, card.width, card.height, 3, OLD_NUMBER_REGION),
+      oldFirst,
+    );
     timings.push({ label: 'Ligne du numéro', ms: performance.now() - start });
 
     let last: { read: ZoneRead; number: CardNumber | null } | null = null;
-    for (const line of lines) {
-      const rect = numberLineRect(line, card.width, card.height);
+    for (const { line, region } of lines) {
+      const rect = numberLineRect(line, card.width, card.height, region);
       const raw = cropToCanvas(card, rect, NUMBER_LINE_HEIGHT / rect.height);
       const processed = cropToCanvas(raw, { x: 0, y: 0, width: raw.width, height: raw.height });
       const pctx = processed.getContext('2d', { willReadFrequently: true });
@@ -337,6 +354,18 @@ export class CardReaderService {
     return { raw, processed, threshold, inverted };
   }
 }
+
+/**
+ * Le texte du bas trahit-il une carte d'avant Noir et Blanc (2011), au numéro imprimé en bas
+ * à droite ? Copyright de 2010 au plus tard (« ©1999 Wizards », « ©1995-2001 »).
+ */
+function oldLayoutHint(bottomText: string): boolean {
+  const year = parseCopyrightYear(bottomText);
+  return year !== null && year <= OLD_LAYOUT_LAST_YEAR;
+}
+
+/** Dernière année des cartes au numéro en bas à droite (avant Noir et Blanc). */
+const OLD_LAYOUT_LAST_YEAR = 2010;
 
 /** Canvas à partir de niveaux de gris. */
 function grayCanvas(gray: Uint8Array, width: number, height: number): HTMLCanvasElement {
