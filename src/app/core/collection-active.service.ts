@@ -44,6 +44,8 @@ export class CollectionActiveService {
     const active = this._active();
     return active !== null && peutModifier(active.role);
   });
+  /** Vrai si l'utilisateur est propriétaire de la collection ouverte (page « Membres »). */
+  readonly estProprietaire = computed(() => this._active()?.role === 'owner');
   /** Bandeau à afficher quand la collection ouverte n'est pas la sienne. */
   readonly bandeau = computed(() => texteBandeau(this._active()));
   /** Plusieurs collections : on peut en changer depuis l'en-tête. */

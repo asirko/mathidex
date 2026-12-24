@@ -41,6 +41,7 @@ describe('CollectionActiveService', () => {
     expect(service.etat()).toBe('pret');
     expect(service.active()).toEqual(moi);
     expect(service.bandeau()).toBeNull();
+    expect(service.estProprietaire()).toBe(true);
     expect(service.peutModifier()).toBe(true);
     expect(service.plusieurs()).toBe(true);
   });
@@ -52,6 +53,7 @@ describe('CollectionActiveService', () => {
     expect(service.active()).toEqual(zoe);
     expect(service.bandeau()).toBe('Tu regardes la collection de Zoé');
     expect(service.peutModifier()).toBe(false);
+    expect(service.estProprietaire()).toBe(false);
     expect(service.plusieurs()).toBe(false);
   });
 

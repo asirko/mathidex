@@ -1,0 +1,257 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DOCUMENT,
+  OnInit,
+  inject,
+  signal,
+} from '@angular/core';
+
+import { classerErreurVerification } from '../../core/acces';
+import { AuthService } from '../../core/auth.service';
+import { CollectionActiveService } from '../../core/collection-active.service';
+import { LIBELLES_ROLE } from '../../data/collections/collections.models';
+import { InvitationService } from '../../data/invitations/invitation.service';
+import {
+  Invitation,
+  InvitationRefusee,
+  RoleInvite,
+  estRefusDesRegles,
+  expirationInvitation,
+} from '../../data/invitations/invitations.models';
+import {
+  Membre,
+  ROLES_INVITATION,
+  invitationsMembresEnAttente,
+  peutRetirer,
+} from '../../data/membres/membres.models';
+import { MembresService } from '../../data/membres/membres.service';
+import { texteExpireDans } from '../admin/admin.textes';
+import { donneesPartageMembre, texteRetrait } from './membres.textes';
+
+/** Invitation affichée, avec son lien. */
+interface LigneInvitation {
+  jeton: string;
+  role: RoleInvite;
+  libelleRole: string;
+  lien: string;
+  expiration: string;
+}
+
+/** Message d'erreur affiché sur la page. */
+function messageErreur(erreur: unknown): string {
+  if (erreur instanceof InvitationRefusee) return erreur.message;
+  if (estRefusDesRegles(erreur)) return "Refusé : tu n'es pas propriétaire de cette collection.";
+  return classerErreurVerification(erreur) === 'reseau'
+    ? "Pas d'Internet. Vérifie la connexion, puis réessaie."
+    : "Ça n'a pas marché. Réessaie dans un moment.";
+}
+
+/**
+ * Page « Membres » du propriétaire de la collection active (E4-11, ADR 0024), dans la
+ * coquille : membres et rôles, retrait d'un membre (jamais soi-même), invitation en
+ * éditeur ou en lecteur avec un lien à copier ou partager, invitations en attente et
+ * révocation. Style global : layout `l-admin`, modules `panneau`, `champ`, `bouton`,
+ * `puce` (ADR 0015).
+ */
+@Component({
+  selector: 'app-membres-page',
+  templateUrl: './membres.page.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class MembresPage implements OnInit {
+  private readonly auth = inject(AuthService);
+  private readonly collections = inject(CollectionActiveService);
+  private readonly membresService = inject(MembresService);
+  private readonly invitations = inject(InvitationService);
+  private readonly navigateur = inject(DOCUMENT).defaultView?.navigator;
+
+  protected readonly libellesRole = LIBELLES_ROLE;
+  protected readonly rolesInvitation = ROLES_INVITATION;
+  protected readonly peutRetirer = peutRetirer;
+  protected readonly texteRetrait = texteRetrait;
+  /** La feuille de partage du système existe (tablette, téléphone). */
+  protected readonly partageDisponible = typeof this.navigateur?.share === 'function';
+  /** Collection active à l'ouverture de la page (la garde exige d'en être `owner`). */
+  protected readonly collection = this.collections.active();
+
+  // Membres
+  protected readonly membres = signal<Membre[] | null>(null);
+  protected readonly erreurMembres = signal<string | null>(null);
+  /** uid dont le retrait attend confirmation, ou en cours. */
+  protected readonly retraitAConfirmer = signal<string | null>(null);
+  protected readonly retrait = signal(false);
+  protected readonly erreurRetrait = signal<string | null>(null);
+
+  // Invitation
+  protected readonly role = signal<RoleInvite>('viewer');
+  protected readonly creation = signal(false);
+  protected readonly erreurCreation = signal<string | null>(null);
+  /** Invitation tout juste créée, mise en avant avec son lien. */
+  protected readonly nouvelle = signal<LigneInvitation | null>(null);
+
+  // Invitations en attente
+  protected readonly enAttente = signal<LigneInvitation[] | null>(null);
+  protected readonly erreurListe = signal<string | null>(null);
+  /** Jeton dont la révocation attend confirmation, ou en cours. */
+  protected readonly aConfirmer = signal<string | null>(null);
+  protected readonly revocation = signal(false);
+  protected readonly erreurRevocation = signal<string | null>(null);
+  /** Jeton dont le lien vient d'être copié (« Copié ! »). */
+  protected readonly copie = signal<string | null>(null);
+
+  ngOnInit(): void {
+    void this.chargerMembres();
+    void this.chargerInvitations();
+  }
+
+  // -----------------------------------------------------------------------------------------
+  // Membres
+  // -----------------------------------------------------------------------------------------
+
+  protected async chargerMembres(): Promise<void> {
+    const uid = this.auth.utilisateur()?.uid;
+    if (!uid || !this.collection) return;
+    this.erreurMembres.set(null);
+    try {
+      this.membres.set(await this.membresService.membres(this.collection.id, uid));
+    } catch (erreur) {
+      this.erreurMembres.set(messageErreur(erreur));
+    }
+  }
+
+  protected demanderRetrait(uid: string): void {
+    this.erreurRetrait.set(null);
+    this.retraitAConfirmer.set(uid);
+  }
+
+  protected annulerRetrait(): void {
+    this.retraitAConfirmer.set(null);
+  }
+
+  protected async retirer(membre: Membre): Promise<void> {
+    if (this.retrait() || !this.collection || !peutRetirer(membre)) return;
+    this.retrait.set(true);
+    try {
+      await this.membresService.retirer(this.collection.id, membre.uid);
+      this.retraitAConfirmer.set(null);
+      await this.chargerMembres();
+    } catch (erreur) {
+      this.erreurRetrait.set(messageErreur(erreur));
+    } finally {
+      this.retrait.set(false);
+    }
+  }
+
+  // -----------------------------------------------------------------------------------------
+  // Invitations
+  // -----------------------------------------------------------------------------------------
+
+  protected choisirRole(role: RoleInvite): void {
+    this.role.set(role);
+    this.erreurCreation.set(null);
+  }
+
+  protected async inviter(evenement?: Event): Promise<void> {
+    evenement?.preventDefault();
+    const utilisateur = this.auth.utilisateur();
+    if (this.creation() || !utilisateur || !this.collection) return;
+    this.creation.set(true);
+    this.erreurCreation.set(null);
+    try {
+      const role = this.role();
+      const maintenant = new Date();
+      const creee = await this.invitations.inviterMembre(
+        { id: this.collection.id, name: this.collection.name },
+        role,
+        utilisateur,
+        maintenant,
+      );
+      this.nouvelle.set({
+        jeton: creee.jeton,
+        role,
+        libelleRole: LIBELLES_ROLE[role],
+        lien: creee.lien,
+        expiration: texteExpireDans(expirationInvitation(maintenant), maintenant),
+      });
+      void this.chargerInvitations();
+    } catch (erreur) {
+      this.erreurCreation.set(messageErreur(erreur));
+    } finally {
+      this.creation.set(false);
+    }
+  }
+
+  protected async copier(ligne: LigneInvitation): Promise<void> {
+    try {
+      await this.navigateur?.clipboard.writeText(ligne.lien);
+      this.copie.set(ligne.jeton);
+    } catch {
+      // Presse-papiers refusé : le lien reste affiché, sélectionnable à la main.
+      this.copie.set(null);
+    }
+  }
+
+  protected async partager(ligne: LigneInvitation): Promise<void> {
+    if (!this.collection) return;
+    try {
+      await this.navigateur?.share(
+        donneesPartageMembre(this.collection.name, ligne.role, ligne.lien),
+      );
+    } catch {
+      // Partage annulé ou impossible : rien à signaler, le lien reste copiable.
+    }
+  }
+
+  protected demanderRevocation(jeton: string): void {
+    this.erreurRevocation.set(null);
+    this.aConfirmer.set(jeton);
+  }
+
+  protected annulerRevocation(): void {
+    this.aConfirmer.set(null);
+  }
+
+  protected async revoquer(jeton: string): Promise<void> {
+    if (this.revocation()) return;
+    this.revocation.set(true);
+    try {
+      await this.invitations.revoquer(jeton);
+      this.aConfirmer.set(null);
+      if (this.nouvelle()?.jeton === jeton) this.nouvelle.set(null);
+      await this.chargerInvitations();
+    } catch (erreur) {
+      this.erreurRevocation.set(messageErreur(erreur));
+    } finally {
+      this.revocation.set(false);
+    }
+  }
+
+  protected async chargerInvitations(): Promise<void> {
+    const uid = this.auth.utilisateur()?.uid;
+    if (!uid || !this.collection) return;
+    this.erreurListe.set(null);
+    try {
+      const maintenant = new Date();
+      const toutes = await this.invitations.mesInvitations(uid);
+      this.enAttente.set(
+        invitationsMembresEnAttente(toutes, this.collection.id, maintenant).map((i) =>
+          this.ligne(i, maintenant),
+        ),
+      );
+    } catch (erreur) {
+      this.erreurListe.set(messageErreur(erreur));
+    }
+  }
+
+  private ligne(invitation: Invitation, maintenant: Date): LigneInvitation {
+    const role: RoleInvite = invitation.role === 'editor' ? 'editor' : 'viewer';
+    return {
+      jeton: invitation.jeton,
+      role,
+      libelleRole: LIBELLES_ROLE[role],
+      lien: this.invitations.lien(invitation.jeton),
+      expiration: texteExpireDans(invitation.expiresAt, maintenant),
+    };
+  }
+}

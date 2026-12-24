@@ -1,4 +1,4 @@
-// SMACSS — Layout : page super-admin, hors coquille (E4-10).
+// SMACSS — Layout : page super-admin, hors coquille (E4-10), et page « Membres » (E4-11).
 
 .l-admin {
   min-height: 100dvh;
@@ -69,4 +69,15 @@
 
 .l-admin__erreur {
   color: var(--erreur);
+}
+
+// Page « Membres » (E4-11) : même mise en page, dans la coquille (pas de hauteur d'écran).
+.l-admin--coquille {
+  min-height: 0;
+}
+
+.l-admin__roles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--esp);
 }

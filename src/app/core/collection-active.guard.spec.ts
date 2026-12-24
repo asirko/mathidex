@@ -5,7 +5,11 @@ import { RouterTestingHarness } from '@angular/router/testing';
 
 import { CollectionPartagee } from '../data/collections/collections.models';
 import { AuthService } from './auth.service';
-import { collectionActiveGuard, modificationGuard } from './collection-active.guard';
+import {
+  collectionActiveGuard,
+  modificationGuard,
+  proprietaireGuard,
+} from './collection-active.guard';
 import { CollectionActiveService } from './collection-active.service';
 
 @Component({ template: 'page' })
@@ -115,5 +119,57 @@ describe('modificationGuard', () => {
       }),
     );
     expect(await naviguer('/scanner')).toBe('/scanner');
+  });
+});
+
+describe('proprietaireGuard', () => {
+  let active: ReturnType<typeof signal<CollectionPartagee | null>>;
+  let assurerChargement: ReturnType<typeof vi.fn>;
+
+  async function naviguer(url: string): Promise<string> {
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: CollectionActiveService,
+          useValue: {
+            active,
+            assurerChargement,
+            estProprietaire: () => active()?.role === 'owner',
+          },
+        },
+        provideRouter([
+          { path: 'collections', component: Page },
+          { path: 'collection', component: Page },
+          { path: 'membres', component: Page, canActivate: [proprietaireGuard] },
+        ]),
+      ],
+    });
+    await RouterTestingHarness.create(url);
+    return TestBed.inject(Router).url;
+  }
+
+  beforeEach(() => {
+    TestBed.resetTestingModule();
+    active = signal(null);
+    assurerChargement = vi.fn(async () => undefined);
+  });
+
+  it('laisse passer le propriétaire, après le chargement', async () => {
+    assurerChargement.mockImplementation(async () =>
+      active.set({ id: 'm', name: 'Mathis', role: 'owner' }),
+    );
+    expect(await naviguer('/membres')).toBe('/membres');
+  });
+
+  it('renvoie un éditeur ou un lecteur à l’accueil', async () => {
+    active.set({ id: 'm', name: 'Mathis', role: 'editor' });
+    expect(await naviguer('/membres')).toBe('/collection');
+    TestBed.resetTestingModule();
+    active.set({ id: 'm', name: 'Mathis', role: 'viewer' });
+    expect(await naviguer('/membres')).toBe('/collection');
+  });
+
+  it('renvoie vers le choix sans collection ouverte', async () => {
+    expect(await naviguer('/membres')).toBe('/collections?retour=%2Fmembres');
   });
 });

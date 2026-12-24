@@ -22,6 +22,7 @@ describe('Shell', () => {
   let collections: {
     bandeau: ReturnType<typeof signal<string | null>>;
     plusieurs: ReturnType<typeof signal<boolean>>;
+    estProprietaire: ReturnType<typeof signal<boolean>>;
     peutModifier: ReturnType<typeof signal<boolean>>;
     oublier: ReturnType<typeof vi.fn>;
   };
@@ -89,6 +90,7 @@ describe('Shell', () => {
     collections = {
       bandeau: signal(null),
       plusieurs: signal(false),
+      estProprietaire: signal(false),
       peutModifier: signal(true),
       oublier: vi.fn(),
     };
@@ -165,8 +167,9 @@ describe('Shell', () => {
       expect(document.activeElement?.textContent?.trim()).toBe('Passer en clair');
     });
 
-    it('toutes les actions : changer de collection et administration', async () => {
+    it('toutes les actions : changer de collection, membres et administration', async () => {
       collections.plusieurs.set(true);
+      collections.estProprietaire.set(true);
       admin.estAdmin.set(true);
       const { el, harness } = await demarrer('/collection');
       expect(admin.verifier).toHaveBeenCalled();
@@ -174,9 +177,11 @@ describe('Shell', () => {
       expect(actions(el)).toEqual([
         'Changer de collection',
         'Passer en clair',
+        'Membres',
         'Administration',
         'Se déconnecter',
       ]);
+      expect(action(el, 'Membres')?.getAttribute('href')).toBe('/membres');
       expect(action(el, 'Administration')?.getAttribute('href')).toBe('/admin');
     });
 

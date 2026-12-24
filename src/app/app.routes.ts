@@ -7,7 +7,11 @@ import {
   deconnecteGuard,
   invitationGuard,
 } from './core/auth.guards';
-import { collectionActiveGuard, modificationGuard } from './core/collection-active.guard';
+import {
+  collectionActiveGuard,
+  modificationGuard,
+  proprietaireGuard,
+} from './core/collection-active.guard';
 import { Shell } from './layout/shell/shell';
 
 export const routes: Routes = [
@@ -82,6 +86,14 @@ export const routes: Routes = [
         title: 'Série — Mathidex',
         loadComponent: () => import('./features/series/serie.page').then((m) => m.SeriePage),
         data: { titre: 'Séries' },
+      },
+      // Membres de la collection active (E4-11, ADR 0024) : réservée à son propriétaire.
+      {
+        path: 'membres',
+        title: 'Membres — Mathidex',
+        canActivate: [proprietaireGuard],
+        loadComponent: () => import('./features/membres/membres.page').then((m) => m.MembresPage),
+        data: { titre: 'Membres', retour: '/collection' },
       },
       { path: '', pathMatch: 'full', redirectTo: 'collection' },
     ],
