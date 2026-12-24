@@ -8,6 +8,7 @@ import { DocumentBrut } from '../collections/collections.service';
 import {
   CollectionCard,
   CollectionCardData,
+  DetailsCarte,
   EstimatedPrice,
   VerifiedPrice,
   Condition,
@@ -30,6 +31,8 @@ export interface NouvelleCarte {
   condition?: Condition;
   estimatedPrice: EstimatedPrice | null;
   verifiedPrice?: VerifiedPrice;
+  /** Recopiés de la fiche TCGdex quand elle a pu être lue (ADR 0034). */
+  details?: DetailsCarte;
 }
 
 /** Erreur levée avant toute écriture, avec un message affichable. */
@@ -97,6 +100,7 @@ export function preparerAjout(carte: NouvelleCarte, maintenant: Date): Collectio
   };
   if (carte.condition !== undefined) donnees.condition = carte.condition;
   if (carte.verifiedPrice !== undefined) donnees.verifiedPrice = carte.verifiedPrice;
+  if (carte.details !== undefined) donnees.details = carte.details;
   return donnees;
 }
 
@@ -158,15 +162,20 @@ export interface CartesFirestore {
   creer(collectionId: string, carteId: string, donnees: CollectionCardData): Promise<void>;
   /** Ajoute `n` à la quantité, sans lire le document (`increment`). */
   incrementer(collectionId: string, carteId: string, n: number): Promise<void>;
-  /** Remplace les champs de prix d'une carte existante (échoue si elle n'existe plus). */
-  majPrix(collectionId: string, carteId: string, prix: PrixCarte): Promise<void>;
+  /** Réécrit les champs lus sur TCGdex d'une carte existante (échoue si elle n'existe plus). */
+  majTcgdex(collectionId: string, carteId: string, champs: ChampsTcgdex): Promise<void>;
   /** Modifie la quantité ou l'état (`condition: null` retire le champ). */
   modifier(collectionId: string, carteId: string, champs: ModificationCarte): Promise<void>;
   supprimer(collectionId: string, carteId: string): Promise<void>;
 }
 
-/** Champs de prix réécrits par le rafraîchissement des estimations (E8-03). */
-export type PrixCarte = Pick<CollectionCardData, 'estimatedPrice' | 'priceHistory'>;
+/**
+ * Champs réécrits par le passage quotidien : prix et historique (E8-03), détails recopiés
+ * de TCGdex (ADR 0034). Un champ absent n'est pas modifié.
+ */
+export type ChampsTcgdex = Partial<
+  Pick<CollectionCardData, 'estimatedPrice' | 'priceHistory' | 'details'>
+>;
 
 export const CARTES_FIRESTORE = new InjectionToken<CartesFirestore>('CARTES_FIRESTORE', {
   providedIn: 'root',
@@ -183,8 +192,8 @@ export const CARTES_FIRESTORE = new InjectionToken<CartesFirestore>('CARTES_FIRE
         (await api()).creer(collectionId, carteId, donnees),
       incrementer: async (collectionId, carteId, n) =>
         (await api()).incrementer(collectionId, carteId, n),
-      majPrix: async (collectionId, carteId, prix) =>
-        (await api()).majPrix(collectionId, carteId, prix),
+      majTcgdex: async (collectionId, carteId, champs) =>
+        (await api()).majTcgdex(collectionId, carteId, champs),
       modifier: async (collectionId, carteId, champs) =>
         (await api()).modifier(collectionId, carteId, champs),
       supprimer: async (collectionId, carteId) => (await api()).supprimer(collectionId, carteId),
@@ -250,15 +259,19 @@ export class CollectionRepository {
   }
 
   /**
-   * Remplace l'estimation et l'historique des prix d'une carte (E8-03). `collectionId` est
-   * la collection dont la carte a été lue : si ce n'est plus la collection active (l'enfant
-   * en a changé entre-temps), rien n'est écrit.
+   * Réécrit ce qui vient de TCGdex : prix et historique (E8-03), détails (ADR 0034).
+   * `collectionId` est la collection dont la carte a été lue : si ce n'est plus la
+   * collection active (l'enfant en a changé entre-temps), rien n'est écrit.
    */
-  async mettreAJourPrix(collectionId: string, carteId: string, prix: PrixCarte): Promise<void> {
+  async mettreAJourDepuisTcgdex(
+    collectionId: string,
+    carteId: string,
+    champs: ChampsTcgdex,
+  ): Promise<void> {
     if (this.collectionModifiable() !== collectionId) {
       throw new EcritureRefusee('La collection ouverte a changé.');
     }
-    return this.firestore.majPrix(collectionId, carteId, prix);
+    return this.firestore.majTcgdex(collectionId, carteId, champs);
   }
 
   /** Modifie la quantité ou l'état d'une carte de la collection active (E6-05). */

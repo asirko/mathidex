@@ -1,5 +1,7 @@
 import { CollectionCard, EstimatedPrice, PricePoint } from '../cartes/collection-card.models';
+import type { ChampsTcgdex } from '../cartes/collection-repository';
 import { ajouterAuHistorique } from './historique-prix';
+import type { LectureTcgdex } from './prix-estime.service';
 
 /**
  * Décisions du rafraîchissement des prix estimés (E8-03, ADR 0025). Fonctions pures : les
@@ -33,9 +35,36 @@ export function passageDu(dernier: Date | null, maintenant: Date): boolean {
  * Faut-il relire le prix de cette carte ? Oui sans estimation, ou si elle n'a pas été
  * lue aujourd'hui. Une estimation lue aujourd'hui, ici ou sur un autre appareil, suffit.
  */
-export function carteARafraichir(carte: CollectionCard, maintenant: Date): boolean {
+export function prixARelire(carte: CollectionCard, maintenant: Date): boolean {
   const lu = carte.estimatedPrice?.fetchedAt;
   return !lu || !memeJour(lu, maintenant);
+}
+
+/**
+ * Faut-il relire la fiche TCGdex de cette carte ? Oui si son prix est à relire, ou si
+ * ses détails (type, rareté, catégorie) n'ont pas encore été recopiés (ADR 0034).
+ */
+export function carteARafraichir(carte: CollectionCard, maintenant: Date): boolean {
+  return !carte.details || prixARelire(carte, maintenant);
+}
+
+/**
+ * Champs à écrire après la lecture de la fiche TCGdex, ou `null` s'il n'y a rien à
+ * écrire : le prix s'il était à relire (voir `majPrix`), les détails s'ils manquaient et
+ * que TCGdex les donne. Un `details` déjà là n'est jamais réécrit (ADR 0034).
+ */
+export function majCarte(
+  carte: CollectionCard,
+  lecture: LectureTcgdex,
+  maintenant: Date,
+): ChampsTcgdex | null {
+  const champs: ChampsTcgdex = {};
+  if (prixARelire(carte, maintenant)) {
+    const prix = majPrix(carte, lecture.estimation);
+    if (prix) Object.assign(champs, prix);
+  }
+  if (!carte.details && lecture.details) champs.details = lecture.details;
+  return Object.keys(champs).length === 0 ? null : champs;
 }
 
 /**

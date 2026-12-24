@@ -91,4 +91,6 @@ en un seul `writeBatch` avec `allowedUsers` et `collections` ([ADR 0024](docs/ad
 [ADR 0019](docs/adr/0019-modele-carte-collection.md)), `addedAt`,
 `estimatedPrice { eur, source: "cardmarket", fetchedAt } | null`,
 `verifiedPrice? { eur, verifiedAt }`, `priceHistory: { eur, date }[]` (≤ 50, ajout si
-changement). Affichage : `verifiedPrice` prime sur `estimatedPrice`.
+changement), `details? { category, rarity, types }` (recopiés de TCGdex, absent = à reprendre
+par le passage quotidien, [ADR 0034](docs/adr/0034-details-tcgdex-dans-la-carte.md)).
+Affichage : `verifiedPrice` prime sur `estimatedPrice`.

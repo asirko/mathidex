@@ -8,7 +8,7 @@ import { IndexedCard } from '../matching/card-index';
 import {
   PAS_DE_RESEAU,
   consigneAjout,
-  estimationDeLaFiche,
+  lectureDeLaFiche,
   messageErreurAjout,
   nouvelleCarte,
   texteAjout,
@@ -41,7 +41,9 @@ const FICHE: TcgdexCard = {
   id: 'base1-58',
   localId: '58',
   name: 'Pikachu',
-  types: [],
+  category: 'Pokémon',
+  rarity: 'Commune',
+  types: ['Électrique'],
   dexIds: [25],
   set: { id: 'base1', name: 'Set de base', cardCount: { total: 102, official: 102 } },
   cardmarket: { updated: '2026-12-20', normal: stats(4.5), holo: stats(12) },
@@ -75,15 +77,29 @@ describe('ajout au scan : fonctions pures', () => {
     });
   });
 
+  it('ajoute le type, la rareté et la catégorie quand on les connaît (ADR 0034)', () => {
+    const details = { category: 'Pokémon', rarity: 'Commune', types: ['Électrique'] };
+    expect(nouvelleCarte(PIKACHU, 'normal', null, details).details).toEqual(details);
+    expect('details' in nouvelleCarte(PIKACHU, 'normal', null, null)).toBe(false);
+  });
+
   it('écrit une image vide quand TCGdex n’en a pas', () => {
     expect(nouvelleCarte({ ...PIKACHU, image: undefined }, 'normal', null).imageUrl).toBe('');
   });
 
   it('tire le prix de la fiche déjà chargée, selon la variante', () => {
-    expect(estimationDeLaFiche(FICHE, 'normal', MAINTENANT)?.eur).toBe(4.5);
-    expect(estimationDeLaFiche(FICHE, 'reverse', MAINTENANT)?.eur).toBe(12);
-    expect(estimationDeLaFiche(FICHE, 'firstEdition', MAINTENANT)).toBeNull();
-    expect(estimationDeLaFiche(undefined, 'normal', MAINTENANT)).toBeUndefined();
+    expect(lectureDeLaFiche(FICHE, 'normal', MAINTENANT)?.estimation?.eur).toBe(4.5);
+    expect(lectureDeLaFiche(FICHE, 'reverse', MAINTENANT)?.estimation?.eur).toBe(12);
+    expect(lectureDeLaFiche(FICHE, 'firstEdition', MAINTENANT)?.estimation).toBeNull();
+    expect(lectureDeLaFiche(undefined, 'normal', MAINTENANT)).toBeUndefined();
+  });
+
+  it('tire les détails de la fiche déjà chargée', () => {
+    expect(lectureDeLaFiche(FICHE, 'normal', MAINTENANT)?.details).toEqual({
+      category: 'Pokémon',
+      rarity: 'Commune',
+      types: ['Électrique'],
+    });
   });
 
   it('explique les erreurs en mots d’enfant', () => {
@@ -127,7 +143,7 @@ describe('AjoutScanService', () => {
     ajouter: ReturnType<typeof vi.fn>;
     incrementerQuantite: ReturnType<typeof vi.fn>;
   };
-  let prix: { estimer: ReturnType<typeof vi.fn> };
+  let prix: { lire: ReturnType<typeof vi.fn> };
   let enLigne: boolean;
   let service: AjoutScanService;
 
@@ -137,7 +153,7 @@ describe('AjoutScanService', () => {
       ajouter: vi.fn().mockResolvedValue({ statut: 'ajoutee', id: 'base1-58_normal' }),
       incrementerQuantite: vi.fn().mockResolvedValue(undefined),
     };
-    prix = { estimer: vi.fn().mockResolvedValue(null) };
+    prix = { lire: vi.fn().mockResolvedValue({ estimation: null, details: null }) };
     TestBed.configureTestingModule({
       providers: [
         { provide: CollectionRepository, useValue: repository },
@@ -154,28 +170,38 @@ describe('AjoutScanService', () => {
       MAINTENANT,
     );
     expect(etat).toEqual({ statut: 'fait', quantite: 1 });
-    expect(prix.estimer).not.toHaveBeenCalled();
+    expect(prix.lire).not.toHaveBeenCalled();
     expect(repository.ajouter).toHaveBeenCalledWith(
       expect.objectContaining({
         tcgdexId: 'base1-58',
         variant: 'normal',
         estimatedPrice: { eur: 4.5, source: 'cardmarket', fetchedAt: MAINTENANT },
+        details: { category: 'Pokémon', rarity: 'Commune', types: ['Électrique'] },
       }),
       MAINTENANT,
     );
   });
 
   it('demande le prix quand la fiche manque, et ajoute sans prix si TCGdex ne répond pas', async () => {
-    prix.estimer.mockRejectedValue(new Error('hors ligne'));
+    prix.lire.mockRejectedValue(new Error('hors ligne'));
     const etat = await service.ajouter({ carte: PIKACHU, variant: 'holo', fiche: undefined });
-    expect(prix.estimer).toHaveBeenCalledWith('base1-58', 'holo', expect.any(Date));
+    expect(prix.lire).toHaveBeenCalledWith('base1-58', 'holo', expect.any(Date));
     expect(repository.ajouter.mock.calls[0][0].estimatedPrice).toBeNull();
+    expect(repository.ajouter.mock.calls[0][0].details).toBeUndefined();
     expect(etat.statut).toBe('fait');
+  });
+
+  it('demande le prix et les détails ensemble quand la fiche manque', async () => {
+    const details = { category: 'Pokémon', rarity: 'Rare', types: ['Électrique'] };
+    prix.lire.mockResolvedValue({ estimation: null, details });
+    await service.ajouter({ carte: PIKACHU, variant: 'holo', fiche: undefined });
+    expect(prix.lire).toHaveBeenCalledTimes(1);
+    expect(repository.ajouter.mock.calls[0][0].details).toEqual(details);
   });
 
   it('ne rappelle pas TCGdex quand la fiche dit qu’il n’y a pas de prix', async () => {
     await service.ajouter({ carte: PIKACHU, variant: 'firstEdition', fiche: FICHE });
-    expect(prix.estimer).not.toHaveBeenCalled();
+    expect(prix.lire).not.toHaveBeenCalled();
     expect(repository.ajouter.mock.calls[0][0].estimatedPrice).toBeNull();
   });
 

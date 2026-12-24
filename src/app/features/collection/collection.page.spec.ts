@@ -26,7 +26,14 @@ function carte(partiel: Partial<CollectionCard> & { id: string; name: string }):
 const estime = (eur: number) => ({ eur, source: 'cardmarket' as const, fetchedAt: new Date() });
 
 const cartes: CollectionCard[] = [
-  carte({ id: 'pika', name: 'Pikachu', localId: '025', estimatedPrice: estime(1.5), quantity: 3 }),
+  carte({
+    id: 'pika',
+    name: 'Pikachu',
+    localId: '025',
+    estimatedPrice: estime(1.5),
+    quantity: 3,
+    details: { category: 'Pokémon', rarity: 'Commune', types: ['Électrique'] },
+  }),
   carte({
     id: 'dracau',
     name: 'Dracaufeu-ex',
@@ -35,6 +42,7 @@ const cartes: CollectionCard[] = [
     estimatedPrice: estime(10),
     verifiedPrice: { eur: 300, verifiedAt: new Date() },
     addedAt: new Date('2026-11-01'),
+    details: { category: 'Pokémon', rarity: 'Double rare', types: ['Feu'] },
   }),
   carte({ id: 'evoli', name: 'Évoli', localId: '133', addedAt: new Date('2026-12-10') }),
 ];
@@ -139,23 +147,134 @@ describe('CollectionPage', () => {
     expect(texte()).toContain('Aucune carte ne correspond.');
   });
 
-  it('change de tri avec les puces', async () => {
+  /** Bouton dont le texte commence par `libelle` (le nombre de cartes suit dans un filtre). */
+  const bouton = (libelle: string) =>
+    [...el().querySelectorAll<HTMLButtonElement>('button')].find((b) =>
+      b.textContent?.replace(/\s+/g, ' ').trim().startsWith(libelle),
+    )!;
+  const toucher = (libelle: string) => {
+    bouton(libelle).click();
+    fixture.detectChanges();
+  };
+
+  it('garde filtres et tri repliés à l’arrivée', async () => {
     await recevoir(cartes);
-    const puce = (libelle: string) =>
-      [...el().querySelectorAll<HTMLButtonElement>('.puce')].find(
-        (b) => b.textContent?.trim() === libelle,
-      )!;
-    expect(puce('Les plus chères').getAttribute('aria-pressed')).toBe('true');
+    expect(bouton('Filtres').getAttribute('aria-expanded')).toBe('false');
+    expect(bouton('Trier : Les plus chères').getAttribute('aria-expanded')).toBe('false');
+    expect(el().querySelector('.volet__contenu')).toBeNull();
+  });
 
-    puce('Les plus récentes').click();
-    fixture.detectChanges();
+  it('change de tri depuis son volet, qui se referme', async () => {
+    await recevoir(cartes);
+    toucher('Trier');
+    expect(bouton('Trier').getAttribute('aria-expanded')).toBe('true');
+    expect(bouton('Les plus chères').getAttribute('aria-pressed')).toBe('true');
+
+    toucher('Les plus récentes');
     expect(noms()).toEqual(['Évoli', 'Pikachu', 'Dracaufeu-ex']);
-    expect(puce('Les plus récentes').getAttribute('aria-pressed')).toBe('true');
-    expect(puce('Les plus chères').getAttribute('aria-pressed')).toBe('false');
+    expect(el().querySelector('#volet-tri')).toBeNull();
+    expect(bouton('Trier').textContent).toContain('Les plus récentes');
 
-    puce('De A à Z').click();
-    fixture.detectChanges();
+    toucher('Trier');
+    expect(bouton('Les plus récentes').getAttribute('aria-pressed')).toBe('true');
+    expect(bouton('Les plus chères').getAttribute('aria-pressed')).toBe('false');
+    toucher('De A à Z');
     expect(noms()).toEqual(['Dracaufeu-ex', 'Évoli', 'Pikachu']);
+  });
+
+  it('n’ouvre qu’un volet à la fois', async () => {
+    await recevoir(cartes);
+    toucher('Filtres');
+    toucher('Trier');
+    expect(el().querySelector('#volet-filtres')).toBeNull();
+    expect(el().querySelector('#volet-tri')).not.toBeNull();
+    toucher('Trier');
+    expect(el().querySelector('.volet__contenu')).toBeNull();
+  });
+
+  it('propose les types, versions et raretés de la collection, avec leur nombre', async () => {
+    await recevoir(cartes);
+    toucher('Filtres');
+    const groupes = [...el().querySelectorAll('.volet__groupe')].map((g) =>
+      g.textContent?.replace(/\s+/g, ' ').trim(),
+    );
+    expect(groupes).toEqual([
+      'Type Feu 1 Électrique 1',
+      'Version Normale 2 Reverse 1',
+      'Rareté Commune 1 Double rare 1',
+    ]);
+    expect(texte()).toContain('Une carte attend encore son type et sa rareté');
+  });
+
+  it('filtre les cartes, compte les filtres choisis et la valeur des cartes trouvées', async () => {
+    await recevoir(cartes);
+    toucher('Filtres');
+    toucher('Feu');
+    expect(noms()).toEqual(['Dracaufeu-ex']);
+    expect(bouton('Feu').getAttribute('aria-pressed')).toBe('true');
+    expect(bouton('Filtres').getAttribute('aria-label')).toBe('Filtres, 1 choisi');
+    expect(sans(texte())).toContain('1 carte trouvée sur 3, pour 300,00 €');
+
+    toucher('Électrique');
+    expect(noms()).toEqual(['Dracaufeu-ex', 'Pikachu']);
+
+    toucher('Normale');
+    expect(noms()).toEqual(['Pikachu']);
+    expect(el().querySelector('.volet__nombre')?.textContent?.trim()).toBe('3');
+  });
+
+  it('dit quand aucune carte ne correspond, et efface les filtres', async () => {
+    await recevoir(cartes);
+    toucher('Filtres');
+    toucher('Feu');
+    toucher('Normale');
+    expect(noms()).toEqual([]);
+    expect(texte()).toContain('Aucune carte ne correspond.');
+
+    toucher('Tout effacer');
+    expect(noms()).toEqual(['Dracaufeu-ex', 'Pikachu', 'Évoli']);
+    expect(bouton('Tout effacer').disabled).toBe(true);
+  });
+
+  it('permet d’enlever les filtres une fois le volet refermé', async () => {
+    await recevoir(cartes);
+    toucher('Filtres');
+    toucher('Double rare');
+    expect(noms()).toEqual(['Dracaufeu-ex']);
+    toucher('Voir les cartes');
+    expect(el().querySelector('#volet-filtres')).toBeNull();
+
+    toucher('Enlever les filtres');
+    expect(noms()).toEqual(['Dracaufeu-ex', 'Pikachu', 'Évoli']);
+    expect(el().querySelector('.l-cartes__effacer')).toBeNull();
+  });
+
+  it('filtre les versions avant de les regrouper par carte (ADR 0032)', async () => {
+    const feu = { category: 'Pokémon', rarity: 'Commune', types: ['Feu'] };
+    const sala = { tcgdexId: 'sala', name: 'Salamèche', details: feu };
+    await recevoir([
+      carte({ ...sala, id: 'sala_normal', estimatedPrice: estime(0.2), quantity: 2 }),
+      carte({ ...sala, id: 'sala_reverse', variant: 'reverse', estimatedPrice: estime(0.5) }),
+    ]);
+    toucher('Filtres');
+    expect(bouton('Feu').textContent?.replace(/\s+/g, ' ').trim()).toBe('Feu 1');
+    expect(el().querySelector('.carte__variante')?.textContent?.trim()).toBe('2 versions');
+
+    toucher('Reverse');
+    expect(noms()).toEqual(['Salamèche']);
+    expect(el().querySelector('.carte__variante')?.textContent?.trim()).toBe('Reverse');
+    expect(el().querySelector('.carte__qte')).toBeNull();
+    expect(sans(texte())).toContain('1 carte trouvée sur 1, pour 0,50 €');
+  });
+
+  it('combine recherche et filtres', async () => {
+    await recevoir(cartes);
+    const champ = el().querySelector<HTMLInputElement>('input[type="search"]')!;
+    champ.value = 'pika';
+    champ.dispatchEvent(new Event('input'));
+    toucher('Filtres');
+    toucher('Feu');
+    expect(noms()).toEqual([]);
   });
 
   it('invite à scanner quand la collection est vide', async () => {

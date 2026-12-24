@@ -19,7 +19,7 @@
   line-height: 1.1;
 }
 
-// Recherche et tri restent visibles en faisant défiler la grille.
+// Recherche, filtres et tri restent visibles en faisant défiler la grille.
 .l-cartes__outils {
   position: sticky;
   top: 0;
@@ -32,6 +32,12 @@
 
 .l-cartes__compte {
   margin: 0 0 calc(var(--esp) * 0.5);
+}
+
+// « Enlever les filtres », sous le compte, quand le volet est fermé (E6-09).
+.l-cartes__effacer {
+  justify-self: start;
+  margin-top: calc(var(--esp) * -1.5);
 }
 
 // Carte sans image TCGdex : son nom au centre de l'emplacement.

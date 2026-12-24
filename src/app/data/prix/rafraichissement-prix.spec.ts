@@ -1,5 +1,9 @@
-import { CollectionCard, EstimatedPrice, MAX_PRICE_HISTORY } from '../cartes/collection-card.models';
-import { carteARafraichir, majPrix, memeJour, passageDu } from './rafraichissement-prix';
+import {
+  CollectionCard,
+  EstimatedPrice,
+  MAX_PRICE_HISTORY,
+} from '../cartes/collection-card.models';
+import { carteARafraichir, majCarte, majPrix, memeJour, passageDu } from './rafraichissement-prix';
 
 // Dates en heure locale : le « jour » est celui du calendrier de la tablette.
 const MATIN = new Date(2026, 11, 23, 0, 5);
@@ -25,7 +29,16 @@ const pikachu: CollectionCard = {
   addedAt: VEILLE_SOIR,
   estimatedPrice: estimation(2, VEILLE_SOIR),
   priceHistory: [{ eur: 2, date: VEILLE_SOIR }],
+  details: { category: 'Pokémon', rarity: 'Commune', types: ['Électrique'] },
 };
+
+const sansDetails = (carte: CollectionCard): CollectionCard => {
+  const reste = { ...carte };
+  delete reste.details;
+  return reste;
+};
+
+const RARE = { category: 'Pokémon', rarity: 'Rare', types: ['Électrique'] };
 
 describe('memeJour', () => {
   it('compare le jour du calendrier local, pas un délai de 24 h', () => {
@@ -72,6 +85,51 @@ describe('carteARafraichir', () => {
       false,
     );
   });
+
+  it('relit une carte sans détails, même avec un prix du jour (ADR 0034)', () => {
+    const carte = sansDetails({ ...pikachu, estimatedPrice: estimation(2, MATIN) });
+    expect(carteARafraichir(carte, SOIR)).toBe(true);
+  });
+});
+
+describe('majCarte', () => {
+  it('écrit le prix seul quand les détails sont déjà là, sans les réécrire', () => {
+    expect(majCarte(pikachu, { estimation: estimation(3, MATIN), details: RARE }, MATIN)).toEqual({
+      estimatedPrice: estimation(3, MATIN),
+      priceHistory: [
+        { eur: 2, date: VEILLE_SOIR },
+        { eur: 3, date: MATIN },
+      ],
+    });
+  });
+
+  it('recopie les détails manquants sans toucher au prix du jour', () => {
+    const carte = sansDetails({ ...pikachu, estimatedPrice: estimation(2, MATIN) });
+    expect(majCarte(carte, { estimation: estimation(9, SOIR), details: RARE }, SOIR)).toEqual({
+      details: RARE,
+    });
+  });
+
+  it('écrit le prix et les détails en une fois', () => {
+    const maj = majCarte(
+      sansDetails(pikachu),
+      { estimation: estimation(3, MATIN), details: RARE },
+      MATIN,
+    );
+    expect(maj).toEqual({
+      estimatedPrice: estimation(3, MATIN),
+      priceHistory: [
+        { eur: 2, date: VEILLE_SOIR },
+        { eur: 3, date: MATIN },
+      ],
+      details: RARE,
+    });
+  });
+
+  it('n’écrit rien pour une carte inconnue de TCGdex qui n’avait ni prix ni détails', () => {
+    const carte = sansDetails({ ...pikachu, estimatedPrice: null, priceHistory: [] });
+    expect(majCarte(carte, { estimation: null, details: null }, MATIN)).toBeNull();
+  });
 });
 
 describe('majPrix', () => {
@@ -96,9 +154,7 @@ describe('majPrix', () => {
 
   it('donne son premier point à une carte sans historique', () => {
     const carte = { ...pikachu, priceHistory: [] };
-    expect(majPrix(carte, estimation(2, MATIN))?.priceHistory).toEqual([
-      { eur: 2, date: MATIN },
-    ]);
+    expect(majPrix(carte, estimation(2, MATIN))?.priceHistory).toEqual([{ eur: 2, date: MATIN }]);
   });
 
   it('retire l’estimation quand Cardmarket n’a plus de prix, en gardant l’historique', () => {

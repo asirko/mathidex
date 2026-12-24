@@ -224,9 +224,12 @@ export class FicheCartePage {
     this.erreur.set(null);
     try {
       // Le prix dépend de la version (ADR 0022) ; sans réseau, il sera relu plus tard.
-      const estimatedPrice = await this.prixEstime
-        .estimer(carte.id, variante)
-        .catch(() => null);
+      // Les détails sont ceux de la carte : à défaut de TCGdex, ceux d'une version déjà là
+      // (ADR 0034).
+      const lecture = await this.prixEstime
+        .lire(carte.id, variante)
+        .catch(() => ({ estimation: null, details: null }));
+      const details = lecture.details ?? carte.versions.find((v) => v.details)?.details;
       await this.repository.ajouter({
         tcgdexId: carte.id,
         setId: modele.setId,
@@ -234,7 +237,8 @@ export class FicheCartePage {
         name: modele.name,
         imageUrl: carte.imageUrl,
         variant: variante,
-        estimatedPrice,
+        estimatedPrice: lecture.estimation,
+        ...(details && { details }),
       });
     } catch (e) {
       this.signaler(e);

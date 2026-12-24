@@ -4,11 +4,13 @@ import { firstValueFrom } from 'rxjs';
 import { CollectionActiveService } from '../../core/collection-active.service';
 import { CollectionRepository, EcritureRefusee } from '../cartes/collection-repository';
 import { PrixEstimeService } from './prix-estime.service';
-import { carteARafraichir, majPrix, passageDu } from './rafraichissement-prix';
+import { carteARafraichir, majCarte, passageDu } from './rafraichissement-prix';
 
 /** Clé du dernier passage complet pour une collection, sur cet appareil. */
 export function cleDernierPassage(collectionId: string): string {
-  return `mathidex.prixRafraichis.${collectionId}`;
+  // Nouvelle clé depuis E6-09 : l'ancienne (`mathidex.prixRafraichis.<id>`) est ignorée,
+  // pour qu'un passage reprenne aussitôt les détails des cartes existantes (ADR 0034).
+  return `mathidex.cartesRelues.${collectionId}`;
 }
 
 /** Bilan d'un passage, pour les tests et le débogage. */
@@ -23,8 +25,9 @@ export type BilanRafraichissement =
  *
  * À l'ouverture de l'app (et au retour sur l'app, la tablette restant souvent ouverte des
  * jours) : au plus un passage complet par jour et par collection sur cet appareil ; seules
- * les cartes dont l'estimation n'a pas été lue aujourd'hui sont relues. Un lecteur n'écrit
- * rien. Les décisions sont dans `rafraichissement-prix.ts`.
+ * les cartes dont l'estimation n'a pas été lue aujourd'hui, ou dont le type et la rareté
+ * n'ont pas encore été recopiés (ADR 0034), sont relues. Un lecteur n'écrit rien. Les
+ * décisions sont dans `rafraichissement-prix.ts`.
  */
 @Injectable({ providedIn: 'root' })
 export class RafraichissementPrixService {
@@ -82,17 +85,17 @@ export class RafraichissementPrixService {
 
       for (const carte of aRelire) {
         if (!this.modifiable(collectionId)) return { statut: 'interrompu' };
-        let nouveau;
+        let lecture;
         try {
-          nouveau = await this.prix.estimer(carte.tcgdexId, carte.variant, maintenant);
+          lecture = await this.prix.lire(carte.tcgdexId, carte.variant, maintenant);
         } catch {
           echecs++;
           continue;
         }
-        const maj = majPrix(carte, nouveau);
+        const maj = majCarte(carte, lecture, maintenant);
         if (!maj) continue;
         if (!this.modifiable(collectionId)) return { statut: 'interrompu' };
-        ecritures.push(this.repository.mettreAJourPrix(collectionId, carte.id, maj));
+        ecritures.push(this.repository.mettreAJourDepuisTcgdex(collectionId, carte.id, maj));
       }
 
       const resultats = await Promise.allSettled(ecritures);

@@ -7,7 +7,7 @@ import { CarteEtVariante } from '../variante/choix-variante';
 import {
   EtatAjout,
   PAS_DE_RESEAU,
-  estimationDeLaFiche,
+  lectureDeLaFiche,
   messageErreurAjout,
   nouvelleCarte,
 } from './ajout-scan';
@@ -39,14 +39,15 @@ export class AjoutScanService {
     // Sans persistance locale (E6-06), une écriture hors ligne serait perdue à la fermeture.
     if (!this.enLigne()) return { statut: 'erreur', message: PAS_DE_RESEAU };
     try {
-      // Le prix dépend de la variante (ADR 0022) ; inconnu, il sera relu plus tard (E8-03).
-      const deLaFiche = estimationDeLaFiche(fiche, variant, maintenant);
-      const estimation =
-        deLaFiche !== undefined
-          ? deLaFiche
-          : await this.prix.estimer(carte.id, variant, maintenant).catch(() => null);
+      // Le prix dépend de la variante (ADR 0022) ; inconnu, il sera relu plus tard (E8-03),
+      // comme les détails (ADR 0034). La fiche déjà chargée évite une lecture de plus.
+      const lecture =
+        lectureDeLaFiche(fiche, variant, maintenant) ??
+        (await this.prix
+          .lire(carte.id, variant, maintenant)
+          .catch(() => ({ estimation: null, details: null })));
       const resultat = await this.repository.ajouter(
-        nouvelleCarte(carte, variant, estimation),
+        nouvelleCarte(carte, variant, lecture.estimation, lecture.details),
         maintenant,
       );
       return resultat.statut === 'ajoutee'

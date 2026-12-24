@@ -4,6 +4,7 @@ import {
   LIBELLES_VARIANT,
   MAX_PRICE_HISTORY,
   VARIANTS,
+  detailsDeLaFiche,
   estCondition,
   estVariant,
   versCollectionCard,
@@ -125,6 +126,40 @@ describe('modèle CollectionCard', () => {
       expect(carte).not.toHaveProperty('verifiedPrice');
       expect(carte?.estimatedPrice).toBeNull();
       expect(carte?.priceHistory).toEqual([{ eur: 2, date: new Date('2026-12-01T00:00:00Z') }]);
+    });
+
+    it('lit les détails recopiés de TCGdex (ADR 0034)', () => {
+      const details = { category: 'Dresseur', rarity: null, types: [] };
+      expect(versCollectionCard('d', { ...documentValide(), details })?.details).toEqual(details);
+      expect(
+        versCollectionCard('d', {
+          ...documentValide(),
+          details: { category: 'Pokémon', rarity: 'Rare', types: ['Feu', 3, ''] },
+        })?.details,
+      ).toEqual({ category: 'Pokémon', rarity: 'Rare', types: ['Feu'] });
+    });
+
+    it('ignore des détails mal formés : la carte sera reprise', () => {
+      const casses: unknown[] = [
+        'Feu',
+        { category: 'Pokémon', rarity: 'Rare' },
+        { category: 3, rarity: 'Rare', types: [] },
+        { rarity: 'Rare', types: [] },
+      ];
+      for (const details of casses) {
+        const carte = versCollectionCard('d', { ...documentValide(), details });
+        expect(carte).not.toBeNull();
+        expect(carte).not.toHaveProperty('details');
+      }
+    });
+
+    it('tire les détails de la fiche TCGdex, sans valeurs vides', () => {
+      expect(detailsDeLaFiche({ category: 'Pokémon', rarity: ' ', types: ['Eau', ' '] })).toEqual({
+        category: 'Pokémon',
+        rarity: null,
+        types: ['Eau'],
+      });
+      expect(detailsDeLaFiche({ types: [] })).toEqual({ category: null, rarity: null, types: [] });
     });
 
     it("accepte l'absence de prix estimé et d'historique", () => {

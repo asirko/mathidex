@@ -9,12 +9,15 @@
 import { classerErreurVerification } from '../../../core/acces';
 import {
   CollectionCard,
+  DetailsCarte,
   EstimatedPrice,
   LIBELLES_VARIANT,
   Variant,
+  detailsDeLaFiche,
 } from '../../../data/cartes/collection-card.models';
 import { EcritureRefusee, NouvelleCarte } from '../../../data/cartes/collection-repository';
 import { prixEstime } from '../../../data/prix/prix-estime';
+import { LectureTcgdex } from '../../../data/prix/prix-estime.service';
 import { TcgdexCard } from '../../../data/tcgdex/tcgdex.models';
 import { IndexedCard } from '../matching/card-index';
 
@@ -40,8 +43,9 @@ export function nouvelleCarte(
   carte: IndexedCard,
   variant: Variant,
   estimatedPrice: EstimatedPrice | null,
+  details: DetailsCarte | null = null,
 ): NouvelleCarte {
-  return {
+  const nouvelle: NouvelleCarte = {
     tcgdexId: carte.id,
     setId: carte.setId,
     localId: carte.localId,
@@ -51,18 +55,26 @@ export function nouvelleCarte(
     variant,
     estimatedPrice,
   };
+  if (details) nouvelle.details = details;
+  return nouvelle;
 }
 
 /**
- * Prix estimé tiré de la fiche TCGdex déjà chargée par le choix de la variante, sans
- * nouvel appel réseau. `undefined` si la fiche n'est pas là : il faut alors la demander.
+ * Prix estimé et détails (ADR 0034) tirés de la fiche TCGdex déjà chargée par le choix de
+ * la variante, sans nouvel appel réseau. `undefined` si la fiche n'est pas là : il faut
+ * alors la demander.
  */
-export function estimationDeLaFiche(
+export function lectureDeLaFiche(
   fiche: TcgdexCard | undefined,
   variant: Variant,
   maintenant: Date,
-): EstimatedPrice | null | undefined {
-  return fiche ? prixEstime(fiche.cardmarket, variant, maintenant) : undefined;
+): LectureTcgdex | undefined {
+  return fiche
+    ? {
+        estimation: prixEstime(fiche.cardmarket, variant, maintenant),
+        details: detailsDeLaFiche(fiche),
+      }
+    : undefined;
 }
 
 /** Sans Internet, l'ajout n'est pas tenté (pas de persistance locale tant que E6-06 manque). */

@@ -40,3 +40,4 @@ Modèle : [`template.md`](template.md).
 | [0031](0031-guidage-en-direct-worker.md) | Guidage en direct : détection du contour dans un Web Worker, OpenCV chargé dans le worker | Acceptée |
 | [0032](0032-versions-d-une-carte.md) | Versions d'une carte regroupées à l'affichage (un document par version), « Ajouter une version » sur la fiche | Acceptée |
 | [0033](0033-banc-essai-en-direct-recepteur-local.md) | Banc d'essai en direct : évaluation des lectures, récepteur local des photos (`npm run banc`) | Acceptée |
+| [0034](0034-details-tcgdex-dans-la-carte.md) | Type, rareté et catégorie recopiés dans la carte (`details`), cartes existantes reprises par le passage quotidien | Acceptée |

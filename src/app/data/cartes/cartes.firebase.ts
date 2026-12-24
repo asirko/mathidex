@@ -36,8 +36,8 @@ export function cartesFirestore(): CartesFirestore {
       setDoc(doc(cartes(collectionId), carteId), donnees),
     incrementer: (collectionId, carteId, n) =>
       updateDoc(doc(cartes(collectionId), carteId), { quantity: increment(n) }),
-    majPrix: (collectionId, carteId, { estimatedPrice, priceHistory }) =>
-      updateDoc(doc(cartes(collectionId), carteId), { estimatedPrice, priceHistory }),
+    majTcgdex: (collectionId, carteId, champs) =>
+      updateDoc(doc(cartes(collectionId), carteId), { ...champs }),
     modifier: (collectionId, carteId, { quantity, condition }) =>
       updateDoc(doc(cartes(collectionId), carteId), {
         ...(quantity !== undefined && { quantity }),

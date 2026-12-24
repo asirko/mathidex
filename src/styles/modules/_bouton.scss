@@ -48,6 +48,11 @@
   cursor: pointer;
 }
 
+.lien:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 .bouton-icone {
   --coupe: 10px;
   flex: none;

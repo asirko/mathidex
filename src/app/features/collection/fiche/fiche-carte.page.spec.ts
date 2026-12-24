@@ -48,7 +48,7 @@ describe('FicheCartePage', () => {
     ajouter: ReturnType<typeof vi.fn>;
     supprimer: ReturnType<typeof vi.fn>;
   };
-  let estimer: ReturnType<typeof vi.fn>;
+  let lire: ReturnType<typeof vi.fn>;
   let fixture: ComponentFixture<FicheCartePage>;
   let navigateByUrl: ReturnType<typeof vi.spyOn>;
 
@@ -62,13 +62,13 @@ describe('FicheCartePage', () => {
       ajouter: vi.fn(async () => ({ statut: 'ajoutee', id: 'sv03.5-199_reverse' })),
       supprimer: vi.fn(async () => undefined),
     };
-    estimer = vi.fn(async () => null);
+    lire = vi.fn(async () => ({ estimation: null, details: null }));
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         { provide: CollectionRepository, useValue: repository },
         { provide: CollectionActiveService, useValue: { peutModifier } },
-        { provide: PrixEstimeService, useValue: { estimer } },
+        { provide: PrixEstimeService, useValue: { lire } },
         {
           provide: TcgdexService,
           useValue: {
@@ -202,14 +202,17 @@ describe('FicheCartePage', () => {
   });
 
   it('ajoute une version connue de TCGdex pas encore possédée, avec son prix', async () => {
-    estimer.mockResolvedValueOnce({ eur: 40, source: 'cardmarket', fetchedAt: ajout });
+    lire.mockResolvedValueOnce({
+      estimation: { eur: 40, source: 'cardmarket', fetchedAt: ajout },
+      details: { category: 'Pokémon', rarity: 'Illustration spéciale rare', types: ['Feu'] },
+    });
     await recevoir([carte()]);
     const ajouts = [...el().querySelectorAll('[aria-labelledby="titre-ajout"] .puce')];
     expect(ajouts.map((b) => b.textContent?.trim())).toEqual(['+ Reverse']);
 
     bouton('+ Reverse')?.click();
     await fixture.whenStable();
-    expect(estimer).toHaveBeenCalledWith('sv03.5-199', 'reverse');
+    expect(lire).toHaveBeenCalledWith('sv03.5-199', 'reverse');
     expect(repository.ajouter).toHaveBeenCalledWith({
       tcgdexId: 'sv03.5-199',
       setId: 'sv03.5',
@@ -218,7 +221,19 @@ describe('FicheCartePage', () => {
       imageUrl: 'https://assets.tcgdex.net/fr/sv/sv03.5/199',
       variant: 'reverse',
       estimatedPrice: { eur: 40, source: 'cardmarket', fetchedAt: ajout },
+      details: { category: 'Pokémon', rarity: 'Illustration spéciale rare', types: ['Feu'] },
     });
+  });
+
+  it('reprend les détails d’une version déjà là si TCGdex ne répond pas (ADR 0034)', async () => {
+    lire.mockRejectedValueOnce(new Error('hors ligne'));
+    const details = { category: 'Pokémon', rarity: 'Double rare', types: ['Feu'] };
+    await recevoir([carte({ details })]);
+    bouton('+ Reverse')?.click();
+    await fixture.whenStable();
+    expect(repository.ajouter).toHaveBeenCalledWith(
+      expect.objectContaining({ variant: 'reverse', estimatedPrice: null, details }),
+    );
   });
 
   it('ne propose plus d’ajout quand toutes les versions sont là', async () => {

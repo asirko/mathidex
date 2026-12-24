@@ -48,6 +48,12 @@ describe('préparation d’un ajout', () => {
     const donnees = preparerAjout({ ...pikachu, condition: undefined }, maintenant);
     expect('condition' in donnees).toBe(false);
     expect('verifiedPrice' in donnees).toBe(false);
+    expect('details' in donnees).toBe(false);
+  });
+
+  it('garde les détails recopiés de TCGdex (ADR 0034)', () => {
+    const details = { category: 'Pokémon', rarity: 'Commune', types: ['Électrique'] };
+    expect(preparerAjout({ ...pikachu, details }, maintenant).details).toEqual(details);
   });
 
   it('garde l’état, la quantité et les prix fournis', () => {
@@ -129,7 +135,7 @@ describe('CollectionRepository', () => {
       lire: vi.fn(async () => null),
       creer: vi.fn(async () => undefined),
       incrementer: vi.fn(async () => undefined),
-      majPrix: vi.fn(async () => undefined),
+      majTcgdex: vi.fn(async () => undefined),
       modifier: vi.fn(async () => undefined),
       supprimer: vi.fn(async () => undefined),
     };
@@ -266,24 +272,24 @@ describe('CollectionRepository', () => {
 
     it('écrit l’estimation et l’historique dans la collection active', async () => {
       const repo = creer();
-      await repo.mettreAJourPrix('m', 'p1', prix);
-      expect(firestore.majPrix).toHaveBeenCalledWith('m', 'p1', prix);
+      await repo.mettreAJourDepuisTcgdex('m', 'p1', prix);
+      expect(firestore.majTcgdex).toHaveBeenCalledWith('m', 'p1', prix);
     });
 
     it('n’écrit rien si la collection ouverte a changé depuis la lecture', async () => {
       const repo = creer();
       active.set({ id: 'z', name: 'Zoé', role: 'editor' });
-      await expect(repo.mettreAJourPrix('m', 'p1', prix)).rejects.toThrow(
+      await expect(repo.mettreAJourDepuisTcgdex('m', 'p1', prix)).rejects.toThrow(
         'La collection ouverte a changé.',
       );
-      expect(firestore.majPrix).not.toHaveBeenCalled();
+      expect(firestore.majTcgdex).not.toHaveBeenCalled();
     });
 
     it('n’écrit rien pour un lecteur', async () => {
       const repo = creer();
       active.set({ id: 'm', name: 'Mathis', role: 'viewer' });
-      await expect(repo.mettreAJourPrix('m', 'p1', prix)).rejects.toThrow(EcritureRefusee);
-      expect(firestore.majPrix).not.toHaveBeenCalled();
+      await expect(repo.mettreAJourDepuisTcgdex('m', 'p1', prix)).rejects.toThrow(EcritureRefusee);
+      expect(firestore.majTcgdex).not.toHaveBeenCalled();
     });
   });
 

@@ -33,3 +33,19 @@
   background: var(--rarete);
   transform: rotate(45deg);
 }
+
+// Puces sur plusieurs lignes (volets de la collection) : toutes visibles, à portée de doigt.
+.puces--lignes {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+
+.puces--lignes .puce {
+  min-height: var(--cible);
+}
+
+// Nombre de cartes concernées par un filtre.
+.puce__nombre {
+  color: var(--texte-2);
+  font-weight: 500;
+}

@@ -53,6 +53,33 @@ export interface EstimatedPrice {
   fetchedAt: Date;
 }
 
+/**
+ * Type, rareté et catégorie recopiés de la fiche TCGdex française (ADR 0034), pour filtrer
+ * sans appel réseau. `null` ou `[]` : TCGdex n'a pas la valeur (un Dresseur n'a pas de
+ * type). Absent de la carte : pas encore recopié.
+ */
+export interface DetailsCarte {
+  /** « Pokémon », « Dresseur » ou « Énergie ». */
+  category: string | null;
+  /** « Commune », « Illustration rare »… */
+  rarity: string | null;
+  /** « Feu », « Eau »… */
+  types: string[];
+}
+
+/** Détails d'une carte d'après sa fiche TCGdex (valeurs vides retirées). */
+export function detailsDeLaFiche(fiche: {
+  category?: string;
+  rarity?: string;
+  types: readonly string[];
+}): DetailsCarte {
+  return {
+    category: fiche.category?.trim() || null,
+    rarity: fiche.rarity?.trim() || null,
+    types: fiche.types.map((t) => t.trim()).filter(Boolean),
+  };
+}
+
 /** Prix vérifié à la main ; il prime sur l'estimation à l'affichage. */
 export interface VerifiedPrice {
   eur: number;
@@ -85,6 +112,8 @@ export interface CollectionCardData {
   verifiedPrice?: VerifiedPrice;
   /** Du plus ancien au plus récent, au plus `MAX_PRICE_HISTORY` entrées. */
   priceHistory: PricePoint[];
+  /** Absent tant que la fiche TCGdex n'a pas été recopiée (ADR 0034). */
+  details?: DetailsCarte;
 }
 
 /** Carte lue dans la collection, avec l'id de son document. */
@@ -147,6 +176,21 @@ function versHistorique(valeur: unknown): PricePoint[] {
   return points.slice(-MAX_PRICE_HISTORY);
 }
 
+function versTexteOuNull(valeur: unknown): string | null | undefined {
+  if (valeur === null) return null;
+  return estTexte(valeur) ? valeur : undefined;
+}
+
+/** `details` lu dans Firestore ; `null` s'il est absent ou mal formé (ADR 0034). */
+function versDetails(valeur: unknown): DetailsCarte | null {
+  const d = versObjet(valeur);
+  if (!d || !Array.isArray(d['types'])) return null;
+  const category = versTexteOuNull(d['category']);
+  const rarity = versTexteOuNull(d['rarity']);
+  if (category === undefined || rarity === undefined) return null;
+  return { category, rarity, types: d['types'].filter(estTexte) };
+}
+
 /**
  * Convertit un document `cards/{id}` lu dans Firestore. `null` si un champ obligatoire
  * manque ou est invalide (la carte n'est alors pas affichée). Les champs facultatifs
@@ -188,5 +232,7 @@ export function versCollectionCard(id: string, donnees: unknown): CollectionCard
   if (estCondition(d['condition'])) carte.condition = d['condition'];
   const verifie = versPrixVerifie(d['verifiedPrice']);
   if (verifie) carte.verifiedPrice = verifie;
+  const details = versDetails(d['details']);
+  if (details) carte.details = details;
   return carte;
 }
