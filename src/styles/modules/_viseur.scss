@@ -6,6 +6,11 @@
   box-shadow: 0 0 0 100vmax rgb(6 7 16 / 0.62);
 }
 
+// Carte bien placée (guidage en direct) : le cadre passe au vert.
+.viseur--pret {
+  --couleur-viseur: #46d17a;
+}
+
 .viseur::before {
   content: '';
   position: absolute;
@@ -87,4 +92,19 @@
   to {
     translate: 160% 0;
   }
+}
+
+// Module contour : contour de la carte détecté sur la vidéo (E7-06), jaune tant qu'il y a
+// quelque chose à corriger, vert quand la capture va partir.
+.contour__trace {
+  fill: rgb(245 184 46 / 0.12);
+  stroke: #f5b82e;
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.contour--pret .contour__trace {
+  fill: rgb(70 209 122 / 0.16);
+  stroke: #46d17a;
 }

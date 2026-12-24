@@ -1,0 +1,9 @@
+/* Workers (guidage en direct, ADR 0031) : bibliothèque « webworker » à la place du DOM. */
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["es2022", "webworker"],
+    "types": []
+  },
+  "include": ["src/**/*.worker.ts"]
+}

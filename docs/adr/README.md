@@ -37,3 +37,4 @@ Modèle : [`template.md`](template.md).
 | [0028](0028-photos-scans-rates-cloud-storage.md) | Photos des scans ratés dans Cloud Storage (plan Blaze), coût plafonné à 5 € par mois | Proposée |
 | [0029](0029-ports-emulateurs-par-copie.md) | Ports des émulateurs propres à chaque copie du dépôt (créneaux), arrêt par PID retenus | Acceptée |
 | [0030](0030-node-modules-partage-worktrees.md) | node_modules partagé entre worktrees par version du lockfile, relié par une jonction (`npm run deps`) | Acceptée |
+| [0031](0031-guidage-en-direct-worker.md) | Guidage en direct : détection du contour dans un Web Worker, OpenCV chargé dans le worker | Acceptée |

@@ -21,6 +21,16 @@
   object-fit: cover;
 }
 
+// Contour de la carte trouvé en direct (E7-06) : même boîte que la vidéo, au-dessus du
+// viseur (qui assombrit l'extérieur du cadre).
+.l-scan__contour {
+  position: absolute;
+  inset: 0 var(--colonne) 0 0;
+  width: calc(100% - var(--colonne));
+  height: 100%;
+  pointer-events: none;
+}
+
 .l-scan__viseur {
   position: absolute;
   left: calc((100% - var(--colonne)) / 2);

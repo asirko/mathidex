@@ -165,12 +165,29 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 | ID | Tâche | Dépend de | Statut |
 | --- | --- | --- | --- |
 | E7-01 | Écran de scan plein écran, sans navigation (réutilise viseur, OCR et parser de E3) ; bouton « Fermer » bien visible et grand pour sortir | E3-09 | ✅ |
-| E7-06 | Guidage en direct : contour de la carte détecté sur le flux (images réduites, quelques fois par seconde), consignes « rapproche-toi », « mets-toi plus de face », « ne bouge plus », déclenchement automatique quand le contour est stable, net et assez grand ; vérifier la fluidité dans Chrome avec le processeur ralenti (×4 à ×6), en attendant une tablette | E7-01 | ⬜ |
+| E7-06 | Guidage en direct : contour de la carte détecté sur le flux (images réduites, quelques fois par seconde), consignes « rapproche-toi », « mets-toi plus de face », « ne bouge plus », déclenchement automatique quand le contour est stable, net et assez grand ; vérifier la fluidité dans Chrome avec le processeur ralenti (×4 à ×6), en attendant une tablette → [ADR 0031](../adr/0031-guidage-en-direct-worker.md) | E7-01 | ✅ |
 | E7-07 | Caméra simulée pour tester le scan sans appareil : vidéo fabriquée à partir de `dataset/photos` et lue par Chrome à la place de la caméra (`--use-fake-device-for-media-stream`, `--use-file-for-fake-video-capture`), script npm pour la générer et lancer le navigateur ; aucune photo envoyée ni stockée hors du dépôt | E3-03 | ✅ |
 | E7-02 | Écran de choix : 1 à 3 candidats avec images TCGdex | E7-01, E5-06 | ✅ |
 | E7-03 | Repli « recherche manuelle » (extension + numéro, ou nom) : nom avec autocomplétion, tolérant aux accents, à la casse et aux fautes, sur l'index local en cache (ADR 0018), sans appel réseau de plus | E5-03 | ✅ |
 | E7-04 | Choix de la variante + case « Édition 1 » | E7-02 | ✅ |
 | E7-05 | Ajout à la collection et retour au scan (enchaînement rapide) | E7-04, E6-03 | ✅ |
+
+> Guidage en direct (E7-06), mesuré le 2026-12-24 avec la caméra simulée (portrait
+> 1080 × 1920) dans Chrome, sur PC. Contour cherché dans un worker sur des images de 360 px
+> au plus grand côté, au plus 4 analyses par seconde, une à la fois. **Sans ralentissement** :
+> ~3,9 analyses/s, ~115 ms par analyse (médiane, dans le worker), affichage à 60 images/s,
+> aucune tâche longue en visée. **Ralenti ×4 et ×6** (DevTools) : mêmes chiffres, car le
+> ralentissement ne touche pas les workers ; le fil principal reste à 60 images/s sans
+> tâche longue. **Worker ralenti ×6 à la main** (attente active, en plus du ×6) : ~1,4
+> analyse/s, ~700 ms par analyse, toujours 60 images/s ; la capture part 1,5 à 2 s après
+> que la carte est immobile, une carte toutes les 7 à 14 s avec la lecture OCR ralentie.
+> Sur les 55 photos de `dataset/photos`, le contour est trouvé sur 54 à 360 px (47 à
+> 800 px dans le même cadre réduit), souvent plus juste qu'à 800 px ; une vingtaine sont
+> jugées « de biais » (côtés opposés < 82 %). Raté connu : sur une carte couchée
+> (« Usine de la Team Rocket »), le contour suit l'illustration ; la lecture refait sa
+> propre détection sur la photo et n'en dépend pas. Pour mesurer :
+> `performance.getEntriesByName('guidage:analyse')` dans la console (durée aller-retour,
+> `detail.worker` = temps dans le worker).
 
 ## E8 — Prix
 

@@ -5,8 +5,10 @@ import {
   OnDestroy,
   afterNextRender,
   computed,
+  effect,
   inject,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -27,6 +29,8 @@ import { requeteCandidats } from '../choix/choix-candidats.models';
 import { CardCandidate } from '../matching/candidate-ranking';
 import { IndexedCard } from '../matching/card-index';
 import { OcrService } from '../ocr.service';
+import { GuidageDirectService } from '../guidage/guidage-direct.service';
+import { consigneGuidage, pretACapturer } from '../guidage/guidage';
 import { CarteEtVariante, ChoixVariante } from '../variante/choix-variante';
 import { CARD_RATIO, DEFAULT_ZONES, PixelRect, overlayToVideoRect } from '../image/card-zones';
 import { EtapeScan, consigne, rectDansPhoto, resumeLecture } from './scan-ecran';
@@ -41,11 +45,15 @@ type Lecture =
  * Après la lecture, l'écran de choix (E7-02) propose les cartes trouvées, ou la recherche
  * manuelle, puis le choix de la variante (E7-04). La carte est alors ajoutée à la
  * collection active (E7-05) et l'écran revient au viseur pour la carte suivante.
+ *
+ * Pendant la visée, le guidage en direct (E7-06) dessine le contour de la carte, dit à
+ * l'enfant quoi corriger et déclenche la capture tout seul quand la carte est bien placée.
  */
 @Component({
   selector: 'app-scan-page',
   imports: [ChoixCandidats, ChoixVariante, RouterLink],
   templateUrl: './scan.page.html',
+  providers: [GuidageDirectService],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ScanPage implements OnDestroy {
@@ -55,6 +63,7 @@ export class ScanPage implements OnDestroy {
   private readonly lecteur = inject(CardReaderService);
   private readonly candidats = inject(CardCandidatesService);
   private readonly ajouts = inject(AjoutScanService);
+  private readonly guidage = inject(GuidageDirectService);
 
   protected readonly ratio = CARD_RATIO;
   protected readonly zones = DEFAULT_ZONES;
@@ -98,9 +107,27 @@ export class ScanPage implements OnDestroy {
         return 'demarrage';
     }
   });
+  /** Guidage en direct actif : on est en visée et le worker répond. */
+  private readonly guide = computed(() => this.etape() === 'visee' && this.guidage.disponible());
   protected readonly consigne = computed(() => {
+    if (this.guide()) return consigneGuidage(this.guidage.etat());
     const ajout = this.ajout();
     return this.etape() === 'retenue' && ajout ? consigneAjout(ajout) : consigne(this.etape());
+  });
+  /**
+   * Contour de la carte à dessiner sur la vidéo, dans les pixels de l'image analysée : le
+   * SVG prend sa taille et se cale sur la vidéo comme elle (`object-fit: cover`).
+   */
+  protected readonly contour = computed(() => {
+    if (!this.guide()) return null;
+    const etat = this.guidage.etat();
+    const mesure = etat.mesure;
+    if (!mesure?.coins) return null;
+    return {
+      vue: `0 0 ${mesure.largeur} ${mesure.hauteur}`,
+      points: mesure.coins.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' '),
+      bienPlacee: etat.probleme === null && !etat.coinsCapture,
+    };
   });
   protected readonly resume = computed(() => {
     const lecture = this.lecture();
@@ -121,11 +148,19 @@ export class ScanPage implements OnDestroy {
 
   constructor() {
     afterNextRender(() => {
-      void this.demarrerCamera();
+      void this.demarrerCamera().then(() =>
+        this.guidage.demarrer(this.video().nativeElement, () => this.etape() === 'visee'),
+      );
       // Chargés pendant que l'enfant cadre la carte : la lecture sera plus rapide.
       this.detecteur.warmUp().catch(() => undefined);
       this.ocr.warmUp().catch(() => undefined);
       this.candidats.loadIndex().catch(() => undefined);
+    });
+    // Capture automatique : la carte est bien placée depuis assez longtemps.
+    effect(() => {
+      if (this.etape() === 'visee' && pretACapturer(this.guidage.etat())) {
+        untracked(() => void this.declencher());
+      }
     });
   }
 
@@ -140,6 +175,7 @@ export class ScanPage implements OnDestroy {
 
   protected async declencher(): Promise<void> {
     if (this.etape() !== 'visee') return;
+    this.guidage.marquerCapture();
     this.enLecture.set(true);
     try {
       const { image, repli } = await this.capturer();
