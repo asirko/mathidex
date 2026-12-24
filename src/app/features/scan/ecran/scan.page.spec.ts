@@ -2,7 +2,10 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
+import { CollectionCard } from '../../../data/cartes/collection-card.models';
 import { TcgdexService } from '../../../data/tcgdex/tcgdex.service';
+import { DUREE_CONFIRMATION_MS, EtatAjout } from '../ajout/ajout-scan';
+import { AjoutScanService } from '../ajout/ajout-scan.service';
 import { CameraService, CameraState } from '../camera.service';
 import { CardCandidatesService } from '../card-candidates.service';
 import { CardDetectorService } from '../card-detector.service';
@@ -29,6 +32,8 @@ describe('ScanPage', () => {
   let loadIndex: ReturnType<typeof vi.fn>;
   let find: ReturnType<typeof vi.fn<() => Promise<CardCandidate[]>>>;
   let getCard: ReturnType<typeof vi.fn>;
+  let ajouter: ReturnType<typeof vi.fn<() => Promise<EtatAjout>>>;
+  let ajouterUnDePlus: ReturnType<typeof vi.fn<() => Promise<EtatAjout>>>;
 
   const proposes = rankCandidates(index, { name: 'Dracaufeu', number: null, setCode: null });
 
@@ -55,6 +60,8 @@ describe('ScanPage', () => {
     find = vi.fn(async () => proposes);
     // Fiche TCGdex sans versions connues : toutes sont proposées.
     getCard = vi.fn(async () => undefined);
+    ajouter = vi.fn(async (): Promise<EtatAjout> => ({ statut: 'fait', quantite: 1 }));
+    ajouterUnDePlus = vi.fn(async (): Promise<EtatAjout> => ({ statut: 'fait', quantite: 3 }));
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
@@ -64,6 +71,7 @@ describe('ScanPage', () => {
         { provide: OcrService, useValue: { warmUp: vi.fn(async () => undefined) } },
         { provide: CardCandidatesService, useValue: { loadIndex, find } },
         { provide: TcgdexService, useValue: { getCard } },
+        { provide: AjoutScanService, useValue: { ajouter, ajouterUnDePlus } },
       ],
     });
     fixture = TestBed.createComponent(ScanPage);
@@ -136,7 +144,18 @@ describe('ScanPage', () => {
     fixture.detectChanges();
   }
 
-  it('fait choisir la variante de la carte touchée, la retient, puis repart scanner', async () => {
+  /** Choisit la variante Holo et valide. */
+  async function validerHolo(el: HTMLElement): Promise<void> {
+    bouton(el, 'Holo').click();
+    fixture.detectChanges();
+    bouton(el, 'C’est celle-ci').click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  }
+
+  const DEJA_LA = { id: 'x_holo', quantity: 2 } as CollectionCard;
+
+  it('fait choisir la variante, ajoute la carte, puis revient tout seul au viseur', async () => {
     const el = await ouvrir();
     await choisirLaPremiere(el);
 
@@ -144,18 +163,107 @@ describe('ScanPage', () => {
     expect(el.querySelector('app-choix-variante')).not.toBeNull();
     expect(getCard).toHaveBeenCalledWith(proposes[0].card.id);
     expect(texte(el)).toContain('Quelle version ?');
-    bouton(el, 'Holo').click();
-    fixture.detectChanges();
-    bouton(el, 'C’est celle-ci').click();
-    fixture.detectChanges();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      // Sans `whenStable`, qui attend avec les minuteries simulées.
+      bouton(el, 'Holo').click();
+      fixture.detectChanges();
+      bouton(el, 'C’est celle-ci').click();
+      await ajouter.mock.results[0].value;
+      await Promise.resolve();
+      fixture.detectChanges();
 
-    expect(el.querySelector('app-choix-variante')).toBeNull();
-    expect(texte(el)).toContain(proposes[0].card.name);
-    expect(texte(el)).toContain('Holo, carte choisie');
-    bouton(el, 'Scanner une autre carte').click();
+      expect(ajouter).toHaveBeenCalledWith(
+        expect.objectContaining({ carte: proposes[0].card, variant: 'holo' }),
+      );
+      expect(el.querySelector('app-choix-variante')).toBeNull();
+      expect(texte(el)).toContain('Ajoutée !');
+      expect(texte(el)).toContain(`${proposes[0].card.name} — Holo`);
+      expect(texte(el)).toContain('C’est noté !');
+
+      vi.advanceTimersByTime(DUREE_CONFIRMATION_MS);
+      fixture.detectChanges();
+      expect(el.querySelector('.declencheur')).not.toBeNull();
+      expect(texte(el)).toContain('Place ta carte dans le cadre');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('repart scanner tout de suite avec « Scanner la suivante »', async () => {
+    const el = await ouvrir();
+    await choisirLaPremiere(el);
+    await validerHolo(el);
+    bouton(el, 'Scanner la suivante').click();
     fixture.detectChanges();
     expect(el.querySelector('.declencheur')).not.toBeNull();
-    expect(texte(el)).toContain('Place ta carte dans le cadre');
+  });
+
+  it('demande confirmation pour une carte déjà là, puis en ajoute une', async () => {
+    const el = await ouvrir();
+    ajouter.mockResolvedValueOnce({ statut: 'doublon', carte: DEJA_LA });
+    await choisirLaPremiere(el);
+    await validerHolo(el);
+
+    expect(texte(el)).toContain(`Tu as déjà ${proposes[0].card.name}`);
+    expect(texte(el)).toContain('2 exemplaires');
+    bouton(el, 'Oui, une de plus').click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(ajouterUnDePlus).toHaveBeenCalledWith(DEJA_LA);
+    expect(texte(el)).toContain('Tu en as 3 !');
+  });
+
+  it('ne change rien si l’enfant ne veut pas d’un exemplaire de plus', async () => {
+    const el = await ouvrir();
+    ajouter.mockResolvedValueOnce({ statut: 'doublon', carte: DEJA_LA });
+    await choisirLaPremiere(el);
+    await validerHolo(el);
+    bouton(el, 'Non').click();
+    fixture.detectChanges();
+
+    expect(ajouterUnDePlus).not.toHaveBeenCalled();
+    expect(el.querySelector('.declencheur')).not.toBeNull();
+  });
+
+  it('dit pourquoi l’ajout a échoué et propose de réessayer', async () => {
+    const el = await ouvrir();
+    ajouter.mockResolvedValueOnce({ statut: 'erreur', message: 'Pas d’Internet.' });
+    await choisirLaPremiere(el);
+    await validerHolo(el);
+
+    expect(el.querySelector('[role="alert"]')?.textContent).toContain('Pas d’Internet.');
+    bouton(el, 'Réessayer').click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(ajouter).toHaveBeenCalledTimes(2);
+    expect(texte(el)).toContain('Ajoutée !');
+  });
+
+  it('ajoute aussi une carte trouvée par la recherche manuelle', async () => {
+    const el = await ouvrir();
+    bouton(el, 'Chercher à la main').click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const champ = el.querySelector<HTMLInputElement>('input[type="search"]')!;
+    champ.value = 'Salameche';
+    champ.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    fixture.detectChanges();
+    el.querySelector<HTMLButtonElement>('.recherche-manuelle__carte')!.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    await validerHolo(el);
+
+    expect(ajouter).toHaveBeenCalledWith(
+      expect.objectContaining({ carte: expect.objectContaining({ name: 'Salamèche' }) }),
+    );
+    expect(texte(el)).toContain('Ajoutée !');
+    bouton(el, 'Scanner la suivante').click();
+    fixture.detectChanges();
+    expect(el.querySelector('app-recherche-manuelle')).toBeNull();
+    expect(el.querySelector('.declencheur')).not.toBeNull();
   });
 
   it('revient aux cartes proposées avec « Changer de carte »', async () => {

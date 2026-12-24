@@ -95,14 +95,42 @@
       }
     }
     @case ('retenue') {
-      <div class="l-scan__panneau panneau" role="status">
-        @if (retenue(); as retenue) {
-          <strong class="l-scan__titre">{{ retenue.carte.name }}</strong>
-          <p class="discret">{{ libelleVariant() }}, carte choisie ({{ retenue.carte.id }}).</p>
+      <div
+        class="l-scan__panneau panneau"
+        [attr.role]="ajout()?.statut === 'erreur' ? 'alert' : 'status'"
+      >
+        @if (texteAjout(); as texte) {
+          <strong class="l-scan__titre">{{ texte.titre }}</strong>
+          <p class="discret">{{ texte.detail }}</p>
         }
-        <div class="l-scan__actions">
-          <button class="bouton" type="button" (click)="recommencer()">Scanner une autre carte</button>
-        </div>
+        @switch (ajout()?.statut) {
+          @case ('enCours') {
+            <div class="barre barre--attente"><span></span></div>
+          }
+          @case ('doublon') {
+            <div class="l-scan__actions">
+              <button class="bouton" type="button" (click)="unDePlus()">Oui, une de plus</button>
+              <button class="bouton bouton--second" type="button" (click)="recommencer()">
+                Non
+              </button>
+            </div>
+          }
+          @case ('fait') {
+            <div class="l-scan__actions">
+              <button class="bouton" type="button" (click)="recommencer()">
+                Scanner la suivante
+              </button>
+            </div>
+          }
+          @case ('erreur') {
+            <div class="l-scan__actions">
+              <button class="bouton" type="button" (click)="reessayerAjout()">Réessayer</button>
+              <button class="bouton bouton--second" type="button" (click)="recommencer()">
+                Scanner une autre carte
+              </button>
+            </div>
+          }
+        }
       </div>
     }
     @case ('erreurCamera') {

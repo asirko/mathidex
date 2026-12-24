@@ -11,11 +11,17 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-import { LIBELLES_VARIANT } from '../../../data/cartes/collection-card.models';
+import { DUREE_CONFIRMATION_MS, EtatAjout, consigneAjout, texteAjout } from '../ajout/ajout-scan';
+import { AjoutScanService } from '../ajout/ajout-scan.service';
 import { CameraService } from '../camera.service';
 import { CardCandidatesService } from '../card-candidates.service';
 import { CardDetectorService } from '../card-detector.service';
-import { CardReaderService, DEFAULT_READ_SETTINGS, ParsedCard, ReadResult } from '../card-reader.service';
+import {
+  CardReaderService,
+  DEFAULT_READ_SETTINGS,
+  ParsedCard,
+  ReadResult,
+} from '../card-reader.service';
 import { ChoixCandidats } from '../choix/choix-candidats';
 import { requeteCandidats } from '../choix/choix-candidats.models';
 import { CardCandidate } from '../matching/candidate-ranking';
@@ -27,15 +33,14 @@ import { EtapeScan, consigne, rectDansPhoto, resumeLecture } from './scan-ecran'
 
 /** Issue d'une lecture : ce qui a été lu et les cartes proposées, ou l'erreur. */
 type Lecture =
-  | { lu: ParsedCard; photo: string | null; candidats: CardCandidate[] }
-  | { erreur: string };
+  { lu: ParsedCard; photo: string | null; candidats: CardCandidate[] } | { erreur: string };
 
 /**
  * Écran de scan plein écran, sans la navigation (E7-01, maquette `ecrans/scan.html`) :
  * caméra, cadre de visée, déclencheur, puis lecture de la carte avec la chaîne de E3.
  * Après la lecture, l'écran de choix (E7-02) propose les cartes trouvées, ou la recherche
- * manuelle, puis le choix de la variante (E7-04). En attendant l'ajout à la collection
- * (E7-05), montre la carte et la variante retenues.
+ * manuelle, puis le choix de la variante (E7-04). La carte est alors ajoutée à la
+ * collection active (E7-05) et l'écran revient au viseur pour la carte suivante.
  */
 @Component({
   selector: 'app-scan-page',
@@ -49,6 +54,7 @@ export class ScanPage implements OnDestroy {
   private readonly ocr = inject(OcrService);
   private readonly lecteur = inject(CardReaderService);
   private readonly candidats = inject(CardCandidatesService);
+  private readonly ajouts = inject(AjoutScanService);
 
   protected readonly ratio = CARD_RATIO;
   protected readonly zones = DEFAULT_ZONES;
@@ -62,12 +68,19 @@ export class ScanPage implements OnDestroy {
   protected readonly rechercheManuelle = signal(false);
   /** La carte choisie par l'enfant, dont il choisit ensuite la variante. */
   protected readonly choisie = signal<IndexedCard | null>(null);
-  /** La carte et sa variante, prêtes pour l'ajout à la collection (E7-05). */
+  /** La carte et sa variante, ajoutées à la collection (E7-05). */
   protected readonly retenue = signal<CarteEtVariante | null>(null);
-  protected readonly libelleVariant = computed(() => {
+  /** Où en est l'ajout de la carte retenue. */
+  protected readonly ajout = signal<EtatAjout | null>(null);
+  protected readonly texteAjout = computed(() => {
     const retenue = this.retenue();
-    return retenue ? LIBELLES_VARIANT[retenue.variant] : '';
+    const ajout = this.ajout();
+    return retenue && ajout ? texteAjout(ajout, retenue.carte.name, retenue.variant) : null;
   });
+  /** Retour automatique au viseur après « Ajoutée ! ». */
+  private retourAuViseur: ReturnType<typeof setTimeout> | undefined;
+  /** Change à chaque nouveau scan : une réponse d'ajout arrivée trop tard est ignorée. */
+  private tour = 0;
 
   protected readonly etape = computed<EtapeScan>(() => {
     if (this.enLecture()) return 'lecture';
@@ -85,7 +98,10 @@ export class ScanPage implements OnDestroy {
         return 'demarrage';
     }
   });
-  protected readonly consigne = computed(() => consigne(this.etape()));
+  protected readonly consigne = computed(() => {
+    const ajout = this.ajout();
+    return this.etape() === 'retenue' && ajout ? consigneAjout(ajout) : consigne(this.etape());
+  });
   protected readonly resume = computed(() => {
     const lecture = this.lecture();
     return lecture && 'lu' in lecture ? resumeLecture(lecture.lu) : null;
@@ -114,6 +130,7 @@ export class ScanPage implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    clearTimeout(this.retourAuViseur);
     this.camera.stop();
   }
 
@@ -140,6 +157,9 @@ export class ScanPage implements OnDestroy {
   }
 
   protected recommencer(): void {
+    clearTimeout(this.retourAuViseur);
+    this.tour++;
+    this.ajout.set(null);
     this.lecture.set(null);
     this.rechercheManuelle.set(false);
     this.choisie.set(null);
@@ -161,6 +181,31 @@ export class ScanPage implements OnDestroy {
 
   protected retenir(retenue: CarteEtVariante): void {
     this.retenue.set(retenue);
+    void this.suivreAjout(() => this.ajouts.ajouter(retenue));
+  }
+
+  /** La carte était déjà là : l'enfant en ajoute une de plus. */
+  protected unDePlus(): void {
+    const ajout = this.ajout();
+    if (ajout?.statut !== 'doublon') return;
+    void this.suivreAjout(() => this.ajouts.ajouterUnDePlus(ajout.carte));
+  }
+
+  protected reessayerAjout(): void {
+    const retenue = this.retenue();
+    if (retenue && this.ajout()?.statut === 'erreur') this.retenir(retenue);
+  }
+
+  /** Lance une écriture et affiche son issue ; une fois la carte ajoutée, retour au viseur. */
+  private async suivreAjout(ecrire: () => Promise<EtatAjout>): Promise<void> {
+    const tour = this.tour;
+    this.ajout.set({ statut: 'enCours' });
+    const etat = await ecrire();
+    if (tour !== this.tour) return;
+    this.ajout.set(etat);
+    if (etat.statut === 'fait') {
+      this.retourAuViseur = setTimeout(() => this.recommencer(), DUREE_CONFIRMATION_MS);
+    }
   }
 
   /**

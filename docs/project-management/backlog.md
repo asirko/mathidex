@@ -169,7 +169,7 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 | E7-02 | Écran de choix : 1 à 3 candidats avec images TCGdex | E7-01, E5-06 | ✅ |
 | E7-03 | Repli « recherche manuelle » (extension + numéro, ou nom) : nom avec autocomplétion, tolérant aux accents, à la casse et aux fautes, sur l'index local en cache (ADR 0018), sans appel réseau de plus | E5-03 | ✅ |
 | E7-04 | Choix de la variante + case « Édition 1 » | E7-02 | ✅ |
-| E7-05 | Ajout à la collection et retour au scan (enchaînement rapide) | E7-04, E6-03 | ⬜ |
+| E7-05 | Ajout à la collection et retour au scan (enchaînement rapide) | E7-04, E6-03 | ✅ |
 
 ## E8 — Prix
 
