@@ -36,3 +36,4 @@ Modèle : [`template.md`](template.md).
 | [0027](0027-acces-firestore-production.md) | Accès de Claude à Firestore en production : compte de service en lecture seule, un second pour écrire sur accord | Acceptée |
 | [0028](0028-photos-scans-rates-cloud-storage.md) | Photos des scans ratés dans Cloud Storage (plan Blaze), coût plafonné à 5 € par mois | Proposée |
 | [0029](0029-ports-emulateurs-par-copie.md) | Ports des émulateurs propres à chaque copie du dépôt (créneaux), arrêt par PID retenus | Acceptée |
+| [0030](0030-node-modules-partage-worktrees.md) | node_modules partagé entre worktrees par version du lockfile, relié par une jonction (`npm run deps`) | Acceptée |

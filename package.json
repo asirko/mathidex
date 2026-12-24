@@ -26,7 +26,8 @@
     "fake-camera:video": "node scripts/fake-camera.mjs --video-seulement",
     "firestore": "node scripts/firestore-prod.mjs",
     "emulators:stop": "node scripts/emulateurs.mjs arreter",
-    "emulators:ports": "node scripts/emulateurs.mjs ports"
+    "emulators:ports": "node scripts/emulateurs.mjs ports",
+    "deps": "node scripts/deps-worktree.mjs"
   },
   "private": true,
   "packageManager": "npm@11.16.0",

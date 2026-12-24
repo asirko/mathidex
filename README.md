@@ -28,6 +28,17 @@ La documentation du projet (décisions d'architecture, backlog, tâches en cours
 npm ci
 ```
 
+Dans un **worktree** (une tâche = un worktree), préférer `npm run deps`
+([ADR 0030](docs/adr/0030-node-modules-partage-worktrees.md)) : un seul `node_modules` par
+version du `package-lock.json`, rangé dans `~/.cache/mathidex/deps` et relié par une jonction.
+Le premier worktree d'un lockfile l'installe, les suivants sont prêts aussitôt.
+
+- Avant de **modifier les dépendances** (`npm install …`) : `npm run deps -- --local`, pour
+  ne pas écrire dans le dossier partagé ; une fois le lockfile commité,
+  `npm run deps -- --remplacer`.
+- `npm run deps -- --remplacer` convertit un worktree qui a déjà un vrai `node_modules`.
+- `npm run deps -- --nettoyer` supprime les dossiers partagés qu'aucun worktree n'utilise.
+
 ## Commandes
 
 | Commande | Rôle |
