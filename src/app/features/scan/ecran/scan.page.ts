@@ -224,7 +224,7 @@ export class ScanPage implements OnDestroy {
   protected unDePlus(): void {
     const ajout = this.ajout();
     if (ajout?.statut !== 'doublon') return;
-    void this.suivreAjout(() => this.ajouts.ajouterUnDePlus(ajout.carte));
+    void this.suivreAjout(() => this.ajouts.ajouterUnDePlus(ajout));
   }
 
   protected reessayerAjout(): void {

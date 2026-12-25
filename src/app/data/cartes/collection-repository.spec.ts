@@ -12,10 +12,15 @@ import {
   EcritureRefusee,
   NouvelleCarte,
   preparerModification,
-  idCarte,
+  avecPrixDeLaSoeur,
+  changementVersion,
+  ligneQuiRecoit,
+  parAnciennete,
   preparerAjout,
+  soeurDeVersion,
   versCartes,
 } from './collection-repository';
+import { CollectionCard } from './collection-card.models';
 
 const maintenant = new Date('2026-12-23T10:00:00Z');
 
@@ -96,20 +101,88 @@ describe('préparation d’un ajout', () => {
   });
 });
 
-describe('id d’une carte', () => {
-  it('assemble le tcgdexId et la variante', () => {
-    expect(idCarte('swsh3-136', 'holo')).toBe('swsh3-136_holo');
-    expect(idCarte('base1-58', 'firstEdition')).toBe('base1-58_firstEdition');
+/** Ligne de la collection : Pikachu, ajoutée le `jour` de décembre. */
+function ligne(id: string, jour: number, champs: Partial<CollectionCard> = {}): CollectionCard {
+  return {
+    id,
+    ...preparerAjout(pikachu, new Date(2026, 11, jour)),
+    ...champs,
+  };
+}
+
+describe('lignes d’une carte (ADR 0036)', () => {
+  const prix = { eur: 3, source: 'cardmarket' as const, fetchedAt: maintenant };
+  const historique = [{ eur: 3, date: maintenant }];
+
+  it('range les lignes de la plus ancienne à la plus récente, puis par id', () => {
+    const lignes = [ligne('c', 5), ligne('b', 2), ligne('a', 5)];
+    expect(parAnciennete(lignes).map((l) => l.id)).toEqual(['b', 'a', 'c']);
   });
 
-  it('distingue les variantes d’une même carte', () => {
-    expect(idCarte('base1-58', 'normal')).not.toBe(idCarte('base1-58', 'reverse'));
+  it('donne l’exemplaire scanné à la plus ancienne ligne sans état', () => {
+    const lignes = [
+      ligne('bon', 1, { condition: 'good' }),
+      ligne('recent', 9),
+      ligne('ancien', 3),
+    ];
+    expect(ligneQuiRecoit(lignes)?.id).toBe('ancien');
   });
 
-  it('refuse ce qui ne ferait pas un id de document valide', () => {
-    expect(() => idCarte('', 'normal')).toThrow(EcritureRefusee);
-    expect(() => idCarte('base1/58', 'normal')).toThrow(EcritureRefusee);
-    expect(() => idCarte('base1-58', 'shiny' as never)).toThrow(EcritureRefusee);
+  it('demande une nouvelle ligne quand toutes ont un état', () => {
+    expect(ligneQuiRecoit([ligne('bon', 1, { condition: 'good' })])).toBeNull();
+    expect(ligneQuiRecoit([])).toBeNull();
+  });
+
+  it('trouve la plus ancienne ligne d’une version, sauf celle qu’on modifie', () => {
+    const lignes = [
+      ligne('n1', 1),
+      ligne('r2', 4, { variant: 'reverse' }),
+      ligne('r1', 2, { variant: 'reverse' }),
+    ];
+    expect(soeurDeVersion(lignes, 'reverse')?.id).toBe('r1');
+    expect(soeurDeVersion(lignes, 'reverse', 'r1')?.id).toBe('r2');
+    expect(soeurDeVersion(lignes, 'holo')).toBeNull();
+  });
+
+  it('recopie le prix et l’historique de la sœur dans une nouvelle ligne', () => {
+    const soeur = ligne('s', 1, { estimatedPrice: prix, priceHistory: historique });
+    const lu = { ...prix, eur: 4 };
+    expect(avecPrixDeLaSoeur({ ...pikachu, estimatedPrice: lu }, soeur)).toEqual({
+      ...pikachu,
+      estimatedPrice: prix,
+      priceHistory: historique,
+    });
+    expect(avecPrixDeLaSoeur({ ...pikachu, estimatedPrice: lu }, null).estimatedPrice).toBe(lu);
+  });
+
+  it('garde le prix lu quand la sœur n’en a pas', () => {
+    const soeur = ligne('s', 1, { priceHistory: historique });
+    expect(avecPrixDeLaSoeur({ ...pikachu, estimatedPrice: prix }, soeur)).toMatchObject({
+      estimatedPrice: prix,
+      priceHistory: historique,
+    });
+  });
+
+  it('prépare un changement de version, avec ou sans sœur', () => {
+    const soeur = ligne('s', 1, { variant: 'holo', estimatedPrice: prix, priceHistory: historique });
+    expect(changementVersion('holo', soeur, null)).toEqual({
+      variant: 'holo',
+      estimatedPrice: prix,
+      priceHistory: historique,
+    });
+    expect(changementVersion('holo', null, prix)).toEqual({
+      variant: 'holo',
+      estimatedPrice: prix,
+      priceHistory: [],
+    });
+    expect(changementVersion('holo', null, null).estimatedPrice).toBeNull();
+    expect(() => changementVersion('shiny' as never, null, null)).toThrow(EcritureRefusee);
+  });
+
+  it('écrit l’historique recopié à l’ajout', () => {
+    expect(preparerAjout({ ...pikachu, priceHistory: historique }, maintenant).priceHistory).toEqual(
+      historique,
+    );
   });
 });
 
@@ -132,11 +205,12 @@ describe('CollectionRepository', () => {
         ecoutes.push({ id, suivant, arreter });
         return arreter;
       }),
-      lire: vi.fn(async () => null),
-      creer: vi.fn(async () => undefined),
+      chercher: vi.fn(async () => []),
+      creer: vi.fn(async () => 'nouvel-id'),
       incrementer: vi.fn(async () => undefined),
       majTcgdex: vi.fn(async () => undefined),
       modifier: vi.fn(async () => undefined),
+      changerVersion: vi.fn(async () => undefined),
       supprimer: vi.fn(async () => undefined),
     };
     TestBed.configureTestingModule({
@@ -187,23 +261,19 @@ describe('CollectionRepository', () => {
     expect(ecoutes[0].arreter).toHaveBeenCalled();
   });
 
-  it('ajoute, incrémente et supprime dans la collection active', async () => {
+  it('ajoute sous un id aléatoire, incrémente et supprime dans la collection active', async () => {
     const repo = creer();
 
     await expect(repo.ajouter(pikachu, maintenant)).resolves.toEqual({
       statut: 'ajoutee',
-      id: 'base1-58_normal',
+      id: 'nouvel-id',
     });
     await repo.incrementerQuantite('p1');
     await repo.incrementerQuantite('p1', 2);
     await repo.supprimer('p1');
 
-    expect(firestore.lire).toHaveBeenCalledWith('m', 'base1-58_normal');
-    expect(firestore.creer).toHaveBeenCalledWith(
-      'm',
-      'base1-58_normal',
-      preparerAjout(pikachu, maintenant),
-    );
+    expect(firestore.chercher).toHaveBeenCalledWith('m', 'base1-58', 'normal');
+    expect(firestore.creer).toHaveBeenCalledWith('m', preparerAjout(pikachu, maintenant));
     expect(firestore.incrementer.mock.calls).toEqual([
       ['m', 'p1', 1],
       ['m', 'p1', 2],
@@ -211,32 +281,76 @@ describe('CollectionRepository', () => {
     expect(firestore.supprimer).toHaveBeenCalledWith('m', 'p1');
   });
 
-  it('n’écrit rien et renvoie la carte si elle est déjà dans la collection', async () => {
+  it('n’écrit rien et renvoie les lignes de la version si elle est déjà là', async () => {
     const repo = creer();
-    const dejaLa = { ...preparerAjout(pikachu, maintenant), quantity: 2 };
-    firestore.lire.mockResolvedValueOnce(dejaLa);
+    const recente = { ...preparerAjout(pikachu, new Date(2026, 11, 9)), quantity: 2 };
+    const ancienne = preparerAjout(pikachu, new Date(2026, 11, 1));
+    firestore.chercher.mockResolvedValueOnce([
+      { id: 'r', donnees: recente },
+      { id: 'a', donnees: ancienne },
+    ]);
 
     await expect(repo.ajouter({ ...pikachu, condition: 'played' })).resolves.toEqual({
       statut: 'dejaPresente',
-      carte: { id: 'base1-58_normal', ...dejaLa },
+      lignes: [
+        { id: 'a', ...ancienne },
+        { id: 'r', ...recente },
+      ],
     });
     expect(firestore.creer).not.toHaveBeenCalled();
     expect(firestore.incrementer).not.toHaveBeenCalled();
   });
 
-  it('crée une autre carte pour une autre variante', async () => {
+  it('n’écrase pas une carte déjà là mais illisible', async () => {
     const repo = creer();
-    await expect(repo.ajouter({ ...pikachu, variant: 'reverse' })).resolves.toEqual({
-      statut: 'ajoutee',
-      id: 'base1-58_reverse',
+    firestore.chercher.mockResolvedValueOnce([{ id: 'x', donnees: { name: 'Sans le reste' } }]);
+    await expect(repo.ajouter(pikachu)).rejects.toThrow(EcritureRefusee);
+    expect(firestore.creer).not.toHaveBeenCalled();
+  });
+
+  describe('un exemplaire scanné de plus (ADR 0036)', () => {
+    it('va sur la ligne sans état de la version', async () => {
+      const repo = creer();
+      await repo.ajouterUnExemplaire(pikachu, [
+        ligne('bon', 1, { condition: 'good' }),
+        ligne('sans', 2),
+      ]);
+      expect(firestore.incrementer).toHaveBeenCalledWith('m', 'sans', 1);
+      expect(firestore.creer).not.toHaveBeenCalled();
+    });
+
+    it('crée une ligne sans état, au prix de ses sœurs, quand toutes ont un état', async () => {
+      const repo = creer();
+      const prix = { eur: 3, source: 'cardmarket' as const, fetchedAt: maintenant };
+      const historique = [{ eur: 3, date: maintenant }];
+      await repo.ajouterUnExemplaire(
+        pikachu,
+        [ligne('bon', 1, { condition: 'good', estimatedPrice: prix, priceHistory: historique })],
+        maintenant,
+      );
+      expect(firestore.incrementer).not.toHaveBeenCalled();
+      expect(firestore.creer).toHaveBeenCalledWith(
+        'm',
+        preparerAjout({ ...pikachu, estimatedPrice: prix, priceHistory: historique }, maintenant),
+      );
     });
   });
 
-  it('n’écrase pas une carte déjà là mais illisible', async () => {
+  it('crée une ligne sans chercher de doublon (fiche)', async () => {
     const repo = creer();
-    firestore.lire.mockResolvedValueOnce({ name: 'Sans le reste' });
-    await expect(repo.ajouter(pikachu)).rejects.toThrow(EcritureRefusee);
-    expect(firestore.creer).not.toHaveBeenCalled();
+    await expect(repo.creerLigne(pikachu, maintenant)).resolves.toBe('nouvel-id');
+    expect(firestore.chercher).not.toHaveBeenCalled();
+    expect(firestore.creer).toHaveBeenCalledWith('m', preparerAjout(pikachu, maintenant));
+  });
+
+  it('change la version d’une ligne, et refuse une version inconnue', async () => {
+    const repo = creer();
+    const champs = { variant: 'holo' as const, estimatedPrice: null, priceHistory: [] };
+    await repo.changerVersion('p1', champs);
+    expect(firestore.changerVersion).toHaveBeenCalledWith('m', 'p1', champs);
+    await expect(
+      repo.changerVersion('p1', { ...champs, variant: 'shiny' as never }),
+    ).rejects.toThrow(EcritureRefusee);
   });
 
   it('refuse d’écrire sans collection ouverte', async () => {

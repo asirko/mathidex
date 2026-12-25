@@ -86,7 +86,8 @@ en un seul `writeBatch` avec `allowedUsers` et `collections` ([ADR 0024](docs/ad
 `lastInvitation` (jeton de la dernière acceptation). Créée ou rejointe par invitation ; le
 `owner` peut retirer un membre ([ADR 0024](docs/adr/0024-invitations-par-lien.md)).
 
-`collections/{collectionId}/cards/{docId}` : `tcgdexId`, `setId`, `localId`, `name`, `imageUrl`,
+`collections/{collectionId}/cards/{docId}` (id aléatoire, une ligne = une version, un état, une
+quantité ; doublons permis, [ADR 0036](docs/adr/0036-exemplaires-en-lignes.md)) : `tcgdexId`, `setId`, `localId`, `name`, `imageUrl`,
 `variant` (`normal | reverse | holo | firstEdition`), `quantity`, `condition?` (grille Cardmarket,
 [ADR 0019](docs/adr/0019-modele-carte-collection.md)), `addedAt`,
 `estimatedPrice { eur, source: "cardmarket", fetchedAt } | null`,

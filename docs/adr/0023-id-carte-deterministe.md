@@ -1,6 +1,6 @@
 # 0023 — Id déterministe des cartes et fusion des doublons confirmée
 
-- **Statut** : Acceptée
+- **Statut** : Remplacée par [0036](0036-exemplaires-en-lignes.md)
 - **Date** : 2026-12-23
 
 ## Contexte

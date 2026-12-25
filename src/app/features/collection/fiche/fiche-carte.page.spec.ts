@@ -45,7 +45,8 @@ describe('FicheCartePage', () => {
   let repository: {
     cartes$: Subject<CollectionCard[]>;
     modifier: ReturnType<typeof vi.fn>;
-    ajouter: ReturnType<typeof vi.fn>;
+    creerLigne: ReturnType<typeof vi.fn>;
+    changerVersion: ReturnType<typeof vi.fn>;
     supprimer: ReturnType<typeof vi.fn>;
   };
   let lire: ReturnType<typeof vi.fn>;
@@ -59,7 +60,8 @@ describe('FicheCartePage', () => {
     repository = {
       cartes$: flux,
       modifier: vi.fn(async () => undefined),
-      ajouter: vi.fn(async () => ({ statut: 'ajoutee', id: 'sv03.5-199_reverse' })),
+      creerLigne: vi.fn(async () => 'nouvelle-ligne'),
+      changerVersion: vi.fn(async () => undefined),
       supprimer: vi.fn(async () => undefined),
     };
     lire = vi.fn(async () => ({ estimation: null, details: null }));
@@ -133,18 +135,87 @@ describe('FicheCartePage', () => {
     expect(TestBed.inject(TitreEnteteService).titre()).toBeNull();
   });
 
-  it('montre la fiche à un lecteur, sans boutons de modification', async () => {
+  /** Texte d'un élément, ses morceaux séparés par une espace. */
+  function morceaux(e: Element): string {
+    const textes: string[] = [];
+    const marche = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+    while (marche.nextNode()) {
+      const t = marche.currentNode.textContent?.trim();
+      if (t) textes.push(t);
+    }
+    // Les montants ont une espace insécable avant « € ».
+    return textes.join(' ').replace(/\s+/g, ' ');
+  }
+  /** Lignes du tableau : le texte de chaque case. */
+  const lignesDuTableau = () =>
+    [...el().querySelectorAll('.exemplaires__ligne')].map((tr) =>
+      [...tr.querySelectorAll('td')].map(morceaux).filter((t) => t !== ''),
+    );
+  /** Bouton du bloc d'édition ouvert. */
+  const choix = (libelle: string) =>
+    [...el().querySelectorAll<HTMLButtonElement>('.exemplaires__bloc button')].find(
+      (b) => b.textContent?.trim() === libelle,
+    );
+  /** Laisse finir les écritures lancées par un toucher (lecture du prix comprise). */
+  const attendre = () => new Promise((fin) => setTimeout(fin, 0));
+  /** Cases éditables d'une colonne (0 : version, 1 : état, 2 : quantité). */
+  const cases = (colonne: number) =>
+    [...el().querySelectorAll('.exemplaires__ligne')].map(
+      (tr) => tr.querySelectorAll('td')[colonne].querySelector<HTMLButtonElement>('button')!,
+    );
+  function toucher(b: HTMLButtonElement | undefined) {
+    b?.click();
+    fixture.detectChanges();
+  }
+
+  it('montre le tableau à un lecteur, sans rien de modifiable', async () => {
     peutModifier.set(false);
     await recevoir([carte({ quantity: 2, condition: 'nearMint' })]);
-    expect(el().querySelector('.compteur')).toBeNull();
-    expect(el().querySelector('.puce')).toBeNull();
-    expect(bouton('Retirer de ma collection')).toBeUndefined();
-    expect(texte()).toContain('×2');
-    expect(texte()).toContain('Quasi neuve');
+    expect(lignesDuTableau()).toEqual([['Holo 312,43 € l’une', 'Quasi neuve', '×2']]);
+    expect(el().querySelector('.exemplaires button')).toBeNull();
+    expect(texte()).not.toContain('Ajouter une version');
   });
 
-  it('change la quantité, sans descendre sous 1', async () => {
+  it('montre une ligne par document, doublons compris, de la plus ancienne à la plus récente', async () => {
+    const reverse = carte({
+      id: 'r',
+      variant: 'reverse',
+      quantity: 2,
+      addedAt: new Date(2026, 11, 1),
+      estimatedPrice: { eur: 20, source: 'cardmarket', fetchedAt: ajout },
+    });
+    const holoAbimee = carte({ id: 'h2', condition: 'poor', addedAt: new Date(2026, 11, 20) });
+    await recevoir([holoAbimee, carte(), reverse]);
+    expect(lignesDuTableau()).toEqual([
+      ['Reverse 20,00 € l’une', 'À indiquer', '×2'],
+      ['Holo 312,43 € l’une', 'À indiquer', '×1'],
+      ['Holo 312,43 € l’une', 'Abîmée', '×1'],
+    ]);
+    expect(texte().replace(/\s/g, ' ')).toContain('664,86 €');
+    expect(texte()).toContain('Pour tes 4 exemplaires');
+  });
+
+  it('ouvre le bloc d’édition d’une case, et le referme en la touchant de nouveau', async () => {
     await recevoir([carte()]);
+    const etat = cases(1)[0];
+    toucher(etat);
+    expect(etat.getAttribute('aria-expanded')).toBe('true');
+    expect(el().querySelector('.exemplaires__bloc')).not.toBeNull();
+    toucher(etat);
+    expect(el().querySelector('.exemplaires__bloc')).toBeNull();
+  });
+
+  it('referme le bloc avec Échap', async () => {
+    await recevoir([carte()]);
+    toucher(cases(1)[0]);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+    expect(el().querySelector('.exemplaires__bloc')).toBeNull();
+  });
+
+  it('change la quantité dans son bloc, sans descendre sous 1', async () => {
+    await recevoir([carte()]);
+    toucher(cases(2)[0]);
     expect(bouton('En retirer un en Holo')?.disabled).toBe(true);
     bouton('En ajouter un en Holo')?.click();
     expect(repository.modifier).toHaveBeenCalledWith('sv03.5-199_holo', { quantity: 2 });
@@ -152,68 +223,87 @@ describe('FicheCartePage', () => {
     await recevoir([carte({ quantity: 2 })]);
     bouton('En retirer un en Holo')?.click();
     expect(repository.modifier).toHaveBeenLastCalledWith('sv03.5-199_holo', { quantity: 1 });
+    toucher(bouton('OK'));
+    expect(el().querySelector('.exemplaires__bloc')).toBeNull();
   });
 
-  it('choisit l’état, et le retire en touchant de nouveau le même', async () => {
+  it('choisit l’état dans la grille complète, ou le retire avec « Je ne sais pas »', async () => {
     await recevoir([carte()]);
-    bouton('Bon état')?.click();
-    expect(repository.modifier).toHaveBeenCalledWith('sv03.5-199_holo', { condition: 'good' });
+    toucher(cases(1)[0]);
+    expect(el().querySelectorAll('.exemplaires__bloc .puce')).toHaveLength(8);
+    toucher(choix('Excellente'));
+    expect(repository.modifier).toHaveBeenCalledWith('sv03.5-199_holo', { condition: 'excellent' });
+    expect(el().querySelector('.exemplaires__bloc')).toBeNull();
 
-    await recevoir([carte({ condition: 'good' })]);
-    expect(bouton('Bon état')?.getAttribute('aria-pressed')).toBe('true');
-    bouton('Bon état')?.click();
+    await recevoir([carte({ condition: 'excellent' })]);
+    toucher(cases(1)[0]);
+    expect(choix('Excellente')?.getAttribute('aria-pressed')).toBe('true');
+    toucher(choix('Je ne sais pas'));
     expect(repository.modifier).toHaveBeenLastCalledWith('sv03.5-199_holo', { condition: null });
   });
 
-  it('montre les états rares sur demande', async () => {
-    await recevoir([carte()]);
-    expect(bouton('Excellente')).toBeUndefined();
-    bouton('Plus de choix')?.click();
-    fixture.detectChanges();
-    expect(bouton('Excellente')).toBeDefined();
-  });
-
-  it('montre chaque version possédée avec son prix et sa quantité', async () => {
+  it('change la version d’une ligne avec le prix d’une ligne de cette version', async () => {
+    const historique = [{ eur: 20, date: ajout }];
     const reverse = carte({
-      id: 'sv03.5-199_reverse',
+      id: 'r',
       variant: 'reverse',
-      quantity: 2,
+      addedAt: new Date(2026, 11, 20),
       estimatedPrice: { eur: 20, source: 'cardmarket', fetchedAt: ajout },
+      priceHistory: historique,
     });
-    await recevoir([reverse, carte()]);
-    const versions = [...el().querySelectorAll('.l-fiche__version')];
-    expect(versions.map((v) => v.getAttribute('aria-label'))).toEqual([
-      'Version Reverse',
-      'Version Holo',
-    ]);
-    expect(versions[0].querySelector('output')?.textContent?.trim()).toBe('2');
-    expect(versions[0].textContent?.replace(/\s/g, ' ')).toContain('20,00 € l’une');
-    expect(texte().replace(/\s/g, ' ')).toContain('352,43 €');
-    expect(texte()).toContain('Pour tes 3 exemplaires');
-
-    bouton('En ajouter un en Reverse')?.click();
-    expect(repository.modifier).toHaveBeenCalledWith('sv03.5-199_reverse', { quantity: 3 });
+    await recevoir([carte(), reverse]);
+    toucher(cases(0)[0]);
+    const versions = [...el().querySelectorAll('.exemplaires__bloc .puce')];
+    expect(versions.map((b) => b.textContent?.trim())).toEqual(['Reverse', 'Holo']);
+    toucher(choix('Reverse'));
+    await attendre();
+    expect(lire).not.toHaveBeenCalled();
+    expect(repository.changerVersion).toHaveBeenCalledWith('sv03.5-199_holo', {
+      variant: 'reverse',
+      estimatedPrice: { eur: 20, source: 'cardmarket', fetchedAt: ajout },
+      priceHistory: historique,
+    });
   });
 
-  it('ouvre la fiche depuis le tcgdexId de la carte', async () => {
-    fixture.componentRef.setInput('id', 'sv03.5-199');
+  it('lit le prix d’une version que la carte n’a pas encore', async () => {
+    lire.mockResolvedValueOnce({
+      estimation: { eur: 40, source: 'cardmarket', fetchedAt: ajout },
+      details: null,
+    });
     await recevoir([carte()]);
-    expect(TestBed.inject(TitreEnteteService).titre()).toBe('Dracaufeu-ex');
+    toucher(cases(0)[0]);
+    toucher(choix('Reverse'));
+    await attendre();
+    expect(lire).toHaveBeenCalledWith('sv03.5-199', 'reverse');
+    expect(repository.changerVersion).toHaveBeenCalledWith('sv03.5-199_holo', {
+      variant: 'reverse',
+      estimatedPrice: { eur: 40, source: 'cardmarket', fetchedAt: ajout },
+      priceHistory: [],
+    });
   });
 
-  it('ajoute une version connue de TCGdex pas encore possédée, avec son prix', async () => {
+  it('n’écrit rien en choisissant la version actuelle', async () => {
+    await recevoir([carte()]);
+    toucher(cases(0)[0]);
+    toucher(choix('Holo'));
+    await attendre();
+    expect(repository.changerVersion).not.toHaveBeenCalled();
+  });
+
+  it('ajoute une ligne de n’importe quelle version connue de TCGdex, avec son prix', async () => {
     lire.mockResolvedValueOnce({
       estimation: { eur: 40, source: 'cardmarket', fetchedAt: ajout },
       details: { category: 'Pokémon', rarity: 'Illustration spéciale rare', types: ['Feu'] },
     });
     await recevoir([carte()]);
-    const ajouts = [...el().querySelectorAll('[aria-labelledby="titre-ajout"] .puce')];
-    expect(ajouts.map((b) => b.textContent?.trim())).toEqual(['+ Reverse']);
+    toucher(bouton('+ Ajouter une version'));
+    const ajouts = [...el().querySelectorAll('#edition-nouvelle .puce')];
+    expect(ajouts.map((b) => b.textContent?.trim())).toEqual(['+ Reverse', '+ Holo']);
 
-    bouton('+ Reverse')?.click();
-    await fixture.whenStable();
+    toucher(choix('+ Reverse'));
+    await attendre();
     expect(lire).toHaveBeenCalledWith('sv03.5-199', 'reverse');
-    expect(repository.ajouter).toHaveBeenCalledWith({
+    expect(repository.creerLigne).toHaveBeenCalledWith({
       tcgdexId: 'sv03.5-199',
       setId: 'sv03.5',
       localId: '199',
@@ -225,40 +315,59 @@ describe('FicheCartePage', () => {
     });
   });
 
-  it('reprend les détails d’une version déjà là si TCGdex ne répond pas (ADR 0034)', async () => {
+  it('ajoute une ligne d’une version déjà là, avec son prix et son historique', async () => {
+    const historique = [{ eur: 300, date: ajout }, { eur: 312.43, date: ajout }];
+    await recevoir([carte({ priceHistory: historique })]);
+    toucher(bouton('+ Ajouter une version'));
+    toucher(choix('+ Holo'));
+    await attendre();
+    expect(lire).not.toHaveBeenCalled();
+    expect(repository.creerLigne).toHaveBeenCalledWith(
+      expect.objectContaining({
+        variant: 'holo',
+        estimatedPrice: { eur: 312.43, source: 'cardmarket', fetchedAt: ajout },
+        priceHistory: historique,
+      }),
+    );
+  });
+
+  it('reprend les détails d’une ligne déjà là si TCGdex ne répond pas (ADR 0034)', async () => {
     lire.mockRejectedValueOnce(new Error('hors ligne'));
     const details = { category: 'Pokémon', rarity: 'Double rare', types: ['Feu'] };
     await recevoir([carte({ details })]);
-    bouton('+ Reverse')?.click();
-    await fixture.whenStable();
-    expect(repository.ajouter).toHaveBeenCalledWith(
+    toucher(bouton('+ Ajouter une version'));
+    toucher(choix('+ Reverse'));
+    await attendre();
+    expect(repository.creerLigne).toHaveBeenCalledWith(
       expect.objectContaining({ variant: 'reverse', estimatedPrice: null, details }),
     );
   });
 
-  it('ne propose plus d’ajout quand toutes les versions sont là', async () => {
-    await recevoir([carte(), carte({ id: 'sv03.5-199_reverse', variant: 'reverse' })]);
-    expect(el().querySelector('[aria-labelledby="titre-ajout"]')).toBeNull();
+  it('montre l’historique une seule fois par version', async () => {
+    const historique = [{ eur: 300, date: new Date(2026, 11, 1) }, { eur: 312.43, date: ajout }];
+    await recevoir([
+      carte({ priceHistory: historique }),
+      carte({ id: 'h2', priceHistory: historique, addedAt: new Date(2026, 11, 20) }),
+    ]);
+    expect(el().querySelectorAll('.l-fiche__historique')).toHaveLength(1);
   });
 
-  it('retire une version parmi d’autres sans quitter la fiche', async () => {
-    await recevoir([carte(), carte({ id: 'sv03.5-199_reverse', variant: 'reverse' })]);
-    bouton('Retirer la version Reverse')?.click();
-    fixture.detectChanges();
+  it('supprime une ligne parmi d’autres sans quitter la fiche', async () => {
+    await recevoir([carte(), carte({ id: 'r', variant: 'reverse' })]);
+    toucher(bouton('Supprimer la ligne Reverse'));
     const dialogue = el().querySelector<HTMLDialogElement>(
       'dialog[aria-labelledby="titre-suppression"]',
     )!;
     expect(dialogue.textContent).toContain('Retirer Dracaufeu-ex en Reverse ?');
     bouton('Oui, la retirer')?.click();
     await fixture.whenStable();
-    expect(repository.supprimer).toHaveBeenCalledWith('sv03.5-199_reverse');
+    expect(repository.supprimer).toHaveBeenCalledWith('r');
     expect(navigateByUrl).not.toHaveBeenCalled();
   });
 
   it('retire la carte après confirmation et revient à la collection', async () => {
     await recevoir([carte({ quantity: 3 })]);
-    bouton('Retirer de ma collection')?.click();
-    fixture.detectChanges();
+    toucher(bouton('Supprimer la ligne Holo'));
     const dialogue = el().querySelector<HTMLDialogElement>(
       'dialog[aria-labelledby="titre-suppression"]',
     )!;
@@ -269,8 +378,7 @@ describe('FicheCartePage', () => {
     expect(dialogue.open).toBe(false);
     expect(repository.supprimer).not.toHaveBeenCalled();
 
-    bouton('Retirer de ma collection')?.click();
-    fixture.detectChanges();
+    toucher(bouton('Supprimer la ligne Holo'));
     bouton('Oui, la retirer')?.click();
     await fixture.whenStable();
     expect(repository.supprimer).toHaveBeenCalledWith('sv03.5-199_holo');
@@ -280,6 +388,7 @@ describe('FicheCartePage', () => {
   it('affiche l’erreur d’une écriture refusée', async () => {
     repository.modifier.mockRejectedValueOnce(new EcritureRefusee('Aucune collection ouverte.'));
     await recevoir([carte()]);
+    toucher(cases(2)[0]);
     bouton('En ajouter un en Holo')?.click();
     await fixture.whenStable();
     fixture.detectChanges();

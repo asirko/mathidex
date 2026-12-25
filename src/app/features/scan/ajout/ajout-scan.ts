@@ -27,14 +27,14 @@ export const DUREE_CONFIRMATION_MS = 1600;
 /**
  * Où en est l'ajout :
  * - `enCours` : écriture en cours ;
- * - `doublon` : la carte (même variante) est déjà dans la collection, rien n'est écrit,
- *   l'enfant doit confirmer ;
+ * - `doublon` : la carte a déjà au moins une ligne dans cette version (`lignes`), rien
+ *   n'est écrit, l'enfant doit confirmer ; `nouvelle` est la carte qui serait écrite ;
  * - `fait` : la carte est ajoutée (`quantite` 1) ou sa quantité augmentée ;
  * - `erreur` : rien n'est écrit, avec un message à montrer.
  */
 export type EtatAjout =
   | { statut: 'enCours' }
-  | { statut: 'doublon'; carte: CollectionCard }
+  | { statut: 'doublon'; lignes: CollectionCard[]; nouvelle: NouvelleCarte }
   | { statut: 'fait'; quantite: number }
   | { statut: 'erreur'; message: string };
 
@@ -122,7 +122,7 @@ export function texteAjout(etat: EtatAjout, nom: string, variant: Variant): Text
     case 'doublon':
       return {
         titre: `Tu as déjà ${nom}`,
-        detail: `${version}, ${exemplaires(etat.carte.quantity)} dans ta collection. En ajouter une ?`,
+        detail: `${version}, ${exemplaires(quantiteTotale(etat.lignes))} dans ta collection. En ajouter une ?`,
       };
     case 'fait':
       return etat.quantite <= 1
@@ -134,6 +134,11 @@ export function texteAjout(etat: EtatAjout, nom: string, variant: Variant): Text
     case 'erreur':
       return { titre: 'La carte n’est pas ajoutée', detail: etat.message };
   }
+}
+
+/** Exemplaires de toutes les lignes (ADR 0036). */
+export function quantiteTotale(lignes: readonly CollectionCard[]): number {
+  return lignes.reduce((n, l) => n + l.quantity, 0);
 }
 
 function exemplaires(n: number): string {

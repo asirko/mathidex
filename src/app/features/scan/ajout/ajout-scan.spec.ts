@@ -63,6 +63,9 @@ const DEJA_LA: CollectionCard = {
   priceHistory: [],
 };
 
+const NOUVELLE = nouvelleCarte(PIKACHU, 'normal', null);
+const DOUBLON = { statut: 'doublon' as const, lignes: [DEJA_LA], nouvelle: NOUVELLE };
+
 describe('ajout au scan : fonctions pures', () => {
   it('prépare la carte à écrire depuis l’index, avec son prix', () => {
     const prix = { eur: 4.5, source: 'cardmarket' as const, fetchedAt: MAINTENANT };
@@ -123,11 +126,19 @@ describe('ajout au scan : fonctions pures', () => {
   });
 
   it('demande s’il faut en ajouter une quand la carte est déjà là', () => {
-    const texte = texteAjout({ statut: 'doublon', carte: DEJA_LA }, 'Pikachu', 'normal');
+    const texte = texteAjout(
+      { statut: 'doublon', lignes: [{ ...DEJA_LA, quantity: 1 }, DEJA_LA], nouvelle: NOUVELLE },
+      'Pikachu',
+      'normal',
+    );
     expect(texte.titre).toBe('Tu as déjà Pikachu');
-    expect(texte.detail).toBe('Normale, 2 exemplaires dans ta collection. En ajouter une ?');
+    expect(texte.detail).toBe('Normale, 3 exemplaires dans ta collection. En ajouter une ?');
     expect(
-      texteAjout({ statut: 'doublon', carte: { ...DEJA_LA, quantity: 1 } }, 'Pikachu', 'normal')
+      texteAjout(
+        { statut: 'doublon', lignes: [{ ...DEJA_LA, quantity: 1 }], nouvelle: NOUVELLE },
+        'Pikachu',
+        'normal',
+      )
         .detail,
     ).toContain('1 exemplaire dans');
   });
@@ -141,7 +152,7 @@ describe('ajout au scan : fonctions pures', () => {
 describe('AjoutScanService', () => {
   let repository: {
     ajouter: ReturnType<typeof vi.fn>;
-    incrementerQuantite: ReturnType<typeof vi.fn>;
+    ajouterUnExemplaire: ReturnType<typeof vi.fn>;
   };
   let prix: { lire: ReturnType<typeof vi.fn> };
   let enLigne: boolean;
@@ -151,7 +162,7 @@ describe('AjoutScanService', () => {
     enLigne = true;
     repository = {
       ajouter: vi.fn().mockResolvedValue({ statut: 'ajoutee', id: 'base1-58_normal' }),
-      incrementerQuantite: vi.fn().mockResolvedValue(undefined),
+      ajouterUnExemplaire: vi.fn().mockResolvedValue(undefined),
     };
     prix = { lire: vi.fn().mockResolvedValue({ estimation: null, details: null }) };
     TestBed.configureTestingModule({
@@ -206,15 +217,22 @@ describe('AjoutScanService', () => {
   });
 
   it('renvoie le doublon sans rien écrire de plus', async () => {
-    repository.ajouter.mockResolvedValue({ statut: 'dejaPresente', carte: DEJA_LA });
+    repository.ajouter.mockResolvedValue({ statut: 'dejaPresente', lignes: [DEJA_LA] });
     const etat = await service.ajouter({ carte: PIKACHU, variant: 'normal', fiche: FICHE });
-    expect(etat).toEqual({ statut: 'doublon', carte: DEJA_LA });
-    expect(repository.incrementerQuantite).not.toHaveBeenCalled();
+    expect(etat).toEqual({
+      statut: 'doublon',
+      lignes: [DEJA_LA],
+      nouvelle: repository.ajouter.mock.calls[0][0],
+    });
+    expect(repository.ajouterUnExemplaire).not.toHaveBeenCalled();
   });
 
   it('ajoute un exemplaire après confirmation', async () => {
-    expect(await service.ajouterUnDePlus(DEJA_LA)).toEqual({ statut: 'fait', quantite: 3 });
-    expect(repository.incrementerQuantite).toHaveBeenCalledWith('base1-58_normal', 1);
+    const lignes = [DEJA_LA, { ...DEJA_LA, id: 'autre', quantity: 1 }];
+    expect(await service.ajouterUnDePlus({ statut: 'doublon', lignes, nouvelle: NOUVELLE })).toEqual(
+      { statut: 'fait', quantite: 4 },
+    );
+    expect(repository.ajouterUnExemplaire).toHaveBeenCalledWith(NOUVELLE, lignes);
   });
 
   it('n’essaie pas sans Internet', async () => {
@@ -223,12 +241,12 @@ describe('AjoutScanService', () => {
       statut: 'erreur',
       message: PAS_DE_RESEAU,
     });
-    expect(await service.ajouterUnDePlus(DEJA_LA)).toEqual({
+    expect(await service.ajouterUnDePlus(DOUBLON)).toEqual({
       statut: 'erreur',
       message: PAS_DE_RESEAU,
     });
     expect(repository.ajouter).not.toHaveBeenCalled();
-    expect(repository.incrementerQuantite).not.toHaveBeenCalled();
+    expect(repository.ajouterUnExemplaire).not.toHaveBeenCalled();
   });
 
   it('transforme un refus (lecteur) en message', async () => {
@@ -239,8 +257,8 @@ describe('AjoutScanService', () => {
       statut: 'erreur',
       message: 'Tu peux seulement regarder la collection de Famille.',
     });
-    repository.incrementerQuantite.mockRejectedValue({ code: 'permission-denied' });
-    const etat = await service.ajouterUnDePlus(DEJA_LA);
+    repository.ajouterUnExemplaire.mockRejectedValue({ code: 'permission-denied' });
+    const etat = await service.ajouterUnDePlus(DOUBLON);
     expect(etat.statut === 'erreur' && etat.message).toContain('pas le droit');
   });
 });

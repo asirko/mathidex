@@ -187,6 +187,7 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 | E6-08 | Plusieurs versions d'une carte : vignette regroupée, quantité par version, « Ajouter une version » sur la fiche → [ADR 0032](../adr/0032-versions-d-une-carte.md) | E6-05 | ✅ |
 | E6-09 | Filtres (type, variante, rareté) et tris en blocs repliables sur la page collection ; type, rareté et catégorie recopiés dans la carte, cartes existantes reprises → [ADR 0034](../adr/0034-details-tcgdex-dans-la-carte.md) | E6-04, E8-03 | ✅ |
 | E6-10 | Barre recherche + filtres + tri sur une ligne, filtres actifs en puces ; volet borné à la zone de contenu ; tri par critère et sens (prix, date, nom, quantité) ; filtres extension, doubles, plage de prix → [ADR 0035](../adr/0035-tri-avec-sens-et-filtres-de-carte.md) | E6-09 | ✅ |
+| E6-11 | Exemplaires en tableau sur la fiche (version, état, quantité éditables, corbeille, « Ajouter une version ») ; un document par ligne, id aléatoire, doublons permis → [ADR 0036](../adr/0036-exemplaires-en-lignes.md) | E6-08 | ✅ |
 
 ## E7 — Flux de scan complet
 

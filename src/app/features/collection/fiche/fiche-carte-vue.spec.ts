@@ -1,12 +1,11 @@
 import { CollectionCard } from '../../../data/cartes/collection-card.models';
 import { regrouperParCarte } from '../collection-vue';
 import {
-  CONDITIONS_COURANTES,
   LIGNES_HISTORIQUE,
-  conditionsProposees,
   formaterDate,
   formaterDateLongue,
   historiqueFiche,
+  historiquesParVersion,
   numeroImprime,
   prixFiche,
   prixVersion,
@@ -16,7 +15,7 @@ import {
   texteSuppression,
   urlImageFiche,
   valeurFiche,
-  versionsAjoutables,
+  versionsProposees,
 } from './fiche-carte-vue';
 
 const maintenant = new Date(2026, 11, 23, 10);
@@ -152,22 +151,49 @@ describe('rang de prix', () => {
 });
 
 describe('choix proposés', () => {
-  it('propose d’ajouter les versions connues de TCGdex pas encore possédées', () => {
-    const tcgdex = { normal: true, reverse: true, holo: false, firstEdition: false };
-    expect(versionsAjoutables(['holo'], tcgdex)).toEqual(['normal', 'reverse']);
-    expect(versionsAjoutables(['normal'], tcgdex)).toEqual(['reverse']);
-    expect(versionsAjoutables(['normal', 'reverse'], tcgdex)).toEqual([]);
+  const tcgdex = { normal: true, reverse: true, holo: false, firstEdition: false };
+
+  it('propose les versions connues de TCGdex, déjà possédées comprises (ADR 0036)', () => {
+    expect(versionsProposees(tcgdex)).toEqual(['normal', 'reverse']);
   });
 
-  it('propose toutes les autres versions sans TCGdex', () => {
-    expect(versionsAjoutables(['normal'], undefined)).toEqual(['reverse', 'holo', 'firstEdition']);
+  it('garde la version actuelle d’une ligne même si TCGdex ne la connaît pas', () => {
+    expect(versionsProposees(tcgdex, 'holo')).toEqual(['normal', 'reverse', 'holo']);
+    expect(versionsProposees(tcgdex, 'normal')).toEqual(['normal', 'reverse']);
   });
 
-  it('montre d’abord les états courants, tous sur demande ou si la carte en a un autre', () => {
-    expect(conditionsProposees(undefined, false)).toEqual(CONDITIONS_COURANTES);
-    expect(conditionsProposees('good', false)).toEqual(CONDITIONS_COURANTES);
-    expect(conditionsProposees('excellent', false)).toHaveLength(7);
-    expect(conditionsProposees(undefined, true)).toHaveLength(7);
+  it('propose toutes les versions sans TCGdex', () => {
+    expect(versionsProposees(undefined)).toEqual(['normal', 'reverse', 'holo', 'firstEdition']);
+  });
+});
+
+describe('historiques par version (ADR 0036)', () => {
+  const point = (eur: number, jour: number) => ({ eur, date: new Date(2026, 11, jour) });
+
+  it('montre une fois l’historique de chaque version, celui de sa ligne la plus ancienne', () => {
+    const lignes = [
+      carte('h2', { addedAt: new Date(2026, 11, 20), priceHistory: [point(9, 1)] }),
+      carte('h1', {
+        addedAt: new Date(2026, 11, 2),
+        priceHistory: [point(10, 1), point(12, 10)],
+      }),
+      carte('n1', {
+        variant: 'normal',
+        priceHistory: [point(1, 1), point(2, 5)],
+      }),
+    ];
+    const historiques = historiquesParVersion(lignes, maintenant);
+    expect(historiques.map((h) => [h.variant, h.libelle, h.lignes.length])).toEqual([
+      ['normal', 'Normale', 2],
+      ['holo', 'Holo', 2],
+    ]);
+    expect(historiques[1].lignes[0].montant).toBe(historiqueFiche(lignes[1], maintenant)[0].montant);
+  });
+
+  it('ne montre pas un prix qui n’a jamais changé', () => {
+    expect(historiquesParVersion([carte('h', { priceHistory: [point(3, 1)] })], maintenant)).toEqual(
+      [],
+    );
   });
 });
 

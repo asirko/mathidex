@@ -29,7 +29,7 @@ Modèle : [`template.md`](template.md).
 | [0020](0020-camera-simulee-y4m-sharp.md) | Caméra simulée : vidéo Y4M fabriquée avec `sharp` | Acceptée |
 | [0021](0021-recherche-manuelle-approximative.md) | Recherche manuelle : correspondance approximative maison, sans bibliothèque | Acceptée |
 | [0022](0022-prix-estime-cardmarket.md) | Prix estimé : tendance Cardmarket selon la variante, sans prix pour l'Édition 1 | Acceptée |
-| [0023](0023-id-carte-deterministe.md) | Id de carte déterministe `<tcgdexId>_<variant>`, fusion des doublons après confirmation | Acceptée |
+| [0023](0023-id-carte-deterministe.md) | Id de carte déterministe `<tcgdexId>_<variant>`, fusion des doublons après confirmation | Remplacée par 0036 |
 | [0024](0024-invitations-par-lien.md) | Invitations par lien à usage unique, super-admin `admins/{uid}`, membres gérés par le propriétaire | Acceptée |
 | [0025](0025-rafraichissement-prix-client.md) | Rafraîchissement des prix estimés côté client, au plus une fois par jour | Acceptée |
 | [0026](0026-firebase-a-la-demande.md) | Firebase chargé à la demande dans un injecteur créé au premier besoin, adaptateurs `*.firebase.ts` | Acceptée |
@@ -38,7 +38,8 @@ Modèle : [`template.md`](template.md).
 | [0029](0029-ports-emulateurs-par-copie.md) | Ports des émulateurs propres à chaque copie du dépôt (créneaux), arrêt par PID retenus | Acceptée |
 | [0030](0030-node-modules-partage-worktrees.md) | node_modules partagé entre worktrees par version du lockfile, relié par une jonction (`npm run deps`) | Acceptée |
 | [0031](0031-guidage-en-direct-worker.md) | Guidage en direct : détection du contour dans un Web Worker, OpenCV chargé dans le worker | Acceptée |
-| [0032](0032-versions-d-une-carte.md) | Versions d'une carte regroupées à l'affichage (un document par version), « Ajouter une version » sur la fiche | Acceptée |
+| [0032](0032-versions-d-une-carte.md) | Versions d'une carte regroupées à l'affichage (un document par version), « Ajouter une version » sur la fiche | Acceptée (modèle remplacé par 0036) |
 | [0033](0033-banc-essai-en-direct-recepteur-local.md) | Banc d'essai en direct : évaluation des lectures, récepteur local des photos (`npm run banc`) | Acceptée |
 | [0034](0034-details-tcgdex-dans-la-carte.md) | Type, rareté et catégorie recopiés dans la carte (`details`), cartes existantes reprises par le passage quotidien | Acceptée |
 | [0035](0035-tri-avec-sens-et-filtres-de-carte.md) | Tri par critère et sens ; filtres « en double » et prix sur la carte regroupée, extension sur les versions ; volet borné à la zone de contenu | Acceptée |
+| [0036](0036-exemplaires-en-lignes.md) | Exemplaires en lignes : un document par ligne (version, état, quantité), id aléatoire, tableau éditable sur la fiche | Acceptée |

@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
 import { CollectionCard } from '../../../data/cartes/collection-card.models';
+import { NouvelleCarte } from '../../../data/cartes/collection-repository';
 import { TcgdexService } from '../../../data/tcgdex/tcgdex.service';
 import { DUREE_CONFIRMATION_MS, EtatAjout } from '../ajout/ajout-scan';
 import { AjoutScanService } from '../ajout/ajout-scan.service';
@@ -154,6 +155,11 @@ describe('ScanPage', () => {
   }
 
   const DEJA_LA = { id: 'x_holo', quantity: 2 } as CollectionCard;
+  const DOUBLON = {
+    statut: 'doublon' as const,
+    lignes: [DEJA_LA],
+    nouvelle: {} as NouvelleCarte,
+  };
 
   it('fait choisir la variante, ajoute la carte, puis revient tout seul au viseur', async () => {
     const el = await ouvrir();
@@ -201,7 +207,7 @@ describe('ScanPage', () => {
 
   it('demande confirmation pour une carte déjà là, puis en ajoute une', async () => {
     const el = await ouvrir();
-    ajouter.mockResolvedValueOnce({ statut: 'doublon', carte: DEJA_LA });
+    ajouter.mockResolvedValueOnce(DOUBLON);
     await choisirLaPremiere(el);
     await validerHolo(el);
 
@@ -211,13 +217,13 @@ describe('ScanPage', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(ajouterUnDePlus).toHaveBeenCalledWith(DEJA_LA);
+    expect(ajouterUnDePlus).toHaveBeenCalledWith(DOUBLON);
     expect(texte(el)).toContain('Tu en as 3 !');
   });
 
   it('ne change rien si l’enfant ne veut pas d’un exemplaire de plus', async () => {
     const el = await ouvrir();
-    ajouter.mockResolvedValueOnce({ statut: 'doublon', carte: DEJA_LA });
+    ajouter.mockResolvedValueOnce(DOUBLON);
     await choisirLaPremiere(el);
     await validerHolo(el);
     bouton(el, 'Non').click();

@@ -23,16 +23,22 @@ import {
   LIBELLES_VARIANT,
   Variant,
 } from '../../../data/cartes/collection-card.models';
-import { CollectionRepository, EcritureRefusee } from '../../../data/cartes/collection-repository';
+import {
+  CollectionRepository,
+  EcritureRefusee,
+  avecPrixDeLaSoeur,
+  changementVersion,
+  parAnciennete,
+  soeurDeVersion,
+} from '../../../data/cartes/collection-repository';
 import { PrixEstimeService } from '../../../data/prix/prix-estime.service';
 import { TcgdexCard } from '../../../data/tcgdex/tcgdex.models';
 import { TcgdexService } from '../../../data/tcgdex/tcgdex.service';
 import { TitreEnteteService } from '../../../layout/shell/titre-entete.service';
 import { regrouperParCarte } from '../collection-vue';
 import {
-  conditionsProposees,
   formaterDateLongue,
-  historiqueFiche,
+  historiquesParVersion,
   numeroImprime,
   prixVersion,
   rangPrix,
@@ -41,8 +47,13 @@ import {
   texteSuppression,
   urlImageFiche,
   valeurFiche,
-  versionsAjoutables,
+  versionsProposees,
 } from './fiche-carte-vue';
+
+/** Case du tableau en cours d'édition ; `nouvelle` : la ligne « Ajouter une version ». */
+export type Edition =
+  | { ligne: string; champ: 'version' | 'etat' | 'quantite' }
+  | { ligne: 'nouvelle'; champ: 'version' };
 
 type EtatCartes =
   | { statut: 'chargement' }
@@ -51,15 +62,18 @@ type EtatCartes =
 
 /**
  * Fiche d'une carte de la collection (E6-05, E6-08, maquette D-02 carte.html) : image,
- * valeur, et chaque version possédée avec son prix, sa quantité, son état et son
- * historique ; ajout et retrait de versions (ADR 0032). Un lecteur la voit sans les
- * boutons de modification (ADR 0017). Calculs dans `fiche-carte-vue.ts` ; style global :
- * layout `l-fiche`, modules `panneau`, `compteur`, `puce`, `dialogue` (ADR 0015).
+ * valeur, historique des prix, et le tableau des exemplaires (E6-11, ADR 0036) : une ligne
+ * par document (version, état, quantité), chaque case éditable dans un petit bloc ouvert
+ * sous sa ligne, une corbeille, et « Ajouter une version ». Un lecteur la voit sans rien
+ * pouvoir modifier (ADR 0017). Calculs dans `fiche-carte-vue.ts` ; style global : layout
+ * `l-fiche`, modules `panneau`, `exemplaires`, `compteur`, `puce`, `dialogue` (ADR 0015).
  */
 @Component({
   selector: 'app-fiche-carte-page',
   imports: [RouterLink],
   templateUrl: './fiche-carte.page.html',
+  // Échap referme le bloc d'édition ouvert.
+  host: { '(document:keydown.escape)': 'fermer()' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FicheCartePage {
@@ -75,6 +89,7 @@ export class FicheCartePage {
 
   protected readonly libellesVariant = LIBELLES_VARIANT;
   protected readonly libellesCondition = LIBELLES_CONDITION;
+  protected readonly conditions = CONDITIONS;
 
   private readonly confirmationSuppression =
     viewChild<ElementRef<HTMLDialogElement>>('dialogueSuppression');
@@ -137,42 +152,36 @@ export class FicheCartePage {
     return carte ? texteRang(rangPrix(carte, this.groupes())) : null;
   });
 
-  /** Versions dont l'enfant a demandé tous les états. */
-  private readonly tousLesEtats = signal<ReadonlySet<Variant>>(new Set());
-
-  /** Une ligne par version possédée. */
-  protected readonly versions = computed(() => {
+  /** Une ligne par document, de la plus ancienne à la plus récente : elles ne bougent pas. */
+  protected readonly lignes = computed(() => {
     const carte = this.carte();
     if (!carte) return [];
-    const tous = this.tousLesEtats();
-    return carte.versions.map((version) => {
-      const etats = conditionsProposees(version.condition, tous.has(version.variant));
-      return {
-        carte: version,
-        libelle: LIBELLES_VARIANT[version.variant],
-        prix: prixVersion(version),
-        etats,
-        etatsCaches: etats.length < CONDITIONS.length,
-        historique: historiqueFiche(version, this.maintenant),
-      };
-    });
+    return parAnciennete(carte.versions).map((ligne) => ({
+      carte: ligne,
+      libelle: LIBELLES_VARIANT[ligne.variant],
+      prix: prixVersion(ligne),
+      etat: ligne.condition ? LIBELLES_CONDITION[ligne.condition] : null,
+    }));
   });
-  /** Historiques de prix à montrer : ceux des versions dont le prix a changé. */
-  protected readonly historiques = computed(() =>
-    this.versions().filter((v) => v.historique.length > 1),
+
+  /** Historiques de prix à montrer : un par version dont le prix a changé. */
+  protected readonly historiques = computed(() => {
+    const carte = this.carte();
+    return carte ? historiquesParVersion(carte.versions, this.maintenant) : [];
+  });
+  /** Plusieurs versions : chaque historique porte le nom de la sienne. */
+  protected readonly plusieursVersions = computed(
+    () => new Set(this.carte()?.versions.map((v) => v.variant)).size > 1,
   );
 
-  protected readonly ajoutables = computed(() => {
-    const carte = this.carte();
-    return carte
-      ? versionsAjoutables(
-          carte.versions.map((v) => v.variant),
-          this.infos()?.variants,
-        )
-      : [];
-  });
+  /** Case ouverte ; une seule à la fois. */
+  protected readonly edition = signal<Edition | null>(null);
 
-  /** Version dont le retrait attend la confirmation de l'enfant. */
+  protected versionsPour(actuelle?: Variant): Variant[] {
+    return versionsProposees(this.infos()?.variants, actuelle);
+  }
+
+  /** Ligne dont le retrait attend la confirmation de l'enfant. */
   protected readonly aRetirer = signal<CollectionCard | null>(null);
   protected readonly suppression = computed(() => {
     const version = this.aRetirer();
@@ -180,7 +189,7 @@ export class FicheCartePage {
     return version && carte ? texteSuppression(version, carte.versions.length === 1) : null;
   });
 
-  /** Une écriture longue (ajout de version, retrait) est en cours : boutons désactivés. */
+  /** Une écriture longue (ajout ou changement de version, retrait) : boutons désactivés. */
   protected readonly occupe = signal(false);
   protected readonly erreur = signal<string | null>(null);
   /** La carte vient d'être retirée par cette page : on la quitte. */
@@ -195,51 +204,51 @@ export class FicheCartePage {
     inject(DestroyRef).onDestroy(() => this.titreEntete.set(null));
   }
 
-  /** Le compteur s'arrête à 1 : pour ne plus avoir une version, on la retire. */
-  protected changerQuantite(version: CollectionCard, delta: number): void {
-    const quantity = version.quantity + delta;
-    if (quantity < 1) return;
-    this.ecrire(() => this.repository.modifier(version.id, { quantity }));
-  }
-
-  /** Toucher l'état déjà choisi le retire (« je ne sais pas »). */
-  protected choisirEtat(version: CollectionCard, condition: Condition): void {
-    this.ecrire(() =>
-      this.repository.modifier(version.id, {
-        condition: version.condition === condition ? null : condition,
-      }),
+  /** Ouvre la case touchée, ou la referme si elle était ouverte. */
+  protected basculer(edition: Edition): void {
+    const ouverte = this.edition();
+    this.edition.set(
+      ouverte?.ligne === edition.ligne && ouverte.champ === edition.champ ? null : edition,
     );
   }
 
-  protected montrerTousLesEtats(variante: Variant): void {
-    this.tousLesEtats.update((tous) => new Set([...tous, variante]));
+  protected estOuverte(ligne: string, champ: Edition['champ']): boolean {
+    const ouverte = this.edition();
+    return ouverte?.ligne === ligne && ouverte.champ === champ;
   }
 
-  /** Ajoute la carte dans une autre version, en un exemplaire, avec son propre prix. */
-  protected async ajouterVersion(variante: Variant): Promise<void> {
+  protected fermer(): void {
+    this.edition.set(null);
+  }
+
+  /** La quantité s'arrête à 1 : pour ne plus avoir une ligne, on la supprime. */
+  protected changerQuantite(ligne: CollectionCard, delta: number): void {
+    const quantity = ligne.quantity + delta;
+    if (quantity < 1) return;
+    this.ecrire(() => this.repository.modifier(ligne.id, { quantity }));
+  }
+
+  /** `null` : « Je ne sais pas », l'état est retiré. */
+  protected choisirEtat(ligne: CollectionCard, condition: Condition | null): void {
+    this.fermer();
+    if ((ligne.condition ?? null) === condition) return;
+    this.ecrire(() => this.repository.modifier(ligne.id, { condition }));
+  }
+
+  /**
+   * Change la version d'une ligne, sur le même document (ADR 0036) : prix et historique
+   * d'une ligne sœur de cette version, sinon prix lu sur TCGdex (inconnu hors ligne).
+   */
+  protected async choisirVersion(ligne: CollectionCard, variante: Variant): Promise<void> {
     const carte = this.carte();
-    if (!carte || this.occupe()) return;
-    const [modele] = carte.versions;
+    this.fermer();
+    if (!carte || ligne.variant === variante || this.occupe()) return;
     this.occupe.set(true);
     this.erreur.set(null);
     try {
-      // Le prix dépend de la version (ADR 0022) ; sans réseau, il sera relu plus tard.
-      // Les détails sont ceux de la carte : à défaut de TCGdex, ceux d'une version déjà là
-      // (ADR 0034).
-      const lecture = await this.prixEstime
-        .lire(carte.id, variante)
-        .catch(() => ({ estimation: null, details: null }));
-      const details = lecture.details ?? carte.versions.find((v) => v.details)?.details;
-      await this.repository.ajouter({
-        tcgdexId: carte.id,
-        setId: modele.setId,
-        localId: modele.localId,
-        name: modele.name,
-        imageUrl: carte.imageUrl,
-        variant: variante,
-        estimatedPrice: lecture.estimation,
-        ...(details && { details }),
-      });
+      const soeur = soeurDeVersion(carte.versions, variante, ligne.id);
+      const lu = soeur?.estimatedPrice ? null : (await this.lirePrix(carte.id, variante)).estimation;
+      await this.repository.changerVersion(ligne.id, changementVersion(variante, soeur, lu));
     } catch (e) {
       this.signaler(e);
     } finally {
@@ -247,7 +256,55 @@ export class FicheCartePage {
     }
   }
 
+  /**
+   * Nouvelle ligne en un exemplaire, sans état. Elle reprend le prix d'une ligne de la même
+   * version, sinon son prix est lu (ADR 0022) ; sans réseau, il sera relu plus tard.
+   */
+  protected async ajouterVersion(variante: Variant): Promise<void> {
+    const carte = this.carte();
+    this.fermer();
+    if (!carte || this.occupe()) return;
+    const [modele] = carte.versions;
+    this.occupe.set(true);
+    this.erreur.set(null);
+    try {
+      const soeur = soeurDeVersion(carte.versions, variante);
+      // Les détails sont ceux de la carte : à défaut de TCGdex, ceux d'une ligne déjà là
+      // (ADR 0034).
+      const lecture = soeur?.estimatedPrice
+        ? { estimation: null, details: null }
+        : await this.lirePrix(carte.id, variante);
+      const details = lecture.details ?? carte.versions.find((v) => v.details)?.details;
+      await this.repository.creerLigne(
+        avecPrixDeLaSoeur(
+          {
+            tcgdexId: carte.id,
+            setId: modele.setId,
+            localId: modele.localId,
+            name: modele.name,
+            imageUrl: carte.imageUrl,
+            variant: variante,
+            estimatedPrice: lecture.estimation,
+            ...(details && { details }),
+          },
+          soeur,
+        ),
+      );
+    } catch (e) {
+      this.signaler(e);
+    } finally {
+      this.occupe.set(false);
+    }
+  }
+
+  private lirePrix(tcgdexId: string, variante: Variant) {
+    return this.prixEstime
+      .lire(tcgdexId, variante)
+      .catch(() => ({ estimation: null, details: null }));
+  }
+
   protected demanderSuppression(version: CollectionCard): void {
+    this.fermer();
     this.erreur.set(null);
     this.aRetirer.set(version);
     this.confirmationSuppression()?.nativeElement.showModal();

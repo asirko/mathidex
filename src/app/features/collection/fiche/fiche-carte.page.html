@@ -46,15 +46,15 @@
               <div class="discret">{{ valeur.source }}</div>
             }
             <!-- E8-04 : bouton « Indiquer un autre prix » (saisie du prix vérifié). -->
-            @for (h of historiques(); track h.carte.id) {
+            @for (h of historiques(); track h.variant) {
               <ul
                 class="l-fiche__historique"
-                [attr.aria-label]="'Changements de prix' + (carte.versions.length > 1 ? ', ' + h.libelle : '')"
+                [attr.aria-label]="'Changements de prix' + (plusieursVersions() ? ', ' + h.libelle : '')"
               >
-                @if (carte.versions.length > 1) {
+                @if (plusieursVersions()) {
                   <li class="l-fiche__historique-titre"><strong>{{ h.libelle }}</strong></li>
                 }
-                @for (ligne of h.historique; track $index) {
+                @for (ligne of h.lignes; track $index) {
                   <li>
                     <span>{{ ligne.date }}</span>
                     <span class="chiffre euros">{{ ligne.montant }}</span>
@@ -77,106 +77,206 @@
           <section class="panneau l-fiche__large" aria-labelledby="titre-exemplaires">
             <h2 id="titre-exemplaires" class="l-fiche__titre">Tes exemplaires</h2>
 
-            @for (v of versions(); track v.carte.id) {
-              <div
-                class="l-fiche__version"
-                role="group"
-                [attr.aria-label]="'Version ' + v.libelle"
-              >
-                <div class="l-fiche__ligne">
-                  <div>
-                    <strong>{{ v.libelle }}</strong>
-                    <span class="discret">{{ v.prix }}</span>
-                  </div>
-                  @if (collections.peutModifier()) {
-                    <div class="compteur">
-                      <button
-                        type="button"
-                        [attr.aria-label]="'En retirer un en ' + v.libelle"
-                        [disabled]="v.carte.quantity <= 1"
-                        (click)="changerQuantite(v.carte, -1)"
-                      >
-                        −
-                      </button>
-                      <output
-                        aria-live="polite"
-                        [attr.aria-label]="v.carte.quantity + ' exemplaires en ' + v.libelle"
-                        >{{ v.carte.quantity }}</output
-                      >
-                      <button
-                        type="button"
-                        [attr.aria-label]="'En ajouter un en ' + v.libelle"
-                        (click)="changerQuantite(v.carte, 1)"
-                      >
-                        +
-                      </button>
-                    </div>
-                  } @else {
-                    <strong class="chiffre l-fiche__quantite">×{{ v.carte.quantity }}</strong>
+            @let modifiable = collections.peutModifier();
+            @let colonnes = modifiable ? 4 : 3;
+            <table class="exemplaires" aria-labelledby="titre-exemplaires">
+              <thead>
+                <tr>
+                  <th scope="col">Version</th>
+                  <th scope="col">État</th>
+                  <th scope="col" class="exemplaires__nombre">Quantité</th>
+                  @if (modifiable) {
+                    <th scope="col" class="exemplaires__action">
+                      <span class="exemplaires__masque">Supprimer</span>
+                    </th>
                   }
-                </div>
-
-                @if (collections.peutModifier()) {
-                  <div class="l-fiche__etat">
-                    <div class="discret" [id]="'etat-' + v.carte.variant">Son état</div>
-                    <div
-                      class="puces l-fiche__puces"
-                      role="group"
-                      [attr.aria-labelledby]="'etat-' + v.carte.variant"
-                    >
-                      @for (c of v.etats; track c) {
+                </tr>
+              </thead>
+              <tbody>
+                @for (l of lignes(); track l.carte.id) {
+                  @let id = l.carte.id;
+                  <tr class="exemplaires__ligne">
+                    <td>
+                      @if (modifiable) {
                         <button
-                          class="puce"
+                          class="exemplaires__case"
                           type="button"
-                          [attr.aria-pressed]="c === v.carte.condition"
-                          (click)="choisirEtat(v.carte, c)"
+                          [attr.aria-expanded]="estOuverte(id, 'version')"
+                          [attr.aria-controls]="'edition-' + id"
+                          [disabled]="occupe()"
+                          (click)="basculer({ ligne: id, champ: 'version' })"
                         >
-                          {{ libellesCondition[c] }}
+                          <strong>{{ l.libelle }}</strong>
+                          <span class="discret">{{ l.prix }}</span>
                         </button>
+                      } @else {
+                        <div class="exemplaires__texte">
+                          <strong>{{ l.libelle }}</strong>
+                          <span class="discret">{{ l.prix }}</span>
+                        </div>
                       }
-                      @if (v.etatsCaches) {
-                        <button class="lien" type="button" (click)="montrerTousLesEtats(v.carte.variant)">
-                          Plus de choix
+                    </td>
+                    <td>
+                      @if (modifiable) {
+                        <button
+                          class="exemplaires__case"
+                          type="button"
+                          [attr.aria-expanded]="estOuverte(id, 'etat')"
+                          [attr.aria-controls]="'edition-' + id"
+                          [attr.aria-label]="'État en ' + l.libelle + ' : ' + (l.etat ?? 'non indiqué')"
+                          (click)="basculer({ ligne: id, champ: 'etat' })"
+                        >
+                          <span [class.discret]="!l.etat">{{ l.etat ?? 'À indiquer' }}</span>
                         </button>
+                      } @else {
+                        <div class="exemplaires__texte" [class.discret]="!l.etat">
+                          {{ l.etat ?? 'Non indiqué' }}
+                        </div>
                       }
-                    </div>
-                  </div>
-                  <button
-                    class="lien l-fiche__retirer"
-                    type="button"
-                    aria-haspopup="dialog"
-                    [disabled]="occupe()"
-                    (click)="demanderSuppression(v.carte)"
-                  >
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></svg>
-                    {{ carte.versions.length > 1 ? 'Retirer la version ' + v.libelle : 'Retirer de ma collection' }}
-                  </button>
-                } @else {
-                  <div class="discret">
-                    Son état :
-                    {{ v.carte.condition ? libellesCondition[v.carte.condition] : 'non indiqué' }}
-                  </div>
-                }
-              </div>
-            }
-
-            @if (collections.peutModifier() && ajoutables().length > 0) {
-              <div class="l-fiche__choix">
-                <div class="discret" id="titre-ajout">Tu l'as aussi dans une autre version ?</div>
-                <div class="puces l-fiche__puces" role="group" aria-labelledby="titre-ajout">
-                  @for (variante of ajoutables(); track variante) {
-                    <button
-                      class="puce"
-                      type="button"
-                      [disabled]="occupe()"
-                      (click)="ajouterVersion(variante)"
-                    >
-                      + {{ libellesVariant[variante] }}
-                    </button>
+                    </td>
+                    <td class="exemplaires__nombre">
+                      @if (modifiable) {
+                        <button
+                          class="exemplaires__case chiffre"
+                          type="button"
+                          [attr.aria-expanded]="estOuverte(id, 'quantite')"
+                          [attr.aria-controls]="'edition-' + id"
+                          [attr.aria-label]="l.carte.quantity + ' en ' + l.libelle + ', changer la quantité'"
+                          (click)="basculer({ ligne: id, champ: 'quantite' })"
+                        >
+                          ×{{ l.carte.quantity }}
+                        </button>
+                      } @else {
+                        <div class="exemplaires__texte chiffre">×{{ l.carte.quantity }}</div>
+                      }
+                    </td>
+                    @if (modifiable) {
+                      <td class="exemplaires__action">
+                        <button
+                          class="exemplaires__supprimer"
+                          type="button"
+                          aria-haspopup="dialog"
+                          [attr.aria-label]="'Supprimer la ligne ' + l.libelle"
+                          [disabled]="occupe()"
+                          (click)="demanderSuppression(l.carte)"
+                        >
+                          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></svg>
+                        </button>
+                      </td>
+                    }
+                  </tr>
+                  @if (modifiable && edition()?.ligne === id) {
+                    <tr class="exemplaires__edition">
+                      <td [attr.colspan]="colonnes">
+                        <div class="exemplaires__bloc" [id]="'edition-' + id">
+                          @switch (edition()?.champ) {
+                            @case ('version') {
+                              <div class="discret" [id]="'titre-edition-' + id">Quelle version ?</div>
+                              <div class="puces puces--lignes" role="group" [attr.aria-labelledby]="'titre-edition-' + id">
+                                @for (v of versionsPour(l.carte.variant); track v) {
+                                  <button
+                                    class="puce"
+                                    type="button"
+                                    [attr.aria-pressed]="v === l.carte.variant"
+                                    (click)="choisirVersion(l.carte, v)"
+                                  >
+                                    {{ libellesVariant[v] }}
+                                  </button>
+                                }
+                              </div>
+                            }
+                            @case ('etat') {
+                              <div class="discret" [id]="'titre-edition-' + id">Son état</div>
+                              <div class="puces puces--lignes" role="group" [attr.aria-labelledby]="'titre-edition-' + id">
+                                @for (c of conditions; track c) {
+                                  <button
+                                    class="puce"
+                                    type="button"
+                                    [attr.aria-pressed]="c === l.carte.condition"
+                                    (click)="choisirEtat(l.carte, c)"
+                                  >
+                                    {{ libellesCondition[c] }}
+                                  </button>
+                                }
+                                <button
+                                  class="puce"
+                                  type="button"
+                                  [attr.aria-pressed]="!l.carte.condition"
+                                  (click)="choisirEtat(l.carte, null)"
+                                >
+                                  Je ne sais pas
+                                </button>
+                              </div>
+                            }
+                            @case ('quantite') {
+                              <div class="exemplaires__quantite">
+                                <div class="compteur">
+                                  <button
+                                    type="button"
+                                    [attr.aria-label]="'En retirer un en ' + l.libelle"
+                                    [disabled]="l.carte.quantity <= 1"
+                                    (click)="changerQuantite(l.carte, -1)"
+                                  >
+                                    −
+                                  </button>
+                                  <output
+                                    aria-live="polite"
+                                    [attr.aria-label]="l.carte.quantity + ' exemplaires en ' + l.libelle"
+                                    >{{ l.carte.quantity }}</output
+                                  >
+                                  <button
+                                    type="button"
+                                    [attr.aria-label]="'En ajouter un en ' + l.libelle"
+                                    (click)="changerQuantite(l.carte, 1)"
+                                  >
+                                    +
+                                  </button>
+                                </div>
+                                <button class="bouton bouton--second" type="button" (click)="fermer()">
+                                  OK
+                                </button>
+                              </div>
+                            }
+                          }
+                        </div>
+                      </td>
+                    </tr>
                   }
-                </div>
-              </div>
-            }
+                }
+                @if (modifiable) {
+                  <tr class="exemplaires__ajout">
+                    <td [attr.colspan]="colonnes">
+                      <button
+                        class="exemplaires__case"
+                        type="button"
+                        aria-controls="edition-nouvelle"
+                        [attr.aria-expanded]="estOuverte('nouvelle', 'version')"
+                        [disabled]="occupe()"
+                        (click)="basculer({ ligne: 'nouvelle', champ: 'version' })"
+                      >
+                        + Ajouter une version
+                      </button>
+                    </td>
+                  </tr>
+                  @if (estOuverte('nouvelle', 'version')) {
+                    <tr class="exemplaires__edition">
+                      <td [attr.colspan]="colonnes">
+                        <div class="exemplaires__bloc" id="edition-nouvelle">
+                          <div class="discret" id="titre-edition-nouvelle">Quelle version ?</div>
+                          <div class="puces puces--lignes" role="group" aria-labelledby="titre-edition-nouvelle">
+                            @for (v of versionsPour(); track v) {
+                              <button class="puce" type="button" (click)="ajouterVersion(v)">
+                                + {{ libellesVariant[v] }}
+                              </button>
+                            }
+                          </div>
+                        </div>
+                      </td>
+                    </tr>
+                  }
+                }
+              </tbody>
+            </table>
 
             @if (erreur(); as erreur) {
               <p class="l-fiche__erreur" role="alert">{{ erreur }}</p>

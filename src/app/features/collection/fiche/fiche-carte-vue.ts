@@ -1,12 +1,11 @@
 /**
- * Calculs de la fiche carte (E6-05, E6-08) : textes, rang de prix, historique, versions
- * à ajouter. Fonctions pures.
+ * Calculs de la fiche carte (E6-05, E6-08, E6-11) : textes, rang de prix, historique,
+ * versions proposées. Fonctions pures.
  */
 
+import { parAnciennete } from '../../../data/cartes/collection-repository';
 import {
-  CONDITIONS,
   CollectionCard,
-  Condition,
   LIBELLES_VARIANT,
   VARIANTS,
   Variant,
@@ -139,14 +138,42 @@ export function texteRang(rang: number | null): string | null {
 }
 
 /**
- * Versions que l'on peut ajouter à la carte : celles que TCGdex connaît pour elle (toutes
- * quand TCGdex n'est pas disponible), moins celles déjà possédées. Dans l'ordre de `VARIANTS`.
+ * Versions proposées pour une ligne (ADR 0036) : celles que TCGdex connaît pour la carte
+ * (toutes quand TCGdex n'est pas disponible), plus la version actuelle de la ligne même si
+ * TCGdex ne la connaît pas. Déjà possédées comprises : les doublons sont permis. Dans
+ * l'ordre de `VARIANTS`.
  */
-export function versionsAjoutables(
-  possedees: readonly Variant[],
+export function versionsProposees(
   tcgdex: TcgdexVariants | undefined,
+  actuelle?: Variant,
 ): Variant[] {
-  return VARIANTS.filter((v) => !possedees.includes(v) && (!tcgdex || tcgdex[v]));
+  return VARIANTS.filter((v) => !tcgdex || tcgdex[v] || v === actuelle);
+}
+
+/** Historique des prix d'une version, montré une fois pour toutes ses lignes. */
+export interface HistoriqueVersion {
+  variant: Variant;
+  libelle: string;
+  lignes: LignePrix[];
+}
+
+/**
+ * Historiques à montrer (ADR 0036) : un par version, celui de sa ligne la plus ancienne
+ * (les lignes d'une version ont le même), seulement si le prix a changé. Dans l'ordre de
+ * `VARIANTS`.
+ */
+export function historiquesParVersion(
+  lignes: readonly CollectionCard[],
+  maintenant: Date,
+): HistoriqueVersion[] {
+  const anciennes = parAnciennete(lignes);
+  return VARIANTS.flatMap((variant) => {
+    const ligne = anciennes.find((l) => l.variant === variant);
+    const historique = ligne ? historiqueFiche(ligne, maintenant) : [];
+    return historique.length > 1
+      ? [{ variant, libelle: LIBELLES_VARIANT[variant], lignes: historique }]
+      : [];
+  });
 }
 
 /**
@@ -160,20 +187,6 @@ export function tcgdexIdDeLUrl(id: string): string {
   return id;
 }
 
-/**
- * États proposés à l'enfant (ADR 0019 : sept, c'est beaucoup). Les quatre plus courants
- * pour une carte d'enfant sont d'abord montrés ; les autres apparaissent sur demande, ou
- * d'emblée si la carte en a un.
- */
-export const CONDITIONS_COURANTES: readonly Condition[] = ['mint', 'nearMint', 'good', 'played'];
-
-export function conditionsProposees(condition: Condition | undefined, toutes: boolean): Condition[] {
-  if (toutes || (condition !== undefined && !CONDITIONS_COURANTES.includes(condition))) {
-    return [...CONDITIONS];
-  }
-  return [...CONDITIONS_COURANTES];
-}
-
 /** Textes de la confirmation de suppression, pour un enfant. */
 export interface TexteConfirmation {
   titre: string;
@@ -183,8 +196,8 @@ export interface TexteConfirmation {
 }
 
 /**
- * Confirmation avant de retirer une version. `seule` : c'est la dernière version de la
- * carte, qui quitte alors la collection.
+ * Confirmation avant de retirer une ligne. `seule` : c'est la dernière ligne de la carte,
+ * qui quitte alors la collection.
  */
 export function texteSuppression(
   carte: Pick<CollectionCard, 'name' | 'quantity' | 'variant'>,

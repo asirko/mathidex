@@ -1,6 +1,5 @@
 import { Injectable, InjectionToken, inject } from '@angular/core';
 
-import { CollectionCard } from '../../../data/cartes/collection-card.models';
 import { CollectionRepository } from '../../../data/cartes/collection-repository';
 import { PrixEstimeService } from '../../../data/prix/prix-estime.service';
 import { CarteEtVariante } from '../variante/choix-variante';
@@ -10,6 +9,7 @@ import {
   lectureDeLaFiche,
   messageErreurAjout,
   nouvelleCarte,
+  quantiteTotale,
 } from './ajout-scan';
 
 /** Le navigateur se croit-il en ligne ? Remplaçable dans les tests. */
@@ -30,7 +30,7 @@ export class AjoutScanService {
 
   /**
    * Ajoute la carte si elle n'est pas dans la collection ; sinon ne l'écrit pas et renvoie
-   * `doublon`, pour que l'enfant confirme (ADR 0023).
+   * `doublon`, pour que l'enfant confirme (ADR 0023, ADR 0036).
    */
   async ajouter(
     { carte, variant, fiche }: CarteEtVariante,
@@ -46,24 +46,29 @@ export class AjoutScanService {
         (await this.prix
           .lire(carte.id, variant, maintenant)
           .catch(() => ({ estimation: null, details: null })));
-      const resultat = await this.repository.ajouter(
-        nouvelleCarte(carte, variant, lecture.estimation, lecture.details),
-        maintenant,
-      );
+      const nouvelle = nouvelleCarte(carte, variant, lecture.estimation, lecture.details);
+      const resultat = await this.repository.ajouter(nouvelle, maintenant);
       return resultat.statut === 'ajoutee'
         ? { statut: 'fait', quantite: 1 }
-        : { statut: 'doublon', carte: resultat.carte };
+        : { statut: 'doublon', lignes: resultat.lignes, nouvelle };
     } catch (e) {
       return { statut: 'erreur', message: messageErreurAjout(e, this.enLigne()) };
     }
   }
 
-  /** Un exemplaire de plus d'une carte déjà dans la collection, après confirmation. */
-  async ajouterUnDePlus(carte: CollectionCard): Promise<EtatAjout> {
+  /**
+   * Un exemplaire de plus d'une carte déjà dans la collection, après confirmation : sur sa
+   * ligne sans état, sinon sur une nouvelle ligne (ADR 0036). `quantite` compte toutes les
+   * lignes de la version.
+   */
+  async ajouterUnDePlus({
+    lignes,
+    nouvelle,
+  }: Extract<EtatAjout, { statut: 'doublon' }>): Promise<EtatAjout> {
     if (!this.enLigne()) return { statut: 'erreur', message: PAS_DE_RESEAU };
     try {
-      await this.repository.incrementerQuantite(carte.id, 1);
-      return { statut: 'fait', quantite: carte.quantity + 1 };
+      await this.repository.ajouterUnExemplaire(nouvelle, lignes);
+      return { statut: 'fait', quantite: quantiteTotale(lignes) + 1 };
     } catch (e) {
       return { statut: 'erreur', message: messageErreurAjout(e, this.enLigne()) };
     }

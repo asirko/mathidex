@@ -1,0 +1,133 @@
+// Module exemplaires : tableau des exemplaires d'une carte (E6-11, ADR 0036).
+// Une ligne par document (version, état, quantité, corbeille) ; toucher une case ouvre un
+// petit bloc d'édition sur la ligne suivante, pleine largeur : rien à positionner, et il
+// tient aussi bien en portrait qu'en paysage.
+
+.exemplaires {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.exemplaires th {
+  padding: 0 4px calc(var(--esp) / 2);
+  text-align: left;
+  font-size: var(--t-petit);
+  font-weight: 400;
+  color: var(--texte-2);
+}
+
+.exemplaires td {
+  padding: 2px;
+  vertical-align: middle;
+}
+
+.exemplaires__ligne td,
+.exemplaires__ajout td {
+  border-top: 1px solid var(--trait);
+}
+
+.exemplaires .exemplaires__nombre {
+  width: 5.5rem;
+  text-align: center;
+}
+
+.exemplaires .exemplaires__action {
+  width: var(--cible);
+}
+
+// Case éditable : toute la cellule est une cible tactile.
+.exemplaires__case,
+.exemplaires__texte {
+  width: 100%;
+  min-height: var(--cible);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  text-align: inherit;
+  color: var(--texte);
+  font: inherit;
+}
+
+.exemplaires__case {
+  background: none;
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+
+.exemplaires__nombre .exemplaires__case,
+.exemplaires__nombre .exemplaires__texte {
+  align-items: center;
+  font-family: var(--police-titre);
+  font-size: var(--t-moyen);
+  font-weight: 700;
+}
+
+.exemplaires__case:hover {
+  background: var(--panneau-2);
+}
+
+.exemplaires__case[aria-expanded='true'] {
+  background: var(--action-doux);
+  border-color: var(--action);
+}
+
+.exemplaires__case:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.exemplaires__case .discret {
+  font-size: var(--t-petit);
+}
+
+.exemplaires__supprimer {
+  width: var(--cible);
+  height: var(--cible);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: 0;
+  color: var(--erreur);
+  cursor: pointer;
+}
+
+.exemplaires__supprimer:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.exemplaires__ajout .exemplaires__case {
+  font-weight: 600;
+  color: var(--action);
+}
+
+.exemplaires__bloc {
+  display: grid;
+  gap: var(--esp);
+  margin: 0 0 var(--esp);
+  padding: calc(var(--esp) * 1.5);
+  background: var(--panneau-2);
+  border: 1px solid var(--action);
+}
+
+.exemplaires__quantite {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp);
+}
+
+// Texte réservé aux lecteurs d'écran.
+.exemplaires__masque {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

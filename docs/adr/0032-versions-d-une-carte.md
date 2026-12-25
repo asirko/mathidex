@@ -1,6 +1,6 @@
 # 0032 — Versions d'une carte : regroupées à l'affichage, un document par version
 
-- **Statut** : Acceptée
+- **Statut** : Acceptée (modèle « un document par version » et blocs de la fiche remplacés par [0036](0036-exemplaires-en-lignes.md))
 - **Date** : 2026-12-24
 
 ## Contexte
