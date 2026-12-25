@@ -44,9 +44,24 @@ export const COLLECTIONS_FIRESTORE = new InjectionToken<CollectionsFirestore>(
 @Injectable({ providedIn: 'root' })
 export class CollectionsService {
   private readonly firestore = inject(COLLECTIONS_FIRESTORE);
+  /** Lectures en cours, par utilisateur. */
+  private readonly enCours = new Map<string, Promise<CollectionPartagee[]>>();
 
-  /** Collections de `uid`, triées par nom, avec son rôle dans chacune. */
-  async mesCollections(uid: string): Promise<CollectionPartagee[]> {
+  /**
+   * Collections de `uid`, triées par nom, avec son rôle dans chacune. Une lecture déjà en
+   * cours pour `uid` est partagée : au démarrage, le contrôle d'accès et la collection
+   * active n'en font qu'une (ADR 0038).
+   */
+  mesCollections(uid: string): Promise<CollectionPartagee[]> {
+    let lecture = this.enCours.get(uid);
+    if (!lecture) {
+      lecture = this.lire(uid).finally(() => this.enCours.delete(uid));
+      this.enCours.set(uid, lecture);
+    }
+    return lecture;
+  }
+
+  private async lire(uid: string): Promise<CollectionPartagee[]> {
     const documents = await this.firestore.lireMesCollections(uid);
     return trierCollections(
       documents

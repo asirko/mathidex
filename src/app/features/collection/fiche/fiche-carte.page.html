@@ -15,7 +15,7 @@
         <div class="l-fiche__visuel">
           <div class="carte__visuel">
             @if (image(); as image) {
-              <img [src]="image" [alt]="carte.name" decoding="async" />
+              <img [src]="image" [alt]="carte.name" crossorigin="anonymous" decoding="async" />
             } @else {
               <span class="l-cartes__sans-image">{{ carte.name }}</span>
             }

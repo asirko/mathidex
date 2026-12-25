@@ -46,5 +46,19 @@
         ]
       }
     }
+  ],
+  "dataGroups": [
+    {
+      "name": "tcgdex-images",
+      "urls": [
+        "https://assets.tcgdex.net/**"
+      ],
+      "version": 1,
+      "cacheConfig": {
+        "strategy": "performance",
+        "maxSize": 2000,
+        "maxAge": "365d"
+      }
+    }
   ]
 }

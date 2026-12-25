@@ -1,11 +1,13 @@
 import { inject } from '@angular/core';
 import { Auth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from '@angular/fire/auth';
+import { Firestore, clearIndexedDbPersistence, terminate } from '@angular/fire/firestore';
 
 import type { AuthFirebase } from './auth.service';
 
 /** Adaptateur Firebase Auth, importé à la demande (ADR 0026). */
 export function authFirebase(): AuthFirebase {
   const auth = inject(Auth);
+  const firestore = inject(Firestore);
   return {
     surChangement: (cb) => onAuthStateChanged(auth, cb),
     connexionGoogle: async () => {
@@ -15,5 +17,11 @@ export function authFirebase(): AuthFirebase {
       return (await signInWithPopup(auth, fournisseur)).user;
     },
     deconnexion: () => signOut(auth),
+    viderCacheLocal: async () => {
+      // Firestore doit être arrêté avant d'effacer son cache (ADR 0038) : il n'est plus
+      // utilisable ensuite, la page doit être rechargée.
+      await terminate(firestore);
+      await clearIndexedDbPersistence(firestore);
+    },
   };
 }

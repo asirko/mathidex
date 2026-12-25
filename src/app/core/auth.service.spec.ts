@@ -2,7 +2,13 @@ import { TestBed } from '@angular/core/testing';
 import type { User } from '@angular/fire/auth';
 
 import { CollectionsService } from '../data/collections/collections.service';
-import { AUTH_FIREBASE, AuthFirebase, AuthService, estAnnulationConnexion } from './auth.service';
+import {
+  AUTH_FIREBASE,
+  AuthFirebase,
+  AuthService,
+  RECHARGER_PAGE,
+  estAnnulationConnexion,
+} from './auth.service';
 
 describe('estAnnulationConnexion', () => {
   it('reconnaît une popup fermée ou remplacée par une autre', () => {
@@ -29,12 +35,14 @@ describe('AuthService', () => {
   let desabonne: ReturnType<typeof vi.fn>;
   let api: { [K in keyof AuthFirebase]: ReturnType<typeof vi.fn> };
   let mesCollections: ReturnType<typeof vi.fn>;
+  let recharger: ReturnType<typeof vi.fn>;
 
   function creer(): AuthService {
     TestBed.configureTestingModule({
       providers: [
         { provide: AUTH_FIREBASE, useValue: api },
         { provide: CollectionsService, useValue: { mesCollections } },
+        { provide: RECHARGER_PAGE, useValue: recharger },
       ],
     });
     return TestBed.inject(AuthService);
@@ -57,8 +65,10 @@ describe('AuthService', () => {
         return mathis;
       }),
       deconnexion: vi.fn(async () => notifier(null)),
+      viderCacheLocal: vi.fn(async () => undefined),
     };
     mesCollections = vi.fn(async () => []);
+    recharger = vi.fn();
   });
 
   it("n'est pas prêt tant que Firebase n'a pas donné l'état initial", () => {
@@ -78,7 +88,7 @@ describe('AuthService', () => {
   });
 
   describe('session restaurée', () => {
-    it("n'est prête et connectée qu'après le contrôle d'accès", async () => {
+    it("est prête et connectée sans attendre le contrôle d'accès, fait en arrière-plan", async () => {
       let accepter!: () => void;
       mesCollections.mockReturnValue(new Promise<void>((r) => (accepter = r)));
       const auth = creer();
@@ -88,17 +98,15 @@ describe('AuthService', () => {
       notifier(mathis);
       await attendre();
       expect(mesCollections).toHaveBeenCalledWith('uid-mathis');
-      expect(auth.acces()).toBe('verification');
-      expect(auth.pret()).toBe(false);
-      expect(auth.connecte()).toBe(false);
-      expect(resolue).toBe(false);
-
-      accepter();
-      await attendre();
       expect(auth.acces()).toBe('autorise');
       expect(auth.pret()).toBe(true);
       expect(auth.connecte()).toBe(true);
       expect(resolue).toBe(true);
+
+      accepter();
+      await attendre();
+      expect(auth.connecte()).toBe(true);
+      expect(api.deconnexion).not.toHaveBeenCalled();
     });
 
     it('déconnecte un compte refusé et garde son e-mail', async () => {
@@ -288,9 +296,32 @@ describe('AuthService', () => {
     });
   });
 
-  it('seDeconnecter déconnecte de Firebase', async () => {
-    await creer().seDeconnecter();
-    expect(api.deconnexion).toHaveBeenCalledOnce();
+  describe('seDeconnecter', () => {
+    it('déconnecte, efface le cache local puis recharge la page demandée', async () => {
+      await creer().seDeconnecter('/connexion');
+      expect(api.deconnexion).toHaveBeenCalledOnce();
+      expect(api.viderCacheLocal).toHaveBeenCalledOnce();
+      expect(recharger).toHaveBeenCalledExactlyOnceWith('/connexion');
+      expect(api.viderCacheLocal.mock.invocationCallOrder[0]).toBeGreaterThan(
+        api.deconnexion.mock.invocationCallOrder[0],
+      );
+    });
+
+    it('recharge la page courante par défaut, même si le cache ne peut pas être effacé', async () => {
+      api.viderCacheLocal.mockRejectedValue(new Error('failed-precondition'));
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      await creer().seDeconnecter();
+      expect(recharger).toHaveBeenCalledExactlyOnceWith(
+        document.location.pathname + document.location.search,
+      );
+    });
+
+    it("n'efface rien si la déconnexion échoue", async () => {
+      api.deconnexion.mockRejectedValue(new Error('réseau'));
+      await expect(creer().seDeconnecter('/connexion')).rejects.toThrow('réseau');
+      expect(api.viderCacheLocal).not.toHaveBeenCalled();
+      expect(recharger).not.toHaveBeenCalled();
+    });
   });
 
   it("se désabonne de Firebase quand l'injecteur est détruit", () => {

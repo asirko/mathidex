@@ -27,6 +27,8 @@ describe('Shell', () => {
     estProprietaire: ReturnType<typeof signal<boolean>>;
     peutModifier: ReturnType<typeof signal<boolean>>;
     oublier: ReturnType<typeof vi.fn>;
+    etat: ReturnType<typeof signal<string>>;
+    active: ReturnType<typeof signal<{ id: string } | null>>;
   };
 
   async function demarrer(url: string): Promise<{ el: HTMLElement; harness: RouterTestingHarness }> {
@@ -97,6 +99,8 @@ describe('Shell', () => {
       estProprietaire: signal(false),
       peutModifier: signal(true),
       oublier: vi.fn(),
+      etat: signal('pret'),
+      active: signal<{ id: string } | null>({ id: 'm' }),
     };
     vi.stubGlobal('matchMedia', () => ({
       matches: false,
@@ -263,7 +267,7 @@ describe('Shell', () => {
       await ouvrirMenu(el, harness);
       action(el, 'Se déconnecter')!.click();
       bouton(el, 'Me déconnecter').click();
-      expect(seDeconnecter).toHaveBeenCalledTimes(1);
+      expect(seDeconnecter).toHaveBeenCalledExactlyOnceWith('/connexion');
       expect(collections.oublier).toHaveBeenCalledTimes(1);
       await vi.waitFor(async () => {
         await harness.fixture.whenStable();
@@ -290,6 +294,21 @@ describe('Shell', () => {
       await harness.fixture.whenStable();
       expect(url()).toBe('/connexion?retour=%2Fseries');
     });
+  });
+
+  it("renvoie au choix de la collection si la collection ouverte n'est plus accessible", async () => {
+    const { harness } = await demarrer('/series');
+    collections.active.set(null);
+    await vi.waitFor(async () => {
+      await harness.fixture.whenStable();
+      expect(url()).toBe('/collections?retour=%2Fseries');
+    });
+  });
+
+  it("reste sur la page tant que la collection ouverte est là", async () => {
+    const { harness } = await demarrer('/series');
+    await harness.fixture.whenStable();
+    expect(url()).toBe('/series');
   });
 
   it("n'affiche pas de bandeau dans sa propre collection", async () => {

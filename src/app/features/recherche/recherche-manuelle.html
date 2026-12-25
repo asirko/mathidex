@@ -83,7 +83,7 @@
           <!-- Sans image chez TCGdex : le numéro, pour reconnaître la carte quand même. -->
           <div class="carte__visuel">
             @if (resultat.image) {
-              <img [src]="resultat.image" alt="" loading="lazy" />
+              <img [src]="resultat.image" alt="" crossorigin="anonymous" loading="lazy" />
             } @else {
               <span aria-hidden="true">{{ resultat.carte.localId }}</span>
             }

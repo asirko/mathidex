@@ -50,7 +50,7 @@
             <!-- Sans image chez TCGdex : le numéro, pour reconnaître la carte quand même. -->
             <div class="carte__visuel">
               @if (vignette.image) {
-                <img [src]="vignette.image" alt="" />
+                <img [src]="vignette.image" alt="" crossorigin="anonymous" />
               } @else {
                 <span aria-hidden="true">{{ vignette.carte.localId }}</span>
               }

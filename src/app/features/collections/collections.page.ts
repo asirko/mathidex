@@ -68,7 +68,7 @@ export class CollectionsPage implements OnInit {
 
   protected async seDeconnecter(): Promise<void> {
     this.collections.oublier();
-    await this.auth.seDeconnecter();
+    await this.auth.seDeconnecter(URL_CONNEXION);
     await this.router.navigateByUrl(URL_CONNEXION);
   }
 }

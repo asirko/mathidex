@@ -18,7 +18,15 @@ export interface AuthFirebase {
   /** Popup Google ; renvoie l'utilisateur connecté. */
   connexionGoogle(): Promise<User>;
   deconnexion(): Promise<void>;
+  /** Arrête Firestore et efface son cache local (ADR 0038) : la page doit être rechargée. */
+  viderCacheLocal(): Promise<void>;
 }
+
+/** Recharge l'app à l'URL donnée (chargement complet), remplaçable dans les tests. */
+export const RECHARGER_PAGE = new InjectionToken<(url: string) => void>('RECHARGER_PAGE', {
+  providedIn: 'root',
+  factory: () => (url) => document.location.assign(url),
+});
 
 /** Firebase Auth chargé à la demande (ADR 0026) : l'adaptateur vit dans `auth.firebase.ts`. */
 export const AUTH_FIREBASE = new InjectionToken<AuthFirebase>('AUTH_FIREBASE', {
@@ -37,6 +45,7 @@ export const AUTH_FIREBASE = new InjectionToken<AuthFirebase>('AUTH_FIREBASE', {
         }),
       connexionGoogle: async () => (await api()).connexionGoogle(),
       deconnexion: async () => (await api()).deconnexion(),
+      viderCacheLocal: async () => (await api()).viderCacheLocal(),
     };
   },
 });
@@ -63,12 +72,14 @@ export interface CompteRefuse {
  * Utilisateur courant et connexion Google (E4-01), avec le contrôle d'accès (E4-03) : après
  * la connexion comme à la restauration d'une session, la requête « mes collections » doit
  * être acceptée par les règles Firestore (liste blanche, ADR 0003). Sinon la session est
- * fermée et `refus()` donne le compte refusé. La collection active relève de E4-06.
+ * fermée et `refus()` donne le compte refusé. Une session restaurée est admise sans attendre
+ * ce contrôle, qui se fait en arrière-plan (ADR 0038). La collection active relève de E4-06.
  */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly firebase = inject(AUTH_FIREBASE);
   private readonly collections = inject(CollectionsService);
+  private readonly rechargerPage = inject(RECHARGER_PAGE);
   private readonly _utilisateur = signal<User | null>(null);
   private readonly _acces = signal<EtatAcces>('aucun');
   private readonly _refus = signal<CompteRefuse | null>(null);
@@ -80,7 +91,7 @@ export class AuthService {
   readonly acces = this._acces.asReadonly();
   /** Dernier compte refusé (hors liste blanche), jusqu'à la prochaine tentative. */
   readonly refus = this._refus.asReadonly();
-  /** Vrai dès que l'état initial est connu : session restaurée et contrôlée, ou aucune. */
+  /** Vrai dès que l'état initial est connu : session restaurée, ou aucune. */
   readonly pret = this._pret.asReadonly();
   /** Connecté et autorisé : l'app peut s'ouvrir. */
   readonly connecte = computed(() => this._utilisateur() !== null && this._acces() === 'autorise');
@@ -132,8 +143,20 @@ export class AuthService {
     return this.controlerConnexion(utilisateur);
   }
 
-  seDeconnecter(): Promise<void> {
-    return this.firebase.deconnexion();
+  /**
+   * Déconnexion demandée : ferme la session, efface le cache local de Firestore (la tablette
+   * peut être partagée, ADR 0038) puis recharge l'app à `apres` (par défaut la page
+   * courante), Firestore n'étant plus utilisable une fois son cache effacé.
+   */
+  async seDeconnecter(apres?: string): Promise<void> {
+    await this.firebase.deconnexion();
+    try {
+      await this.firebase.viderCacheLocal();
+    } catch (erreur) {
+      // Cache ouvert dans un autre onglet, Firebase introuvable… : la session est fermée.
+      console.error('Cache Firestore non effacé', erreur);
+    }
+    this.rechargerPage(apres ?? document.location.pathname + document.location.search);
   }
 
   /**
@@ -168,7 +191,16 @@ export class AuthService {
       // Déjà pris en charge (par `seConnecter`, ou jeton rafraîchi) : rien à refaire.
     } else if (this.connexionEnCours) {
       this._acces.set('verification');
+    } else if (this.garderHorsListe) {
+      // Page d'invitation : un compte hors liste doit y rester connecté mais pas entrer
+      // dans l'app, on attend donc le contrôle.
+      this._acces.set('verification');
+      void this.controler(utilisateur, 'session');
     } else {
+      // Session restaurée (ADR 0038) : l'app s'ouvre sans attendre le serveur, le contrôle
+      // se fait en arrière-plan et ferme la session si les règles la refusent.
+      this._acces.set('autorise');
+      this.marquerPret();
       void this.controler(utilisateur, 'session');
     }
   }
@@ -190,7 +222,7 @@ export class AuthService {
     origine: OrigineVerification,
   ): Promise<{ etat: EtatAcces; erreur: unknown } | null> {
     const generation = this.generation;
-    this._acces.set('verification');
+    if (origine === 'connexion') this._acces.set('verification');
     let resultat: ResultatVerification = 'autorise';
     let erreur: unknown = null;
     try {

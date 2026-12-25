@@ -10,7 +10,7 @@
   <div class="carte choix-variante__carte" [class.carte--manquante]="!image()">
     <div class="carte__visuel">
       @if (image(); as image) {
-        <img [src]="image" [alt]="carte().name" />
+        <img [src]="image" [alt]="carte().name" crossorigin="anonymous" />
       } @else {
         <span aria-hidden="true">{{ carte().localId }}</span>
       }

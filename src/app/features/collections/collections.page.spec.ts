@@ -131,7 +131,7 @@ describe('CollectionsPage', () => {
       expect(url()).toBe('/connexion');
     });
     expect(service['oublier']).toHaveBeenCalled();
-    expect(seDeconnecter).toHaveBeenCalled();
+    expect(seDeconnecter).toHaveBeenCalledWith('/connexion');
   });
 
   describe('super-admin', () => {

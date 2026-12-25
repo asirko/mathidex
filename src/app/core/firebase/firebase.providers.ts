@@ -1,9 +1,11 @@
 import { EnvironmentProviders } from '@angular/core';
-import { initializeApp, provideFirebaseApp } from '@angular/fire/app';
+import { getApp, initializeApp, provideFirebaseApp } from '@angular/fire/app';
 import { connectAuthEmulator, getAuth, provideAuth } from '@angular/fire/auth';
 import {
   connectFirestoreEmulator,
-  getFirestore,
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
   provideFirestore,
 } from '@angular/fire/firestore';
 
@@ -28,7 +30,12 @@ export const providersFirebase: (EnvironmentProviders)[] = [
     return auth;
   }),
   provideFirestore(() => {
-    const firestore = getFirestore();
+    // Cache persistant dans IndexedDB (ADR 0038) : les cartes s'affichent dès l'ouverture et
+    // hors ligne, les écritures attendent le retour du réseau même si l'app est fermée.
+    // Sans IndexedDB (navigation privée…), le SDK retombe sur le cache en mémoire.
+    const firestore = initializeFirestore(getApp(), {
+      localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+    });
     if (environment.useEmulators) {
       connectFirestoreEmulator(firestore, 'localhost', portsEmulateurs.firestore);
     }

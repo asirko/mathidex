@@ -100,7 +100,7 @@
     <div class="carte" role="listitem">
       <div class="carte__visuel">
         @if (e.image) {
-          <img [src]="e.image" [alt]="e.nom" loading="lazy" decoding="async" />
+          <img [src]="e.image" [alt]="e.nom" crossorigin="anonymous" loading="lazy" decoding="async" />
         }
         @if (e.quantite > 1) {
           <span class="carte__qte" [attr.aria-label]="e.quantite + ' exemplaires'">×{{ e.quantite }}</span>

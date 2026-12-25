@@ -76,20 +76,48 @@ describe('CollectionActiveService', () => {
     expect(mesCollections).toHaveBeenCalledTimes(1);
   });
 
-  it('rouvre la collection retenue après un rechargement de la page', async () => {
+  /** Laisse les promesses en attente se résoudre. */
+  const attendre = () => new Promise((r) => setTimeout(r));
+
+  it('rouvre la collection retenue sans attendre le serveur, puis relit la liste', async () => {
     localStorage.setItem(cleCollectionRetenue('u1'), JSON.stringify(zoe));
-    mesCollections.mockResolvedValue([mathis, moi, zoe]);
+    let repondre!: (c: CollectionPartagee[]) => void;
+    mesCollections.mockReturnValue(new Promise((r) => (repondre = r)));
     const service = creer();
     await service.assurerChargement();
+    expect(service.etat()).toBe('pret');
     expect(service.active()).toEqual(zoe);
+    expect(service.collections()).toEqual([zoe]);
+    expect(mesCollections).toHaveBeenCalledWith('u1');
+
+    const avant = service.active();
+    repondre([mathis, moi, { ...zoe }]);
+    await attendre();
+    expect(service.collections()).toHaveLength(3);
+    // Même collection : le signal ne change pas (l'écoute des cartes n'est pas relancée).
+    expect(service.active()).toBe(avant);
   });
 
-  it("ignore une collection retenue dont on n'est plus membre", async () => {
+  it("quitte une collection retenue dont on n'est plus membre, une fois la liste relue", async () => {
     localStorage.setItem(cleCollectionRetenue('u1'), JSON.stringify(zoe));
     mesCollections.mockResolvedValue([mathis, moi]);
     const service = creer();
     await service.assurerChargement();
+    await attendre();
     expect(service.active()).toEqual(moi);
+  });
+
+  it('suit le nouveau rôle dans la collection retenue', async () => {
+    localStorage.setItem(cleCollectionRetenue('u1'), JSON.stringify(mathis));
+    let repondre!: (c: CollectionPartagee[]) => void;
+    mesCollections.mockReturnValue(new Promise((r) => (repondre = r)));
+    const service = creer();
+    await service.assurerChargement();
+    expect(service.peutModifier()).toBe(true);
+    repondre([{ ...mathis, role: 'viewer' }, zoe]);
+    await attendre();
+    expect(service.peutModifier()).toBe(false);
+    expect(JSON.parse(localStorage.getItem(cleCollectionRetenue('u1'))!).role).toBe('viewer');
   });
 
   it('hors ligne, rouvre la collection retenue', async () => {
@@ -97,6 +125,7 @@ describe('CollectionActiveService', () => {
     mesCollections.mockRejectedValue({ code: 'unavailable' });
     const service = creer();
     await service.assurerChargement();
+    await attendre();
     expect(service.etat()).toBe('pret');
     expect(service.active()).toEqual(mathis);
     expect(service.collections()).toEqual([mathis]);

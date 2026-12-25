@@ -44,3 +44,4 @@ Modèle : [`template.md`](template.md).
 | [0035](0035-tri-avec-sens-et-filtres-de-carte.md) | Tri par critère et sens ; filtres « en double » et prix sur la carte regroupée, extension sur les versions ; volet borné à la zone de contenu | Acceptée |
 | [0036](0036-exemplaires-en-lignes.md) | Exemplaires en lignes : un document par ligne (version, état, quantité), id aléatoire, tableau éditable sur la fiche | Acceptée |
 | [0037](0037-mise-a-jour-et-nouveautes.md) | Mise à jour annoncée par une modale, nouveautés tirées des lignes `Nouveauté :` des commits, version du service worker figée tant que le front ne change pas | Acceptée |
+| [0038](0038-demarrage-rapide-et-hors-ligne.md) | Démarrage rapide et hors ligne : cache Firestore persistant vidé à la déconnexion, session et collection retenue ouvertes avant le contrôle, images TCGdex en cache | Acceptée |

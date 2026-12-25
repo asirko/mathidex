@@ -210,7 +210,7 @@
               <a class="carte" [routerLink]="['/collection', v.id]">
                 <div class="carte__visuel">
                   @if (v.image; as image) {
-                    <img [src]="image" [alt]="v.nom" loading="lazy" decoding="async" />
+                    <img [src]="image" [alt]="v.nom" crossorigin="anonymous" loading="lazy" decoding="async" />
                   } @else {
                     <span class="l-cartes__sans-image">{{ v.nom }}</span>
                   }

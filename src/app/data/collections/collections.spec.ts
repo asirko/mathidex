@@ -90,6 +90,41 @@ describe('CollectionsService', () => {
     });
     await expect(TestBed.inject(CollectionsService).mesCollections('moi')).rejects.toBe(refus);
   });
+
+  it('partage une lecture en cours pour le même utilisateur, relit ensuite', async () => {
+    let repondre!: (docs: unknown[]) => void;
+    const lireMesCollections = vi.fn(
+      (uid: string) =>
+        uid === 'moi' ? new Promise<unknown[]>((r) => (repondre = r)) : Promise.resolve([]),
+    );
+    TestBed.configureTestingModule({
+      providers: [{ provide: COLLECTIONS_FIRESTORE, useValue: { lireMesCollections } }],
+    });
+    const service = TestBed.inject(CollectionsService);
+
+    const a = service.mesCollections('moi');
+    const b = service.mesCollections('moi');
+    await service.mesCollections('autre');
+    expect(lireMesCollections).toHaveBeenCalledTimes(2);
+
+    repondre([{ id: 'm', donnees: { name: 'Mathis', members: { moi: 'owner' } } }]);
+    expect(await a).toEqual(await b);
+    void service.mesCollections('moi');
+    expect(lireMesCollections).toHaveBeenCalledTimes(3);
+  });
+
+  it('relit après une lecture en échec', async () => {
+    const lireMesCollections = vi
+      .fn()
+      .mockRejectedValueOnce({ code: 'unavailable' })
+      .mockResolvedValueOnce([]);
+    TestBed.configureTestingModule({
+      providers: [{ provide: COLLECTIONS_FIRESTORE, useValue: { lireMesCollections } }],
+    });
+    const service = TestBed.inject(CollectionsService);
+    await expect(service.mesCollections('moi')).rejects.toEqual({ code: 'unavailable' });
+    await expect(service.mesCollections('moi')).resolves.toEqual([]);
+  });
 });
 
 describe('collection à ouvrir (ADR 0017)', () => {

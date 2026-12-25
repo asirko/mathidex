@@ -108,6 +108,15 @@ export class Shell {
       if (this.auth.connecte()) untracked(() => void this.admin.verifier());
     });
 
+    // Collection retenue dont on n'est plus membre, vue en relisant la liste en arrière-plan
+    // (ADR 0038) : direction le choix de la collection, en gardant la page.
+    effect(() => {
+      if (this.collections.etat() !== 'pret' || this.collections.active() !== null) return;
+      untracked(() => void this.router.navigate([URL_COLLECTIONS], {
+        queryParams: parametresConnexion(this.router.url),
+      }));
+    });
+
     // Plus connecté : déconnexion demandée ici, ou session fermée ailleurs (autre onglet,
     // compte supprimé). Dans le second cas, on garde la page pour y revenir.
     effect(() => {
@@ -192,6 +201,6 @@ export class Shell {
     this.deconnexionDemandee = true;
     this.confirmation().nativeElement.close();
     this.collections.oublier();
-    await this.auth.seDeconnecter();
+    await this.auth.seDeconnecter(URL_CONNEXION);
   }
 }

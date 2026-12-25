@@ -183,7 +183,7 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 | E6-03 | Fusion des doublons : même `tcgdexId` + `variant` → quantité +1 | E6-02 | ✅ |
 | E6-04 | Page collection : grille d'images, tri, recherche, total estimé | E6-02, E0-11 | ✅ |
 | E6-05 | Fiche carte : quantité, état, variante, suppression | E6-04 | ✅ |
-| E6-06 | Mode hors ligne : persistance Firestore locale activée | E6-02 | ⬜ |
+| E6-06 | Démarrage rapide et hors ligne : cache Firestore persistant (vidé à la déconnexion), session et collection retenue ouvertes sans attendre le serveur (contrôle d'accès en arrière-plan, une seule lecture), images TCGdex en cache du service worker → [ADR 0038](../adr/0038-demarrage-rapide-et-hors-ligne.md) | E6-02 | ✅ |
 | E6-07 | Vue « séries » : progression par bloc et par série, cartes manquantes (listes TCGdex) | E6-04, E5-03 | ✅ |
 | E6-08 | Plusieurs versions d'une carte : vignette regroupée, quantité par version, « Ajouter une version » sur la fiche → [ADR 0032](../adr/0032-versions-d-une-carte.md) | E6-05 | ✅ |
 | E6-09 | Filtres (type, variante, rareté) et tris en blocs repliables sur la page collection ; type, rareté et catégorie recopiés dans la carte, cartes existantes reprises → [ADR 0034](../adr/0034-details-tcgdex-dans-la-carte.md) | E6-04, E8-03 | ✅ |
