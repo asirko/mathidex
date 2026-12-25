@@ -47,10 +47,32 @@ npm test               # tests unitaires (Vitest)
 npm run test:rules     # tests des règles Firestore (émulateur lancé automatiquement)
 npm run lint
 npm run build
-npm run deploy         # déploiement manuel
+npm run deploy         # SECOURS seulement, jamais dans le flux normal (voir « Déploiement »)
 npm run firestore -- lire <chemin>   # Firestore en production, lecture seule (ADR 0027)
 npm run banc           # banc d'essai ouvert au téléphone, photos écrites dans dataset/ (ADR 0033)
 ```
+
+## Déploiement
+
+- 🚀 **Pousser `main` déploie la production, tout seul.** Le workflow
+  [`deploy.yml`](.github/workflows/deploy.yml) relance la CI (lint, tests, règles, build) puis
+  déploie Hosting **et** les règles Firestore ([ADR 0009](docs/adr/0009-deploiement-main-uniquement.md)).
+- **Ne jamais dire qu'il reste à lancer `npm run deploy`** après une fusion poussée, ni le
+  lancer : ce script n'est qu'un secours, si GitHub Actions est indisponible, et seulement à
+  la demande de l'utilisateur.
+- **Un push n'est pas un déploiement réussi.** Le déploiement ne part que si la CI de `main`
+  passe (`needs: ci`). Après chaque push de `main`, suivre le run jusqu'au bout et annoncer
+  « en production » seulement s'il est vert :
+
+  ```
+  gh run list --branch main --limit 1   # puis : gh run watch <id> --exit-status
+  ```
+
+  En cas d'échec, lire `gh run view <id> --log-failed` et le dire tout de suite : tant que
+  ce n'est pas corrigé, plus aucune fusion n'arrive en production.
+- Un test vert en local peut échouer en CI : les fichiers de tests y partagent le même
+  `localStorage` et un autre ordre. Chaque spec qui écrit dans `localStorage` le vide après
+  elle, et une spec qui en dépend le vide avant.
 
 ## Fichiers importants
 

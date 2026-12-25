@@ -19,6 +19,9 @@ describe('NouveautesService', () => {
     service = TestBed.inject(NouveautesService);
   });
 
+  // Ne rien laisser aux autres fichiers de tests, qui partagent ce localStorage en CI.
+  afterEach(() => localStorage.clear());
+
   it('à la toute première ouverture, ne montre rien et retient la version', () => {
     service.start(source);
     expect(service.textes()).toEqual([]);

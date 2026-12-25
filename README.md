@@ -52,7 +52,7 @@ Le premier worktree d'un lockfile l'installe, les suivants sont prêts aussitôt
 | `npm run test:rules` | Tests des règles Firestore (démarre l'émulateur Firestore tout seul) |
 | `npm run lint` | Lint (angular-eslint) |
 | `npm run build` | Build de production dans `dist/mathidex/browser` |
-| `npm run deploy` | Build puis déploiement manuel (Hosting + règles Firestore) |
+| `npm run deploy` | Secours seulement : build puis déploiement manuel (Hosting + règles Firestore). En temps normal, pousser `main` déploie tout seul |
 | `npm run fake-camera` | Chrome dédié avec une caméra simulée (voir [Tester le scan sans tablette](#tester-le-scan-sans-tablette)) |
 | `npm run firebase -- <commande>` | N'importe quelle commande Firebase CLI, ex. `npm run firebase -- login` |
 
@@ -226,7 +226,10 @@ Vérifier les règles actives :
 gh api repos/asirko/mathidex/rules/branches/main
 ```
 
-### Manuel
+### Manuel (secours)
+
+Inutile en temps normal : pousser `main` suffit. À n'utiliser que si GitHub Actions est
+indisponible ; ce déploiement ne repasse pas par la CI.
 
 ```powershell
 npm run firebase -- login
