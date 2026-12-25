@@ -171,23 +171,28 @@ export function preparerAjout(carte: NouvelleCarte, maintenant: Date): Collectio
   return donnees;
 }
 
+/** Prix vérifié le plus élevé accepté : au-delà, c'est une faute de frappe (E8-04). */
+export const PRIX_VERIFIE_MAX = 100_000;
+
 /**
- * Changements d'une carte depuis sa fiche (E6-05). `condition: null` retire l'état
- * (« je ne sais pas ») ; un champ absent n'est pas modifié.
+ * Changements d'une carte depuis sa fiche (E6-05, E8-04). `condition: null` retire l'état
+ * (« je ne sais pas ») ; `verifiedPrice: null` retire le prix vérifié (retour au prix de
+ * Cardmarket) ; un champ absent n'est pas modifié.
  */
 export interface ModificationCarte {
   quantity?: number;
   condition?: Condition | null;
+  verifiedPrice?: VerifiedPrice | null;
 }
 
 /**
  * Valide les changements de la fiche. Lève `EcritureRefusee` pour une quantité qui n'est
- * pas un entier ≥ 1 (pour 0, on supprime la carte), un état inconnu, ou s'il n'y a rien
- * à écrire.
+ * pas un entier ≥ 1 (pour 0, on supprime la carte), un état inconnu, un prix vérifié hors
+ * de ]0 ; `PRIX_VERIFIE_MAX`] ou sans date valide, ou s'il n'y a rien à écrire.
  */
 export function preparerModification(modification: ModificationCarte): ModificationCarte {
   const champs: ModificationCarte = {};
-  const { quantity, condition } = modification;
+  const { quantity, condition, verifiedPrice } = modification;
   if (quantity !== undefined) {
     if (!Number.isInteger(quantity) || quantity < 1) {
       throw new EcritureRefusee('Il faut au moins un exemplaire : sinon, retire la carte.');
@@ -199,6 +204,18 @@ export function preparerModification(modification: ModificationCarte): Modificat
       throw new EcritureRefusee('État de la carte inconnu.');
     }
     champs.condition = condition;
+  }
+  if (verifiedPrice === null) {
+    champs.verifiedPrice = null;
+  } else if (verifiedPrice !== undefined) {
+    const { eur, verifiedAt } = verifiedPrice;
+    if (!Number.isFinite(eur) || eur <= 0 || eur > PRIX_VERIFIE_MAX) {
+      throw new EcritureRefusee('Ce prix n’est pas possible.');
+    }
+    if (!(verifiedAt instanceof Date) || Number.isNaN(verifiedAt.getTime())) {
+      throw new EcritureRefusee('Date du prix vérifié invalide.');
+    }
+    champs.verifiedPrice = { eur, verifiedAt };
   }
   if (Object.keys(champs).length === 0) throw new EcritureRefusee('Rien à modifier.');
   return champs;
@@ -231,7 +248,10 @@ export interface CartesFirestore {
   incrementer(collectionId: string, carteId: string, n: number): Promise<void>;
   /** Réécrit les champs lus sur TCGdex d'une carte existante (échoue si elle n'existe plus). */
   majTcgdex(collectionId: string, carteId: string, champs: ChampsTcgdex): Promise<void>;
-  /** Modifie la quantité ou l'état (`condition: null` retire le champ). */
+  /**
+   * Modifie la quantité, l'état ou le prix vérifié (`condition: null` et
+   * `verifiedPrice: null` retirent le champ).
+   */
   modifier(collectionId: string, carteId: string, champs: ModificationCarte): Promise<void>;
   /** Change la version d'une ligne, avec son prix ; retire son prix vérifié. */
   changerVersion(collectionId: string, carteId: string, champs: ChangementVersion): Promise<void>;
@@ -363,7 +383,7 @@ export class CollectionRepository {
     return this.firestore.majTcgdex(collectionId, carteId, champs);
   }
 
-  /** Modifie la quantité ou l'état d'une carte de la collection active (E6-05). */
+  /** Modifie la quantité, l'état ou le prix vérifié d'une carte de la collection active. */
   async modifier(carteId: string, modification: ModificationCarte): Promise<void> {
     const champs = preparerModification(modification);
     return this.firestore.modifier(this.collectionModifiable(), carteId, champs);

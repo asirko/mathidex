@@ -26,6 +26,7 @@ import {
 import {
   CollectionRepository,
   EcritureRefusee,
+  PRIX_VERIFIE_MAX,
   avecPrixDeLaSoeur,
   changementVersion,
   parAnciennete,
@@ -39,11 +40,14 @@ import { regrouperParCarte } from '../collection-vue';
 import {
   formaterDateLongue,
   historiquesParVersion,
+  lirePrixSaisi,
   numeroImprime,
   prixVersion,
   rangPrix,
+  saisieInitiale,
   tcgdexIdDeLUrl,
   texteRang,
+  texteRepriseCardmarket,
   texteSuppression,
   urlImageFiche,
   valeurFiche,
@@ -52,7 +56,7 @@ import {
 
 /** Case du tableau en cours d'édition ; `nouvelle` : la ligne « Ajouter une version ». */
 export type Edition =
-  | { ligne: string; champ: 'version' | 'etat' | 'quantite' }
+  | { ligne: string; champ: 'version' | 'etat' | 'prix' | 'quantite' }
   | { ligne: 'nouvelle'; champ: 'version' };
 
 type EtatCartes =
@@ -62,8 +66,8 @@ type EtatCartes =
 
 /**
  * Fiche d'une carte de la collection (E6-05, E6-08, maquette D-02 carte.html) : image,
- * valeur, historique des prix, et le tableau des exemplaires (E6-11, ADR 0036) : une ligne
- * par document (version, état, quantité), chaque case éditable dans un petit bloc ouvert
+ * valeur, historique des prix, et le tableau des exemplaires (E6-11, E8-04, ADR 0036) : une ligne
+ * par document (version, état, prix, quantité), chaque case éditable dans un petit bloc ouvert
  * sous sa ligne, une corbeille, et « Ajouter une version ». Un lecteur la voit sans rien
  * pouvoir modifier (ADR 0017). Calculs dans `fiche-carte-vue.ts` ; style global : layout
  * `l-fiche`, modules `panneau`, `exemplaires`, `compteur`, `puce`, `dialogue` (ADR 0015).
@@ -160,6 +164,7 @@ export class FicheCartePage {
       carte: ligne,
       libelle: LIBELLES_VARIANT[ligne.variant],
       prix: prixVersion(ligne),
+      verifie: ligne.verifiedPrice !== undefined,
       etat: ligne.condition ? LIBELLES_CONDITION[ligne.condition] : null,
     }));
   });
@@ -207,9 +212,48 @@ export class FicheCartePage {
   /** Ouvre la case touchée, ou la referme si elle était ouverte. */
   protected basculer(edition: Edition): void {
     const ouverte = this.edition();
+    this.erreurPrix.set(null);
     this.edition.set(
       ouverte?.ligne === edition.ligne && ouverte.champ === edition.champ ? null : edition,
     );
+  }
+
+  /** Prix tapé dans le bloc « Son prix » (E8-04), et ce qui ne va pas dedans. */
+  protected readonly saisiePrix = signal('');
+  protected readonly erreurPrix = signal<string | null>(null);
+  protected readonly texteReprise = texteRepriseCardmarket;
+
+  /** Ouvre la saisie du prix d'une ligne, avec son prix vérifié s'il en a un. */
+  protected basculerPrix(ligne: CollectionCard): void {
+    this.saisiePrix.set(saisieInitiale(ligne));
+    this.basculer({ ligne: ligne.id, champ: 'prix' });
+  }
+
+  protected saisirPrix(evenement: Event): void {
+    this.saisiePrix.set((evenement.target as HTMLInputElement).value);
+    this.erreurPrix.set(null);
+  }
+
+  /** Enregistre le prix vérifié d'une ligne, daté d'aujourd'hui. */
+  protected validerPrix(ligne: CollectionCard, evenement: Event): void {
+    evenement.preventDefault();
+    const eur = lirePrixSaisi(this.saisiePrix(), PRIX_VERIFIE_MAX);
+    if (eur === null) {
+      this.erreurPrix.set('Écris un prix en euros, par exemple 12,50.');
+      return;
+    }
+    this.fermer();
+    if (ligne.verifiedPrice?.eur === eur) return;
+    this.ecrire(() =>
+      this.repository.modifier(ligne.id, { verifiedPrice: { eur, verifiedAt: new Date() } }),
+    );
+  }
+
+  /** Retire le prix vérifié : la ligne reprend l'estimation de Cardmarket. */
+  protected reprendrePrixCardmarket(ligne: CollectionCard): void {
+    this.fermer();
+    if (!ligne.verifiedPrice) return;
+    this.ecrire(() => this.repository.modifier(ligne.id, { verifiedPrice: null }));
   }
 
   protected estOuverte(ligne: string, champ: Edition['champ']): boolean {

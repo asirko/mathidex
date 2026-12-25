@@ -12,6 +12,7 @@ import {
   EcritureRefusee,
   NouvelleCarte,
   preparerModification,
+  PRIX_VERIFIE_MAX,
   avecPrixDeLaSoeur,
   changementVersion,
   ligneQuiRecoit,
@@ -427,6 +428,17 @@ describe('CollectionRepository', () => {
       ]);
     });
 
+    it('enregistre ou retire le prix vérifié (E8-04)', async () => {
+      const repo = creer();
+      const verifiedPrice = { eur: 8, verifiedAt: maintenant };
+      await repo.modifier('p1', { verifiedPrice });
+      await repo.modifier('p1', { verifiedPrice: null });
+      expect(firestore.modifier.mock.calls).toEqual([
+        ['m', 'p1', { verifiedPrice }],
+        ['m', 'p1', { verifiedPrice: null }],
+      ]);
+    });
+
     it('refuse une modification pour un lecteur', async () => {
       const repo = creer();
       active.set({ id: 'z', name: 'Zoé', role: 'viewer' });
@@ -456,5 +468,27 @@ describe('modification depuis la fiche', () => {
       {},
     ];
     for (const m of invalides) expect(() => preparerModification(m)).toThrow(EcritureRefusee);
+  });
+
+  it('garde un prix vérifié valide, ou son retrait', () => {
+    const verifiedPrice = { eur: 12.5, verifiedAt: maintenant };
+    const plafond = { eur: PRIX_VERIFIE_MAX, verifiedAt: maintenant };
+    expect(preparerModification({ verifiedPrice })).toEqual({ verifiedPrice });
+    expect(preparerModification({ verifiedPrice: plafond })).toEqual({ verifiedPrice: plafond });
+    expect(preparerModification({ verifiedPrice: null })).toEqual({ verifiedPrice: null });
+  });
+
+  it('refuse un prix vérifié nul, négatif, trop grand, non fini ou sans date valide', () => {
+    const invalides = [
+      { eur: 0, verifiedAt: maintenant },
+      { eur: -1, verifiedAt: maintenant },
+      { eur: PRIX_VERIFIE_MAX + 0.01, verifiedAt: maintenant },
+      { eur: Number.NaN, verifiedAt: maintenant },
+      { eur: Number.POSITIVE_INFINITY, verifiedAt: maintenant },
+      { eur: 3, verifiedAt: new Date('invalide') },
+    ];
+    for (const verifiedPrice of invalides) {
+      expect(() => preparerModification({ verifiedPrice })).toThrow(EcritureRefusee);
+    }
   });
 });

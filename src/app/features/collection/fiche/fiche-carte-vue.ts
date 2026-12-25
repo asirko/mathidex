@@ -100,6 +100,29 @@ export function prixVersion(carte: CollectionCard): string {
   return prix === null ? 'Prix inconnu' : `${formaterEuros(prix)} l’une`;
 }
 
+/**
+ * Prix tapé par l'enfant (E8-04), en euros arrondis au centime : « 12 », « 12,5 »,
+ * « 12.50 € », « 1 250 ». `null` si ce n'est pas un prix positif d'au plus deux décimales,
+ * ou s'il dépasse `max`.
+ */
+export function lirePrixSaisi(texte: string, max: number): number | null {
+  const nettoye = texte.replace(/[\s\u00a0\u202f€]/g, '').replace(',', '.');
+  if (!/^\d+(\.\d{1,2})?$/.test(nettoye)) return null;
+  const eur = Math.round(Number(nettoye) * 100) / 100;
+  return eur > 0 && eur <= max ? eur : null;
+}
+
+/** Valeur de départ de la saisie : le prix vérifié de la ligne (« 12,50 »), sinon vide. */
+export function saisieInitiale(carte: Pick<CollectionCard, 'verifiedPrice'>): string {
+  return carte.verifiedPrice ? carte.verifiedPrice.eur.toFixed(2).replace('.', ',') : '';
+}
+
+/** Bouton qui retire le prix vérifié : « Reprendre le prix de Cardmarket (0,11 €) ». */
+export function texteRepriseCardmarket(carte: Pick<CollectionCard, 'estimatedPrice'>): string {
+  const prix = carte.estimatedPrice ? formaterEuros(carte.estimatedPrice.eur) : 'inconnu';
+  return `Reprendre le prix de Cardmarket (${prix})`;
+}
+
 /** Ligne de l'historique des prix. */
 export interface LignePrix {
   date: string;

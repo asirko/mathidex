@@ -48,3 +48,4 @@ Modèle : [`template.md`](template.md).
 | [0039](0039-changer-role-membre.md) | Le propriétaire change le rôle d'un membre (éditeur ↔ lecteur) sans le réinviter | Acceptée |
 | [0040](0040-connexion-de-test-emulateurs.md) | Connexion de test par compte fictif sur les émulateurs (boutons, `?compteTest=`), absente du build de production et vérifiée après le build | Acceptée |
 | [0041](0041-cartes-speciales-comptees-a-part.md) | Cartes spéciales des séries (après le total imprimé) toutes affichées et comptées à part de la progression principale | Acceptée |
+| [0042](0042-saisie-prix-verifie.md) | Prix vérifié saisi par ligne : bouton du prix sous la version dans le tableau, retour au prix Cardmarket | Acceptée |

@@ -79,6 +79,12 @@
   opacity: 0.6;
 }
 
+// Prix d'une ligne, sous sa version : sa propre cible, plus discrète (E8-04).
+.exemplaires__case--prix {
+  font-size: var(--t-petit);
+  color: var(--texte-2);
+}
+
 .exemplaires__case .discret {
   font-size: var(--t-petit);
 }
@@ -130,4 +136,11 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+// Saisie du prix vérifié d'une ligne (E8-04).
+.exemplaires__prix {
+  display: grid;
+  gap: var(--esp);
+  max-width: 28rem;
 }

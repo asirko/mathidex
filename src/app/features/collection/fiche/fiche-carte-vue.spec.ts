@@ -6,12 +6,15 @@ import {
   formaterDateLongue,
   historiqueFiche,
   historiquesParVersion,
+  lirePrixSaisi,
   numeroImprime,
   prixFiche,
   prixVersion,
   rangPrix,
+  saisieInitiale,
   tcgdexIdDeLUrl,
   texteRang,
+  texteRepriseCardmarket,
   texteSuppression,
   urlImageFiche,
   valeurFiche,
@@ -241,5 +244,37 @@ describe('numéro imprimé', () => {
     expect(numeroImprime('199', 165)).toBe('n° 199/165');
     expect(numeroImprime('TG05', 30)).toBe('n° TG05');
     expect(numeroImprime('58', undefined)).toBe('n° 58');
+  });
+});
+
+describe('saisie du prix vérifié (E8-04)', () => {
+  it('lit un prix tapé avec virgule, point, espaces ou « € », arrondi au centime', () => {
+    expect(lirePrixSaisi('12', 1000)).toBe(12);
+    expect(lirePrixSaisi(' 12,5 ', 1000)).toBe(12.5);
+    expect(lirePrixSaisi('12.50 €', 1000)).toBe(12.5);
+    expect(lirePrixSaisi('0,07', 1000)).toBe(0.07);
+    expect(lirePrixSaisi('1 250', 10_000)).toBe(1250);
+    expect(lirePrixSaisi('1\u202f250,99\u00a0€', 10_000)).toBe(1250.99);
+    expect(lirePrixSaisi('1000', 1000)).toBe(1000);
+  });
+
+  it('refuse ce qui n’est pas un prix positif d’au plus deux décimales sous le plafond', () => {
+    for (const texte of ['', '   ', '0', '0,00', '-3', '12,345', '1,2,3', 'abc', '12a', ',5', '1001']) {
+      expect(lirePrixSaisi(texte, 1000), texte).toBeNull();
+    }
+  });
+
+  it('part du prix vérifié de la ligne, sinon d’une saisie vide', () => {
+    expect(saisieInitiale(carte('a', { verifiedPrice: { eur: 12.5, verifiedAt: maintenant } }))).toBe(
+      '12,50',
+    );
+    expect(saisieInitiale(carte('a'))).toBe('');
+  });
+
+  it('montre le prix Cardmarket repris, ou qu’il est inconnu', () => {
+    expect(texteRepriseCardmarket(carte('a', { estimatedPrice: estimation(0.11) }))).toMatch(
+      /^Reprendre le prix de Cardmarket \(0,11\s€\)$/,
+    );
+    expect(texteRepriseCardmarket(carte('a'))).toBe('Reprendre le prix de Cardmarket (inconnu)');
   });
 });

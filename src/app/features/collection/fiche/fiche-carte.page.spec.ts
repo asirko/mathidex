@@ -385,7 +385,81 @@ describe('FicheCartePage', () => {
     expect(navigateByUrl).toHaveBeenCalledWith('/collection');
   });
 
+  describe('prix vérifié (E8-04)', () => {
+    /** Bouton du prix, sous la version de la première ligne. */
+    const casePrix = () =>
+      el().querySelector('.exemplaires__ligne')!.querySelector<HTMLButtonElement>('.exemplaires__case--prix')!;
+    const champPrix = () => el().querySelector<HTMLInputElement>('.exemplaires__bloc input')!;
+    function taper(valeur: string) {
+      champPrix().value = valeur;
+      champPrix().dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+    }
+    function valider() {
+      el().querySelector('.exemplaires__bloc form')!.dispatchEvent(new Event('submit'));
+      fixture.detectChanges();
+    }
+
+    it('enregistre le prix tapé pour la ligne, daté du jour', async () => {
+      await recevoir([carte()]);
+      toucher(casePrix());
+      expect(champPrix().value).toBe('');
+      expect(el().querySelector('.exemplaires__bloc')?.textContent).not.toContain('Reprendre');
+      taper('15,5 €');
+      valider();
+      expect(repository.modifier).toHaveBeenCalledWith('sv03.5-199_holo', {
+        verifiedPrice: { eur: 15.5, verifiedAt: expect.any(Date) },
+      });
+      expect(el().querySelector('.exemplaires__bloc')).toBeNull();
+    });
+
+    it('refuse un prix qui n’en est pas un, sans rien écrire', async () => {
+      await recevoir([carte()]);
+      toucher(casePrix());
+      taper('douze');
+      valider();
+      expect(repository.modifier).not.toHaveBeenCalled();
+      expect(el().querySelector('.exemplaires__bloc [role="alert"]')?.textContent).toContain(
+        'Écris un prix en euros',
+      );
+      expect(champPrix().getAttribute('aria-invalid')).toBe('true');
+      taper('12');
+      expect(el().querySelector('.exemplaires__bloc [role="alert"]')).toBeNull();
+    });
+
+    it('montre le prix vérifié sur sa ligne, et permet de reprendre celui de Cardmarket', async () => {
+      const verifiee = carte({ verifiedPrice: { eur: 400, verifiedAt: ajout } });
+      await recevoir([verifiee]);
+      expect(lignesDuTableau()).toEqual([['Holo 400,00 € l’une vérifié', 'À indiquer', '×1']]);
+      toucher(casePrix());
+      expect(champPrix().value).toBe('400,00');
+      const reprise = [...el().querySelectorAll<HTMLButtonElement>('.exemplaires__bloc button')].find(
+        (b) => b.textContent?.includes('Reprendre le prix de Cardmarket'),
+      );
+      expect(reprise?.textContent?.replace(/\s/g, ' ').trim()).toBe(
+        'Reprendre le prix de Cardmarket (312,43 €)',
+      );
+      toucher(reprise);
+      expect(repository.modifier).toHaveBeenCalledWith('sv03.5-199_holo', { verifiedPrice: null });
+    });
+
+    it('n’écrit rien si le prix vérifié ne change pas', async () => {
+      await recevoir([carte({ verifiedPrice: { eur: 400, verifiedAt: ajout } })]);
+      toucher(casePrix());
+      valider();
+      expect(repository.modifier).not.toHaveBeenCalled();
+    });
+
+    it('montre le prix vérifié à un lecteur, sans saisie', async () => {
+      peutModifier.set(false);
+      await recevoir([carte({ verifiedPrice: { eur: 400, verifiedAt: ajout } })]);
+      expect(lignesDuTableau()).toEqual([['Holo 400,00 € l’une vérifié', 'Non indiqué', '×1']]);
+      expect(el().querySelector('.exemplaires button')).toBeNull();
+    });
+  });
+
   it('affiche l’erreur d’une écriture refusée', async () => {
+
     repository.modifier.mockRejectedValueOnce(new EcritureRefusee('Aucune collection ouverte.'));
     await recevoir([carte()]);
     toucher(cases(2)[0]);

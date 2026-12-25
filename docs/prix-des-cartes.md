@@ -67,10 +67,22 @@ prix faux, l'app préfère ne rien dire. Ça arrive pour :
 - les reverses que Cardmarket ne note pas à part ;
 - les cartes que personne n'a vendues récemment.
 
-Bientôt, tu pourras entrer toi-même un **prix vérifié** (par exemple après avoir regardé sur
-Cardmarket avec un adulte). Le prix vérifié passera toujours **avant** le prix estimé.
+Tu peux alors entrer toi-même un **prix vérifié** (par exemple après avoir regardé sur
+Cardmarket avec un adulte). Le prix vérifié passe toujours **avant** le prix estimé.
+
+## Entrer un prix vérifié
+
+1. Ouvre la fiche de ta carte.
+2. Dans « Tes exemplaires », touche le prix sous la version (par exemple « 0,11 € l'une »).
+3. Écris le prix d'**un** exemplaire, comme `12,50`, puis touche **OK**.
+
+Le mot « vérifié » apparaît sous le prix. Chaque ligne a son propre prix : une carte abîmée
+ne vaut pas autant qu'une carte neuve.
+
+Tu t'es trompé ? Touche de nouveau le prix, puis **Reprendre le prix de Cardmarket**.
 
 ## Pour aller plus loin
 
-- La décision technique : [ADR 0022](adr/0022-prix-estime-cardmarket.md).
+- Les décisions techniques : [ADR 0022](adr/0022-prix-estime-cardmarket.md) (prix estimé),
+  [ADR 0042](adr/0042-saisie-prix-verifie.md) (prix vérifié).
 - Le code : [`prix-estime.ts`](../src/app/data/prix/prix-estime.ts).

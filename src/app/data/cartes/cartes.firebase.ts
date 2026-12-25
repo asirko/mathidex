@@ -50,10 +50,11 @@ export function cartesFirestore(): CartesFirestore {
       updateDoc(doc(cartes(collectionId), carteId), { quantity: increment(n) }),
     majTcgdex: (collectionId, carteId, champs) =>
       updateDoc(doc(cartes(collectionId), carteId), { ...champs }),
-    modifier: (collectionId, carteId, { quantity, condition }) =>
+    modifier: (collectionId, carteId, { quantity, condition, verifiedPrice }) =>
       updateDoc(doc(cartes(collectionId), carteId), {
         ...(quantity !== undefined && { quantity }),
         ...(condition !== undefined && { condition: condition ?? deleteField() }),
+        ...(verifiedPrice !== undefined && { verifiedPrice: verifiedPrice ?? deleteField() }),
       }),
     // Le prix vérifié valait pour l'ancienne version : il est retiré.
     changerVersion: (collectionId, carteId, { variant, estimatedPrice, priceHistory }) =>
