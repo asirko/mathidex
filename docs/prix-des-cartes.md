@@ -1,0 +1,76 @@
+# Combien vaut ma carte ? 💰
+
+Quand tu ajoutes une carte à ta collection, Mathidex affiche un **prix estimé**. Cette page
+explique d'où vient ce prix et comment l'app le choisit.
+
+## D'où viennent les prix ?
+
+Les cartes Pokémon s'achètent et se vendent sur des sites internet, un peu comme un grand
+marché. Le plus connu en Europe s'appelle **Cardmarket**. Chaque jour, il regarde à quel
+prix les gens vendent chaque carte.
+
+Mathidex ne va pas sur Cardmarket directement. Il demande à **TCGdex**, une grande
+encyclopédie des cartes Pokémon, qui recopie les prix de Cardmarket (en euros 💶). TCGdex
+donne aussi les prix d'un site américain, **TCGplayer**, mais ils sont en dollars et pour les
+États-Unis : Mathidex ne s'en sert pas.
+
+## Les prix que donne Cardmarket
+
+Pour une même carte, Cardmarket ne donne pas un seul prix, mais plusieurs :
+
+| Nom | Ce que ça veut dire |
+| --- | --- |
+| `low` | Le prix le **moins cher** proposé en ce moment. |
+| `avg` | Le prix **moyen** des cartes vendues. |
+| `trend` | La **tendance** : le prix « normal » de la carte, calculé par Cardmarket. |
+| `avg1` | Le prix moyen des ventes d'**hier** (1 jour). |
+| `avg7` | Le prix moyen des ventes de la **dernière semaine** (7 jours). |
+| `avg30` | Le prix moyen des ventes du **dernier mois** (30 jours). |
+
+Chaque prix existe en deux versions :
+
+- sans rien à la fin (`trend`, `avg30`…) : le prix de la carte elle-même ;
+- avec `-holo` à la fin (`trend-holo`, `avg30-holo`…) : le prix de la **reverse**, la version
+  dont le fond brille.
+
+> **Exemple** : pour une carte qui vaut quelques centimes, `low` peut être à 0,02 €,
+> `trend` à 0,11 € et `avg1-holo` à 0,90 € parce qu'une seule reverse a été vendue cher hier.
+> Tu vois que les prix peuvent être très différents !
+
+## Le prix choisi par Mathidex
+
+Mathidex prend la **tendance** (`trend`). S'il n'y en a pas, il prend la **moyenne du
+dernier mois** (`avg30`).
+
+Pourquoi ceux-là ?
+
+- `low` est souvent **trop bas** : c'est parfois une carte abîmée, ou un vendeur pressé.
+- `avg` et `avg1` **bougent trop** : une seule vente bizarre suffit à les faire sauter.
+- `trend` est le prix que Cardmarket montre en premier, et il reste **calme** d'un jour à
+  l'autre. `avg30` aussi, puisqu'il regarde tout un mois.
+
+Selon la version de ta carte :
+
+| Ta carte est… | Prix utilisé |
+| --- | --- |
+| normale | `trend` (ou `avg30`) |
+| holo (l'image brille) | `trend` (ou `avg30`) : pour cette carte, la holo *est* la carte |
+| reverse (le fond brille) | `trend-holo` (ou `avg30-holo`) |
+| Édition 1 | **pas de prix** : Cardmarket ne donne pas de prix à part pour elles |
+
+## Quand il n'y a pas de prix
+
+Parfois, Mathidex n'affiche **aucun prix**. C'est voulu : plutôt que d'écrire « 0 € » ou un
+prix faux, l'app préfère ne rien dire. Ça arrive pour :
+
+- les cartes **Édition 1**, qui valent souvent bien plus que la carte normale ;
+- les reverses que Cardmarket ne note pas à part ;
+- les cartes que personne n'a vendues récemment.
+
+Bientôt, tu pourras entrer toi-même un **prix vérifié** (par exemple après avoir regardé sur
+Cardmarket avec un adulte). Le prix vérifié passera toujours **avant** le prix estimé.
+
+## Pour aller plus loin
+
+- La décision technique : [ADR 0022](adr/0022-prix-estime-cardmarket.md).
+- Le code : [`prix-estime.ts`](../src/app/data/prix/prix-estime.ts).
