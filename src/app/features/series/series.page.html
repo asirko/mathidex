@@ -42,28 +42,30 @@
                 <a class="serie panneau" [routerLink]="['/series', e.id]">
                   <div class="serie__haut">
                     <span class="serie__nom">{{ e.nom }}</span>
-                    <span class="serie__compte">
-                      <span class="chiffre">{{ e.progression.possedees }}</span>
-                      <span class="discret"> / {{ e.progression.total }}</span>
-                    </span>
-                  </div>
-                  <div
-                    class="barre"
-                    [class.barre--complete]="e.progression.complete"
-                    role="progressbar"
-                    aria-valuemin="0"
-                    aria-valuemax="100"
-                    [attr.aria-valuenow]="e.progression.pourcentage"
-                    [attr.aria-label]="e.nom"
-                  >
-                    <span [style.width.%]="e.progression.pourcentage"></span>
-                  </div>
-                  <div class="serie__bas">
-                    <span class="discret">{{ e.manque }}</span>
                     @if (e.valeur; as valeur) {
                       <span class="chiffre euros">{{ valeur }}</span>
                     }
                   </div>
+                  @for (ligne of e.lignes; track ligne.libelle) {
+                    <div class="serie__ligne">
+                      <span class="discret">{{ ligne.libelle }}</span>
+                      <div
+                        class="barre"
+                        [class.barre--complete]="ligne.progression.complete"
+                        role="progressbar"
+                        aria-valuemin="0"
+                        aria-valuemax="100"
+                        [attr.aria-valuenow]="ligne.progression.pourcentage"
+                        [attr.aria-label]="ligne.libelle + ' de ' + e.nom"
+                      >
+                        <span [style.width.%]="ligne.progression.pourcentage"></span>
+                      </div>
+                      <span class="serie__compte">
+                        <span class="chiffre">{{ ligne.progression.possedees }}</span>
+                        <span class="discret"> / {{ ligne.progression.total }}</span>
+                      </span>
+                    </div>
+                  }
                 </a>
               </li>
             }

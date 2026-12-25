@@ -44,7 +44,7 @@
 
 .l-serie__tete {
   display: grid;
-  gap: 12px;
+  gap: 14px;
 }
 
 .l-serie__nom {
@@ -52,19 +52,44 @@
   font-size: var(--t-moyen);
 }
 
-.l-serie__compte {
-  display: flex;
+.l-serie__bravo {
+  margin-top: 6px;
+  color: var(--or);
+  font-weight: 600;
+}
+
+// Une ligne par compteur (cartes, cartes spéciales), au même format (ADR 0041).
+// Téléphone : libellé et compte, puis la barre, puis ce qui manque.
+.l-serie__ligne {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'libelle compte'
+    'barre barre'
+    'manque manque';
   align-items: baseline;
-  gap: 8px;
-  margin-top: 8px;
+  gap: 6px 12px;
+}
+
+.l-serie__libelle {
+  grid-area: libelle;
+}
+
+.l-serie__compte {
+  grid-area: compte;
 }
 
 .l-serie__compte .chiffre {
-  font-size: var(--t-grand);
+  font-size: var(--t-moyen);
 }
 
 .l-serie__barre {
-  height: 12px;
+  grid-area: barre;
+  height: 10px;
+}
+
+.l-serie__manque {
+  grid-area: manque;
 }
 
 .l-serie__valeur {
@@ -72,7 +97,8 @@
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 0 var(--esp);
-  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--panneau-2);
 }
 
 // Les filtres restent visibles en faisant défiler la grille.
@@ -94,9 +120,14 @@
     gap: calc(var(--esp) * 2);
   }
 
-  .l-serie__tete {
-    grid-template-columns: 1fr minmax(0, 1.4fr);
+  // Tablette : tout sur une ligne, les deux barres alignées l'une sous l'autre.
+  .l-serie__ligne {
+    grid-template-columns: 9rem 6rem minmax(0, 1fr) 10rem;
+    grid-template-areas: 'libelle compte barre manque';
     align-items: center;
-    column-gap: calc(var(--esp) * 4);
+  }
+
+  .l-serie__manque {
+    text-align: right;
   }
 }

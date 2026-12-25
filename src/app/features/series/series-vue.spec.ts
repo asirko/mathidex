@@ -9,6 +9,9 @@ import {
   extensionsPossedees,
   filtrerEmplacements,
   progression,
+  totalSpeciales,
+  toutReuni,
+  lignesProgression,
   vueBlocs,
   vueExtension,
 } from './series-vue';
@@ -89,7 +92,63 @@ describe('estOfficielle', () => {
   });
 });
 
+describe('totalSpeciales', () => {
+  it('compte les cartes après le total imprimé', () => {
+    expect(totalSpeciales(extension('sv03.5', 165, 207))).toBe(42);
+    expect(totalSpeciales(extension('base1', 102))).toBe(0);
+  });
+
+  it('n’en compte aucune sans nombre officiel ou avec un total incohérent', () => {
+    expect(totalSpeciales(extension('svp', 0, 120))).toBe(0);
+    expect(totalSpeciales(extension('x', 10, 8))).toBe(0);
+  });
+});
+
+describe('toutReuni', () => {
+  it('demande les officielles et les spéciales', () => {
+    expect(toutReuni(progression(3, 3), progression(2, 2))).toBe(true);
+    expect(toutReuni(progression(3, 3), progression(1, 2))).toBe(false);
+    expect(toutReuni(progression(2, 3), progression(2, 2))).toBe(false);
+  });
+
+  it('se contente des officielles quand il n’y a pas de spéciales', () => {
+    expect(toutReuni(progression(3, 3), progression(0, 0))).toBe(true);
+  });
+});
+
+describe('lignesProgression', () => {
+  it('donne une ligne pour les cartes et une pour les spéciales, au même format', () => {
+    expect(lignesProgression(progression(3, 165), progression(42, 42))).toEqual([
+      { libelle: 'Cartes', progression: progression(3, 165), manque: 'Il t\'en manque 162' },
+      { libelle: 'Cartes spéciales', progression: progression(42, 42), manque: 'Complète !' },
+    ]);
+  });
+
+  it('n’a qu’une ligne sans cartes spéciales', () => {
+    expect(lignesProgression(progression(1, 2), progression(0, 0)).map((l) => l.libelle)).toEqual([
+      'Cartes',
+    ]);
+  });
+});
+
 describe('vueExtension', () => {
+  it('compte les cartes spéciales à part, une fois chacune', () => {
+    const cartes = [
+      carte('sv03.5', '001'),
+      carte('sv03.5', '199'),
+      carte('sv03.5', '199', { variant: 'holo' }),
+      carte('sv03.5', '200'),
+    ];
+    const vue = vueExtension(extension('sv03.5', 165, 207), cartes);
+    expect(vue.speciales).toMatchObject({ possedees: 2, total: 42, manquantes: 40 });
+    expect(vue.progression).toMatchObject({ possedees: 1, total: 165 });
+  });
+
+  it('n’a pas de spéciales quand le nombre officiel est inconnu', () => {
+    const vue = vueExtension(extension('svp', 0, 120), [carte('svp', '050')]);
+    expect(vue.speciales).toMatchObject({ possedees: 0, total: 0 });
+  });
+
   it('compte les cartes officielles différentes, une seule fois par variante', () => {
     const cartes = [
       carte('sv03.5', '001'),
@@ -228,15 +287,27 @@ describe('detailExtension', () => {
     expect(vue.officielles[1]).toMatchObject({ possedee: false, quantite: 0, image: null });
   });
 
-  it('ne montre que les cartes spéciales possédées', () => {
+  it('montre toutes les cartes spéciales, possédées ou manquantes, et les compte à part', () => {
     const vue = detailExtension(set, [carte('sv03.5', 'TG01')]);
-    expect(vue.speciales.map((e) => e.numero)).toEqual(['TG01']);
-    expect(detailExtension(set, []).speciales).toEqual([]);
+    expect(vue.speciales.map((e) => [e.numero, e.possedee])).toEqual([
+      ['004', false],
+      ['TG01', true],
+    ]);
+    expect(vue.progressionSpeciales).toMatchObject({ possedees: 1, total: 2, manquantes: 1 });
+    expect(vue.progression).toMatchObject({ possedees: 0, total: 3 });
   });
 
   it('ajoute une carte possédée absente de la liste TCGdex', () => {
     const vue = detailExtension(set, [carte('sv03.5', '199')]);
-    expect(vue.speciales.map((e) => e.id)).toEqual(['sv03.5-199']);
+    expect(vue.speciales.map((e) => e.id)).toEqual(['sv03.5-004', 'sv03.5-TG01', 'sv03.5-199']);
+    expect(vue.progressionSpeciales).toMatchObject({ possedees: 1, total: 3 });
+  });
+
+  it('n’a pas de spéciales quand le nombre officiel est inconnu', () => {
+    const vue = detailExtension(detail('svp', 0, ['1', '2']), [carte('svp', '2')]);
+    expect(vue.officielles).toHaveLength(2);
+    expect(vue.speciales).toEqual([]);
+    expect(vue.progressionSpeciales.total).toBe(0);
   });
 
   it('calcule la valeur des cartes de l’extension', () => {

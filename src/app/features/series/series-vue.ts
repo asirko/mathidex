@@ -45,6 +45,44 @@ export function totalACompleter(set: Pick<TcgdexSetSummary, 'cardCount'>): numbe
 }
 
 /**
+ * Nombre de cartes spéciales d'après le résumé TCGdex : celles après le total imprimé
+ * (ADR 0041). Aucune quand le nombre officiel est inconnu : tout compte alors comme officiel.
+ */
+export function totalSpeciales(set: Pick<TcgdexSetSummary, 'cardCount'>): number {
+  const { official, total } = set.cardCount;
+  return official > 0 ? Math.max(0, total - official) : 0;
+}
+
+/** Tout est réuni : les officielles, et les spéciales s'il y en a. */
+export function toutReuni(officielles: Progression, speciales: Progression): boolean {
+  return officielles.complete && (speciales.total === 0 || speciales.complete);
+}
+
+/** Une ligne de progression : cartes, puis cartes spéciales, au même format (ADR 0041). */
+export interface LigneProgression {
+  libelle: string;
+  progression: Progression;
+  /** « Il t'en manque 162 », ou « Complète ! ». */
+  manque: string;
+}
+
+/** Lignes à afficher : les cartes, puis les spéciales si l'extension en a. */
+export function lignesProgression(
+  officielles: Progression,
+  speciales: Progression,
+): LigneProgression[] {
+  const ligne = (libelle: string, progression: Progression): LigneProgression => ({
+    libelle,
+    progression,
+    manque: progression.complete ? 'Complète !' : `Il t'en manque ${progression.manquantes}`,
+  });
+  return [
+    ligne('Cartes', officielles),
+    ...(speciales.total > 0 ? [ligne('Cartes spéciales', speciales)] : []),
+  ];
+}
+
+/**
  * Une carte compte pour compléter l'extension si son numéro est entre 1 et le nombre de
  * cartes officielles (« 165 » dans « 151/165 »). Les autres (« 199/165 », « TG05 ») sont des
  * cartes spéciales. Sans nombre officiel connu (0), toutes comptent.
@@ -67,11 +105,20 @@ function officiellesPossedees(cartes: readonly CollectionCard[], officielles: nu
   );
 }
 
+/** Ids TCGdex des cartes spéciales possédées, une fois chacune. */
+function specialesPossedees(cartes: readonly CollectionCard[], officielles: number): Set<string> {
+  return new Set(
+    cartes.filter((c) => !estOfficielle(c.localId, officielles)).map((c) => c.tcgdexId),
+  );
+}
+
 /** Une extension dans la liste des séries. */
 export interface ExtensionVue {
   id: string;
   nom: string;
   progression: Progression;
+  /** Cartes spéciales (après le total imprimé), comptées à part (ADR 0041). */
+  speciales: Progression;
   /** Cartes différentes possédées, spéciales comprises. */
   differentes: number;
   /** Valeur des cartes possédées de l'extension (prix affiché × quantité). */
@@ -88,6 +135,7 @@ export function vueExtension(set: TcgdexSetSummary, cartes: readonly CollectionC
       officiellesPossedees(siennes, officielles).size,
       totalACompleter(set),
     ),
+    speciales: progression(specialesPossedees(siennes, officielles).size, totalSpeciales(set)),
     differentes: new Set(siennes.map((c) => c.tcgdexId)).size,
     valeurEur: resumer(siennes).totalEur,
   };
@@ -201,16 +249,18 @@ export interface Emplacement {
 
 export interface DetailExtension {
   progression: Progression;
+  /** Progression des cartes spéciales, à part (ADR 0041). */
+  progressionSpeciales: Progression;
   valeurEur: number;
   /** Toutes les cartes qui comptent, dans l'ordre de l'extension. */
   officielles: Emplacement[];
-  /** Cartes spéciales possédées (les manquantes ne sont pas montrées). */
+  /** Toutes les cartes spéciales, possédées ou manquantes, dans l'ordre de l'extension. */
   speciales: Emplacement[];
 }
 
 /**
- * Grille d'une extension : ses cartes officielles, possédées ou manquantes, puis les
- * cartes spéciales possédées. Une carte de la collection absente de la liste TCGdex est
+ * Grille d'une extension : ses cartes officielles, puis ses cartes spéciales, possédées
+ * ou manquantes. Une carte de la collection absente de la liste TCGdex est
  * ajoutée à la fin de la grille qui lui revient.
  */
 export function detailExtension(set: TcgdexSet, cartes: readonly CollectionCard[]): DetailExtension {
@@ -245,14 +295,20 @@ export function detailExtension(set: TcgdexSet, cartes: readonly CollectionCard[
     vue: emplacement(c.id, c.localId, c.nom),
   }));
 
+  const speciales = cases.filter((c) => !c.officielle).map((c) => c.vue);
+
   return {
     progression: progression(
       officiellesPossedees(siennes, officielles).size,
       totalACompleter(set),
     ),
+    progressionSpeciales: progression(
+      speciales.filter((e) => e.possedee).length,
+      speciales.length,
+    ),
     valeurEur: resumer(siennes).totalEur,
     officielles: cases.filter((c) => c.officielle).map((c) => c.vue),
-    speciales: cases.filter((c) => !c.officielle && c.vue.possedee).map((c) => c.vue),
+    speciales,
   };
 }
 

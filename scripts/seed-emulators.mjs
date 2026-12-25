@@ -35,7 +35,7 @@ const COLLECTION = {
 
 /**
  * Cartes fictives de la collection « Démo » : 151 (165 officielles), dont des cartes
- * spéciales numérotées après 165 (ADR 0039), pour vérifier les vues (ADR 0040).
+ * spéciales numérotées après 165 (ADR 0041), pour vérifier les vues (ADR 0040).
  */
 const CARTES = [
   ['001', 'Bulbizarre', 'normal', 1],

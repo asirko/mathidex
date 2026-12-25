@@ -6,13 +6,20 @@ import { combineLatest, from, switchMap } from 'rxjs';
 
 import { CollectionCard } from '../../data/cartes/collection-card.models';
 import { TcgdexSet } from '../../data/tcgdex/tcgdex.models';
-import { compter, formaterEuros } from '../collection/collection-vue';
+import { formaterEuros } from '../collection/collection-vue';
 import { Etat, SeriesDonnees, enEtat } from './series-donnees';
-import { FiltreCartes, detailExtension, filtrerEmplacements } from './series-vue';
+import {
+  FiltreCartes,
+  detailExtension,
+  filtrerEmplacements,
+  lignesProgression,
+  toutReuni,
+} from './series-vue';
 
 /**
  * Détail d'une extension (E6-07, maquette D-02 `serie.html`) : progression, valeur, et la
- * grille de ses cartes, les manquantes en pointillés ; puis les cartes spéciales possédées.
+ * grille de ses cartes, les manquantes en pointillés ; puis ses cartes spéciales, comptées à
+ * part (ADR 0041).
  */
 @Component({
   selector: 'app-serie-page',
@@ -64,12 +71,19 @@ export class SeriePage {
   protected readonly resume = computed(() => {
     const detail = this.detail();
     if (!detail) return null;
-    const { progression, valeurEur } = detail;
+    const { progression, progressionSpeciales, valeurEur } = detail;
+    let bravo: string | null = null;
+    if (toutReuni(progression, progressionSpeciales)) {
+      bravo =
+        progressionSpeciales.total > 0
+          ? 'Tout réuni, même les cartes spéciales : bravo !'
+          : 'Série complète, bravo !';
+    }
     return {
-      progression,
-      manque: progression.complete
-        ? 'Série complète, bravo !'
-        : `Il te manque ${compter(progression.manquantes, 'carte')}`,
+      lignes: lignesProgression(progression, progressionSpeciales),
+      speciales: progressionSpeciales,
+      manquantes: progression.manquantes + progressionSpeciales.manquantes,
+      bravo,
       valeur: formaterEuros(valeurEur),
     };
   });
@@ -78,14 +92,25 @@ export class SeriePage {
     filtrerEmplacements(this.detail()?.officielles ?? [], this.filtre()),
   );
 
-  protected readonly speciales = computed(() => this.detail()?.speciales ?? []);
+  protected readonly speciales = computed(() =>
+    filtrerEmplacements(this.detail()?.speciales ?? [], this.filtre()),
+  );
 
-  /** Message quand le filtre ne laisse aucune carte. */
+  /** Message quand le filtre ne laisse aucune carte officielle. */
   protected readonly vide = computed(() => {
     if (this.emplacements().length > 0) return null;
+    if (this.filtre() === 'possedees' && this.speciales().length > 0) return null;
     return this.filtre() === 'manquantes'
-      ? 'Il ne te manque aucune carte : bravo !'
+      ? 'Il ne te manque aucune carte de la série : bravo !'
       : 'Tu n’as encore aucune carte de cette série.';
+  });
+
+  /** Message quand le filtre ne laisse aucune carte spéciale. */
+  protected readonly videSpeciales = computed(() => {
+    if (this.speciales().length > 0) return null;
+    return this.filtre() === 'manquantes'
+      ? 'Tu as toutes les cartes spéciales : bravo !'
+      : 'Tu n’as encore aucune carte spéciale de cette série.';
   });
 
   protected reessayer(): void {

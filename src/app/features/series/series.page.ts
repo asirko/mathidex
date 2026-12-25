@@ -5,7 +5,7 @@ import { combineLatest, from, of, switchMap } from 'rxjs';
 
 import { CollectionActiveService } from '../../core/collection-active.service';
 import { CollectionCard } from '../../data/cartes/collection-card.models';
-import { compter, formaterEuros } from '../collection/collection-vue';
+import { formaterEuros } from '../collection/collection-vue';
 import { Etat, SeriesDonnees, enEtat } from './series-donnees';
 import {
   BlocSource,
@@ -13,6 +13,7 @@ import {
   FiltreSeries,
   LIBELLES_FILTRE_SERIES,
   extensionsPossedees,
+  lignesProgression,
   vueBlocs,
 } from './series-vue';
 
@@ -84,9 +85,7 @@ export class SeriesPage {
       ...bloc,
       extensions: bloc.extensions.map((e) => ({
         ...e,
-        manque: e.progression.complete
-          ? 'Série complète !'
-          : `Il te manque ${compter(e.progression.manquantes, 'carte')}`,
+        lignes: lignesProgression(e.progression, e.speciales),
         valeur: e.valeurEur > 0 ? formaterEuros(e.valeurEur) : null,
       })),
     }));

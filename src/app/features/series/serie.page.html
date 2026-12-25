@@ -30,28 +30,34 @@
               @if (extension.serie; as bloc) {
                 <div class="discret">{{ bloc.name }}</div>
               }
-              <div class="l-serie__compte">
-                <span class="chiffre">{{ resume.progression.possedees }}</span>
-                <span class="discret">/ {{ resume.progression.total }} cartes</span>
-              </div>
-              <div class="discret">{{ resume.manque }}</div>
+              @if (resume.bravo; as bravo) {
+                <div class="l-serie__bravo">{{ bravo }}</div>
+              }
             </div>
-            <div>
-              <div
-                class="barre l-serie__barre"
-                [class.barre--complete]="resume.progression.complete"
-                role="progressbar"
-                aria-valuemin="0"
-                aria-valuemax="100"
-                [attr.aria-valuenow]="resume.progression.pourcentage"
-                [attr.aria-label]="'Progression de ' + extension.name"
-              >
-                <span [style.width.%]="resume.progression.pourcentage"></span>
+            @for (ligne of resume.lignes; track ligne.libelle) {
+              <div class="l-serie__ligne">
+                <span class="l-serie__libelle discret">{{ ligne.libelle }}</span>
+                <span class="l-serie__compte">
+                  <span class="chiffre">{{ ligne.progression.possedees }}</span>
+                  <span class="discret"> / {{ ligne.progression.total }}</span>
+                </span>
+                <div
+                  class="barre l-serie__barre"
+                  [class.barre--complete]="ligne.progression.complete"
+                  role="progressbar"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  [attr.aria-valuenow]="ligne.progression.pourcentage"
+                  [attr.aria-label]="ligne.libelle + ' de ' + extension.name"
+                >
+                  <span [style.width.%]="ligne.progression.pourcentage"></span>
+                </div>
+                <span class="l-serie__manque discret">{{ ligne.manque }}</span>
               </div>
-              <div class="l-serie__valeur">
-                <span class="discret">Valeur de tes cartes de cette série</span>
-                <span class="chiffre euros">{{ resume.valeur }}</span>
-              </div>
+            }
+            <div class="l-serie__valeur">
+              <span class="discret">Valeur de tes cartes de cette série</span>
+              <span class="chiffre euros">{{ resume.valeur }}</span>
             </div>
           </section>
 
@@ -61,7 +67,7 @@
                 Toutes
               </button>
               <button class="puce" type="button" [attr.aria-pressed]="filtre() === 'manquantes'" (click)="filtre.set('manquantes')">
-                Il me manque ({{ resume.progression.manquantes }})
+                Il me manque ({{ resume.manquantes }})
               </button>
               <button class="puce" type="button" [attr.aria-pressed]="filtre() === 'possedees'" (click)="filtre.set('possedees')">
                 Celles que j'ai
@@ -79,11 +85,14 @@
           }
         </div>
 
-        @if (speciales().length > 0) {
+        @if (resume()?.speciales?.total) {
           <h2 class="l-serie__speciales">Cartes spéciales</h2>
           <p class="discret">
-            Numérotées après {{ extension.cardCount.official }} : elles ne comptent pas pour compléter la série.
+            Numérotées après {{ extension.cardCount.official }} : elles sont comptées à part.
           </p>
+          @if (videSpeciales(); as vide) {
+            <p class="discret" role="status">{{ vide }}</p>
+          }
           <div class="grille" role="list" aria-label="Cartes spéciales">
             @for (e of speciales(); track e.id) {
               <ng-container *ngTemplateOutlet="vignette; context: { $implicit: e }" />
