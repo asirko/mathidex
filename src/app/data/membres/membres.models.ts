@@ -61,6 +61,14 @@ export function peutRetirer(membre: Membre): boolean {
   return !membre.moi && membre.role !== 'owner';
 }
 
+/**
+ * Le propriétaire peut changer le rôle de ce membre entre éditeur et lecteur (ADR 0039) :
+ * jamais le sien ni celui d'un `owner` (le transfert de propriété est une autre affaire).
+ */
+export function peutChangerRole(membre: Membre): membre is Membre & { role: RoleInvite } {
+  return !membre.moi && (membre.role === 'editor' || membre.role === 'viewer');
+}
+
 /** Invitations « member » encore utilisables pour la collection `collectionId`. */
 export function invitationsMembresEnAttente(
   invitations: readonly Invitation[],

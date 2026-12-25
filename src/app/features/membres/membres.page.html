@@ -13,8 +13,30 @@
               @if (membre.moi) {
                 <span class="discret"> (toi)</span>
               }
-              <span class="discret"> · {{ libellesRole[membre.role] }}</span>
+              @if (!peutChangerRole(membre)) {
+                <span class="discret"> · {{ libellesRole[membre.role] }}</span>
+              }
             </div>
+            @if (peutChangerRole(membre)) {
+              <div class="puces" role="group" [attr.aria-label]="'Rôle de ' + membre.nom">
+                @for (choix of rolesInvitation; track choix.role) {
+                  <button
+                    class="puce"
+                    type="button"
+                    [attr.aria-pressed]="membre.role === choix.role"
+                    [disabled]="changementRole() !== null"
+                    [attr.aria-busy]="changementRole() === membre.uid"
+                    [title]="choix.aide"
+                    (click)="changerRole(membre, choix.role)"
+                  >
+                    {{ choix.libelle }}
+                  </button>
+                }
+              </div>
+              @if (erreurRole()?.uid === membre.uid) {
+                <p class="l-admin__erreur" role="alert">{{ erreurRole()?.message }}</p>
+              }
+            }
             @if (peutRetirer(membre)) {
               @if (retraitAConfirmer() === membre.uid) {
                 <div class="l-admin__actions" role="group" aria-label="Confirmer le retrait">

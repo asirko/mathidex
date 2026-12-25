@@ -23,6 +23,7 @@ import {
   Membre,
   ROLES_INVITATION,
   invitationsMembresEnAttente,
+  peutChangerRole,
   peutRetirer,
 } from '../../data/membres/membres.models';
 import { MembresService } from '../../data/membres/membres.service';
@@ -49,7 +50,8 @@ function messageErreur(erreur: unknown): string {
 
 /**
  * Page « Membres » du propriétaire de la collection active (E4-11, ADR 0024), dans la
- * coquille : membres et rôles, retrait d'un membre (jamais soi-même), invitation en
+ * coquille : membres et rôles, changement de rôle éditeur ↔ lecteur (ADR 0039), retrait
+ * d'un membre (jamais soi-même), invitation en
  * éditeur ou en lecteur avec un lien à copier ou partager, invitations en attente et
  * révocation. Style global : layout `l-admin`, modules `panneau`, `champ`, `bouton`,
  * `puce` (ADR 0015).
@@ -69,6 +71,7 @@ export class MembresPage implements OnInit {
   protected readonly libellesRole = LIBELLES_ROLE;
   protected readonly rolesInvitation = ROLES_INVITATION;
   protected readonly peutRetirer = peutRetirer;
+  protected readonly peutChangerRole = peutChangerRole;
   protected readonly texteRetrait = texteRetrait;
   /** La feuille de partage du système existe (tablette, téléphone). */
   protected readonly partageDisponible = typeof this.navigateur?.share === 'function';
@@ -82,6 +85,9 @@ export class MembresPage implements OnInit {
   protected readonly retraitAConfirmer = signal<string | null>(null);
   protected readonly retrait = signal(false);
   protected readonly erreurRetrait = signal<string | null>(null);
+  /** uid dont le rôle est en train de changer (ADR 0039). */
+  protected readonly changementRole = signal<string | null>(null);
+  protected readonly erreurRole = signal<{ uid: string; message: string } | null>(null);
 
   // Invitation
   protected readonly role = signal<RoleInvite>('viewer');
@@ -140,6 +146,27 @@ export class MembresPage implements OnInit {
       this.erreurRetrait.set(messageErreur(erreur));
     } finally {
       this.retrait.set(false);
+    }
+  }
+
+  /**
+   * Passe un membre en éditeur ou en lecteur. Sa ligne est mise à jour sur place, sans
+   * retrier la liste : elle ne saute pas sous le doigt.
+   */
+  protected async changerRole(membre: Membre, role: RoleInvite): Promise<void> {
+    if (this.changementRole() || !this.collection) return;
+    if (!peutChangerRole(membre) || membre.role === role) return;
+    this.changementRole.set(membre.uid);
+    this.erreurRole.set(null);
+    try {
+      await this.membresService.changerRole(this.collection.id, membre.uid, role);
+      this.membres.update(
+        (liste) => liste?.map((m) => (m.uid === membre.uid ? { ...m, role } : m)) ?? liste,
+      );
+    } catch (erreur) {
+      this.erreurRole.set({ uid: membre.uid, message: messageErreur(erreur) });
+    } finally {
+      this.changementRole.set(null);
     }
   }
 

@@ -95,6 +95,7 @@ describe('MembresPage', () => {
       retirer: vi.fn(async (_id: string, uid: string) => {
         membres = membres.filter((m) => m.uid !== uid);
       }),
+      changerRole: vi.fn(async () => undefined),
     };
     invitations = {
       mesInvitations: vi.fn(async () => liste),
@@ -120,9 +121,63 @@ describe('MembresPage', () => {
     expect(texte(section(el, 'titre-membres'))).toContain('Membres de « Mathis »');
     const items = lignes(el, 'titre-membres');
     expect(items[0]).toBe('Papa (toi) · Propriétaire');
-    expect(items[1]).toContain('Maman · Éditeur');
-    expect(items[2]).toContain('Mamie · Lecteur');
+    expect(items[1]).toMatch(/^Maman Éditeur Lecteur/);
+    expect(items[2]).toMatch(/^Mamie Éditeur Lecteur/);
     expect(boutons(section(el, 'titre-membres'), 'Retirer…')).toHaveLength(2);
+    expect(rolesEnfonces(el)).toEqual({ Maman: 'Éditeur', Mamie: 'Lecteur' });
+  });
+
+  const rolesEnfonces = (el: HTMLElement) =>
+    Object.fromEntries(
+      [...section(el, 'titre-membres').querySelectorAll('[role="group"][aria-label^="Rôle de"]')].map(
+        (g) => [
+          g.getAttribute('aria-label')!.replace('Rôle de ', ''),
+          texte(g.querySelector('[aria-pressed="true"]')!),
+        ],
+      ),
+    );
+  const groupeRole = (el: HTMLElement, nom: string) =>
+    section(el, 'titre-membres').querySelector<HTMLElement>(`[aria-label="Rôle de ${nom}"]`)!;
+
+  it('pas de choix de rôle pour soi ni pour le propriétaire', async () => {
+    const { el } = await demarrer();
+    expect(section(el, 'titre-membres').querySelector('[aria-label="Rôle de Papa"]')).toBeNull();
+  });
+
+  it('change le rôle d’un membre sur place, sans retrier la liste', async () => {
+    const { el, rafraichir } = await demarrer();
+    boutons(groupeRole(el, 'Mamie'), 'Éditeur')[0].click();
+    await rafraichir();
+    expect(membresService['changerRole']).toHaveBeenCalledWith('mathis', 'mamie', 'editor');
+    expect(rolesEnfonces(el)).toEqual({ Maman: 'Éditeur', Mamie: 'Éditeur' });
+    expect(lignes(el, 'titre-membres').map((l) => l.split(' ')[0])).toEqual([
+      'Papa',
+      'Maman',
+      'Mamie',
+    ]);
+
+    boutons(groupeRole(el, 'Maman'), 'Lecteur')[0].click();
+    await rafraichir();
+    expect(membresService['changerRole']).toHaveBeenLastCalledWith('mathis', 'maman', 'viewer');
+    expect(rolesEnfonces(el)).toEqual({ Maman: 'Lecteur', Mamie: 'Éditeur' });
+  });
+
+  it('ne réécrit pas le rôle déjà choisi', async () => {
+    const { el, rafraichir } = await demarrer();
+    boutons(groupeRole(el, 'Maman'), 'Éditeur')[0].click();
+    await rafraichir();
+    expect(membresService['changerRole']).not.toHaveBeenCalled();
+  });
+
+  it('affiche le refus d’un changement de rôle et garde l’ancien', async () => {
+    membresService['changerRole'].mockRejectedValue({ code: 'permission-denied' });
+    const { el, rafraichir } = await demarrer();
+    boutons(groupeRole(el, 'Mamie'), 'Éditeur')[0].click();
+    await rafraichir();
+    expect(section(el, 'titre-membres').querySelector('[role="alert"]')?.textContent).toContain(
+      "tu n'es pas propriétaire",
+    );
+    expect(rolesEnfonces(el)).toEqual({ Maman: 'Éditeur', Mamie: 'Lecteur' });
   });
 
   it('retire un membre après confirmation, « Garder » annule', async () => {

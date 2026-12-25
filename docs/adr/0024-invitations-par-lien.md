@@ -114,4 +114,6 @@ Si la personne est déjà membre, la page le dit sans consommer l'invitation.
   d'invitation pour un compte connecté hors liste blanche.
 - Les invitations utilisées ou expirées restent en base ; à cette échelle c'est négligeable.
   Leur nettoyage pourra se faire depuis la page admin.
-- Changer le rôle d'un membre n'est pas prévu : on le retire et on le réinvite.
+- Changer le rôle d'un membre n'est pas prévu : on le retire et on le réinvite. *Complété
+  par l'[ADR 0039](0039-changer-role-membre.md) : le propriétaire passe un membre d'éditeur
+  à lecteur ou l'inverse sans le réinviter.*

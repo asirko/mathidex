@@ -788,9 +788,7 @@ describe('retrait d’un membre par le owner', () => {
     );
   });
 
-  it('refuse de changer un rôle, d’ajouter un membre ou de renommer', async () => {
-    const fs = db(OWNER);
-    await assertFails(updateDoc(doc(fs, 'collections', COLLECTION), { [`members.${VIEWER.uid}`]: 'editor' }));
+  it('refuse de changer un rôle en même temps, d’ajouter un membre ou de renommer', async () => {
     await assertFails(retirer(OWNER, EDITOR.uid, { [`members.${VIEWER.uid}`]: 'editor' }));
     await assertFails(retirer(OWNER, EDITOR.uid, { [`members.${AUTORISE.uid}`]: 'viewer' }));
     await assertFails(retirer(OWNER, EDITOR.uid, { name: 'Renommée' }));
@@ -823,5 +821,76 @@ describe('retrait d’un membre par le owner', () => {
 
   it('personne ne supprime une collection', async () => {
     await assertFails(deleteDoc(doc(db(OWNER), 'collections', COLLECTION)));
+  });
+});
+
+describe('changement de rôle par le owner (ADR 0039)', () => {
+  const changer = (par: Personne, uid: string, role: unknown, extra: DocumentData = {}) =>
+    updateDoc(doc(db(par), 'collections', COLLECTION), { [`members.${uid}`]: role, ...extra });
+
+  async function roleDe(uid: string): Promise<unknown> {
+    let role: unknown;
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const snap = await getDoc(doc(ctx.firestore(), 'collections', COLLECTION));
+      role = snap.data()?.['members']?.[uid];
+    });
+    return role;
+  }
+
+  it('le owner passe un lecteur en éditeur, puis un éditeur en lecteur', async () => {
+    await assertSucceeds(changer(OWNER, VIEWER.uid, 'editor'));
+    expect(await roleDe(VIEWER.uid)).toBe('editor');
+    await assertSucceeds(changer(OWNER, EDITOR.uid, 'viewer'));
+    expect(await roleDe(EDITOR.uid)).toBe('viewer');
+  });
+
+  it('le membre devenu éditeur peut écrire des cartes, devenu lecteur ne le peut plus', async () => {
+    const carte = { name: 'Pikachu' };
+    await assertFails(setDoc(doc(db(VIEWER), 'collections', COLLECTION, 'cards', 'c1'), carte));
+    await assertSucceeds(changer(OWNER, VIEWER.uid, 'editor'));
+    await assertSucceeds(setDoc(doc(db(VIEWER), 'collections', COLLECTION, 'cards', 'c1'), carte));
+    await assertSucceeds(changer(OWNER, VIEWER.uid, 'viewer'));
+    await assertFails(setDoc(doc(db(VIEWER), 'collections', COLLECTION, 'cards', 'c2'), carte));
+  });
+
+  it('jamais vers owner, ni le sien, ni vers un rôle inconnu', async () => {
+    await assertFails(changer(OWNER, EDITOR.uid, 'owner'));
+    await assertFails(changer(OWNER, OWNER.uid, 'editor'));
+    await assertFails(changer(OWNER, VIEWER.uid, 'admin'));
+    await assertFails(changer(OWNER, VIEWER.uid, null));
+  });
+
+  it('ne rétrograde pas un second owner (mis à la main dans la console)', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await updateDoc(doc(ctx.firestore(), 'collections', COLLECTION), {
+        [`members.${EDITOR.uid}`]: 'owner',
+      });
+    });
+    await assertFails(changer(OWNER, EDITOR.uid, 'editor'));
+    await assertFails(changer(OWNER, EDITOR.uid, 'viewer'));
+  });
+
+  it('refuse d’ajouter un membre par ce biais', async () => {
+    await assertFails(changer(OWNER, AUTORISE.uid, 'editor'));
+  });
+
+  it('refuse deux changements à la fois ou un autre champ touché', async () => {
+    await assertFails(changer(OWNER, VIEWER.uid, 'editor', { [`members.${EDITOR.uid}`]: 'viewer' }));
+    await assertFails(changer(OWNER, VIEWER.uid, 'editor', { name: 'Renommée' }));
+    await assertFails(changer(OWNER, VIEWER.uid, 'editor', { [`memberNames.${VIEWER.uid}`]: 'X' }));
+    await assertFails(changer(OWNER, VIEWER.uid, 'editor', { lastInvitation: J_MEMBRE }));
+  });
+
+  it('un editor ou un viewer ne change aucun rôle, pas même le sien', async () => {
+    await assertFails(changer(EDITOR, VIEWER.uid, 'editor'));
+    await assertFails(changer(VIEWER, VIEWER.uid, 'editor'));
+    await assertFails(changer(EDITOR, EDITOR.uid, 'viewer'));
+  });
+
+  it('un owner hors liste blanche ne change aucun rôle', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await deleteDoc(doc(ctx.firestore(), 'allowedUsers', OWNER.email));
+    });
+    await assertFails(changer(OWNER, VIEWER.uid, 'editor'));
   });
 });

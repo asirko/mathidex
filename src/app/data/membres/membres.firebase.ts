@@ -27,5 +27,7 @@ export function membresFirestore(): MembresFirestore {
         new FieldPath('memberNames', uid),
         deleteField(),
       ),
+    changerRole: (collectionId, uid, role) =>
+      updateDoc(doc(firestore, 'collections', collectionId), new FieldPath('members', uid), role),
   };
 }

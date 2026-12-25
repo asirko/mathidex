@@ -5,6 +5,7 @@ import {
   Membre,
   NOM_INCONNU,
   invitationsMembresEnAttente,
+  peutChangerRole,
   peutRetirer,
   versMembres,
 } from './membres.models';
@@ -87,6 +88,24 @@ describe('peutRetirer', () => {
   });
 });
 
+describe('peutChangerRole', () => {
+  const membre = (champs: Partial<Membre>): Membre => ({
+    uid: 'u',
+    nom: 'N',
+    role: 'editor',
+    moi: false,
+    ...champs,
+  });
+
+  it('change un éditeur ou un lecteur, jamais soi-même ni un owner', () => {
+    expect(peutChangerRole(membre({ role: 'editor' }))).toBe(true);
+    expect(peutChangerRole(membre({ role: 'viewer' }))).toBe(true);
+    expect(peutChangerRole(membre({ role: 'owner', moi: true }))).toBe(false);
+    expect(peutChangerRole(membre({ role: 'owner' }))).toBe(false);
+    expect(peutChangerRole(membre({ role: 'viewer', moi: true }))).toBe(false);
+  });
+});
+
 describe('invitationsMembresEnAttente', () => {
   it('garde les invitations « member » valides de cette collection', () => {
     const valide = invitation({ jeton: 'v'.repeat(43) });
@@ -102,13 +121,14 @@ describe('invitationsMembresEnAttente', () => {
 });
 
 describe('MembresService', () => {
-  it('lit la collection et retire un membre', async () => {
+  it('lit la collection, retire un membre et change un rôle', async () => {
     const firestore = {
       lireCollection: vi.fn(async () => ({
         members: { papa: 'owner', mamie: 'viewer' },
         memberNames: { papa: 'Papa', mamie: 'Mamie' },
       })),
       retirer: vi.fn(async () => undefined),
+      changerRole: vi.fn(async () => undefined),
     };
     TestBed.configureTestingModule({
       providers: [{ provide: MEMBRES_FIRESTORE, useValue: firestore }],
@@ -120,6 +140,9 @@ describe('MembresService', () => {
 
     await service.retirer('mathis', 'mamie');
     expect(firestore.retirer).toHaveBeenCalledWith('mathis', 'mamie');
+
+    await service.changerRole('mathis', 'mamie', 'editor');
+    expect(firestore.changerRole).toHaveBeenCalledWith('mathis', 'mamie', 'editor');
   });
 
   it('donne une liste vide pour une collection absente', async () => {
@@ -127,7 +150,11 @@ describe('MembresService', () => {
       providers: [
         {
           provide: MEMBRES_FIRESTORE,
-          useValue: { lireCollection: async () => null, retirer: async () => undefined },
+          useValue: {
+            lireCollection: async () => null,
+            retirer: async () => undefined,
+            changerRole: async () => undefined,
+          },
         },
       ],
     });
