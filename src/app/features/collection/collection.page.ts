@@ -1,17 +1,32 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { catchError, map, of, startWith, switchMap } from 'rxjs';
+import { catchError, from, map, of, startWith, switchMap } from 'rxjs';
 
 import { CollectionActiveService } from '../../core/collection-active.service';
 import { CollectionCard, LIBELLES_VARIANT } from '../../data/cartes/collection-card.models';
 import { CollectionRepository } from '../../data/cartes/collection-repository';
+import { TcgdexService } from '../../data/tcgdex/tcgdex.service';
 import {
+  CRITERES_TRI,
   GroupeCarte,
-  LIBELLES_TRI,
-  TRIS,
+  LIBELLES_CRITERE,
+  LIBELLES_SENS,
+  SENS_DU_CRITERE,
+  TRI_PAR_DEFAUT,
   Tri,
   compter,
+  libelleTri,
   filtrer,
   formaterEuros,
   regrouperParCarte,
@@ -22,13 +37,25 @@ import {
 } from './collection-vue';
 import {
   AUCUN_FILTRE,
+  CleListe,
+  ExtensionConnue,
+  FiltreActif,
   Filtres,
   OptionFiltre,
   appliquerFiltres,
   basculer,
   cartesSansDetails,
+  cransDeLaPlage,
+  cransPrix,
+  eurosCourts,
+  filtrerCartes,
+  filtresActifs,
+  libellePlagePrix,
+  nombreDoubles,
   nombreFiltresActifs,
   optionsFiltres,
+  plageDesCrans,
+  retirerFiltre,
 } from './filtres-collection';
 
 type EtatCartes =
@@ -56,7 +83,7 @@ type Volet = 'filtres' | 'tri';
 
 /** Un filtre du volet « Filtres », prêt à afficher. */
 interface GroupeFiltre {
-  cle: keyof Filtres;
+  cle: CleListe;
   titre: string;
   options: OptionFiltre[];
   choisies: readonly string[];
@@ -80,11 +107,13 @@ function versVignette(carte: GroupeCarte): Vignette {
 
 /**
  * Page collection (E6-04, E6-08) : les cartes de la collection active en grille, avec recherche,
- * tri et total estimé (le prix vérifié prime sur l'estimation). Filtres par type, version
- * et rareté, et tris, dans deux volets repliables pour ne pas alourdir la page (E6-09) : les
- * filtres portent sur les versions, regroupées ensuite par carte (ADR 0032). Calculs dans
+ * tri et total estimé (le prix vérifié prime sur l'estimation). Recherche, filtres et tri
+ * tiennent sur une ligne ; filtres et tri s'ouvrent dans deux volets repliables (E6-09,
+ * E6-10), les filtres choisis restent en puces sous la barre. Les filtres par type, version,
+ * rareté et extension portent sur les versions, regroupées ensuite par carte (ADR 0032) ;
+ * « en double » et le prix portent sur la carte regroupée (ADR 0035). Calculs dans
  * `collection-vue.ts` et `filtres-collection.ts` ; style global : layout `l-cartes`,
- * modules `grille`, `carte`, `recherche`, `puce`, `volet` (ADR 0015).
+ * modules `grille`, `carte`, `outils`, `puce`, `volet`, `plage` (ADR 0015).
  */
 @Component({
   selector: 'app-collection-page',
@@ -94,13 +123,22 @@ function versVignette(carte: GroupeCarte): Vignette {
 })
 export class CollectionPage {
   private readonly repository = inject(CollectionRepository);
+  private readonly tcgdex = inject(TcgdexService);
+  private readonly injector = inject(Injector);
   protected readonly collections = inject(CollectionActiveService);
 
-  protected readonly tris = TRIS;
-  protected readonly libellesTri = LIBELLES_TRI;
+  protected readonly criteres = CRITERES_TRI;
+  protected readonly libellesCritere = LIBELLES_CRITERE;
+  protected readonly libellesSens = LIBELLES_SENS;
+  protected readonly sensDuCritere = SENS_DU_CRITERE;
+  protected readonly eurosCourts = eurosCourts;
+
+  /** Barre collante : ramenée en haut à l'ouverture d'un volet, pour le voir en entier. */
+  private readonly outils = viewChild<ElementRef<HTMLElement>>('outils');
 
   protected readonly recherche = signal('');
-  protected readonly tri = signal<Tri>('prix');
+  protected readonly tri = signal<Tri>(TRI_PAR_DEFAUT);
+  protected readonly libelleTri = computed(() => libelleTri(this.tri()));
   protected readonly filtres = signal<Filtres>(AUCUN_FILTRE);
   /** Volet ouvert, ou `null` : tous deux sont fermés à l'arrivée sur la page. */
   protected readonly volet = signal<Volet | null>(null);
@@ -117,6 +155,20 @@ export class CollectionPage {
       ),
     ),
     { initialValue: { statut: 'chargement' } as EtatCartes },
+  );
+
+  /**
+   * Noms et ordre des extensions, pour le filtre par extension : une liste TCGdex en cache
+   * (ADR 0007). Hors ligne et sans cache, le filtre montre les identifiants.
+   */
+  private readonly extensions = toSignal(
+    from(
+      this.tcgdex
+        .getSets()
+        .then((sets): ExtensionConnue[] => sets.map(({ id, name }) => ({ id, name })))
+        .catch((): ExtensionConnue[] => []),
+    ),
+    { initialValue: [] as ExtensionConnue[] },
   );
 
   protected readonly statut = computed(() => this.etat().statut);
@@ -147,8 +199,32 @@ export class CollectionPage {
 
   /** Cartes qui correspondent aux filtres et à la recherche, versions regroupées. */
   private readonly trouvees = computed(() =>
-    filtrer(regrouperParCarte(this.versionsFiltrees()), this.recherche()),
+    filtrer(
+      filtrerCartes(regrouperParCarte(this.versionsFiltrees()), this.filtres()),
+      this.recherche(),
+    ),
   );
+
+  /** Toutes les cartes de la collection, versions regroupées (doubles, crans de prix). */
+  private readonly toutesRegroupees = computed(() => regrouperParCarte(this.cartes()));
+
+  /** Filtres choisis, en puces sous la barre. */
+  protected readonly actifs = computed(() => filtresActifs(this.filtres(), this.extensions()));
+
+  protected readonly doubles = computed(() => nombreDoubles(this.toutesRegroupees()));
+
+  /** Crans du double curseur de prix, jusqu'à la carte la plus chère ; vide sans prix connu. */
+  protected readonly crans = computed(() => {
+    const prix = this.toutesRegroupees()
+      .map((c) => c.prixMax)
+      .filter((p): p is number => p !== null);
+    return cransPrix(prix.length ? Math.max(...prix) : null);
+  });
+
+  /** Position des deux curseurs de prix, en crans. */
+  protected readonly cransChoisis = computed(() => cransDeLaPlage(this.crans(), this.filtres().prix));
+
+  protected readonly libellePrix = computed(() => libellePlagePrix(this.filtres().prix));
 
   protected readonly vignettes = computed(() =>
     trier(this.trouvees(), this.tri()).map(versVignette),
@@ -156,10 +232,11 @@ export class CollectionPage {
 
   /** Les filtres proposés, sans ceux qui n'ont aucune valeur dans la collection. */
   protected readonly groupesFiltres = computed((): GroupeFiltre[] => {
-    const options = optionsFiltres(this.cartes(), this.filtres());
-    const { types, variantes, raretes } = this.filtres();
+    const options = optionsFiltres(this.cartes(), this.filtres(), this.extensions());
+    const { types, variantes, raretes, extensions } = this.filtres();
     const groupes: GroupeFiltre[] = [
       { cle: 'types', titre: 'Type', options: options.types, choisies: types },
+      { cle: 'extensions', titre: 'Extension', options: options.extensions, choisies: extensions },
       { cle: 'variantes', titre: 'Version', options: options.variantes, choisies: variantes },
       { cle: 'raretes', titre: 'Rareté', options: options.raretes, choisies: raretes },
     ];
@@ -195,15 +272,49 @@ export class CollectionPage {
     return n === 0 ? null : `${compter(n, 'carte')} sans prix connu, pas comptée${n > 1 ? 's' : ''}.`;
   });
 
+  /**
+   * Ouvre ou ferme un volet. À l'ouverture, la barre remonte en haut de la zone de contenu :
+   * le volet y a toute la hauteur jusqu'à la navigation, son pied compris.
+   */
   protected basculerVolet(volet: Volet): void {
     this.volet.update((ouvert) => (ouvert === volet ? null : volet));
+    if (this.volet() === null) return;
+    afterNextRender(
+      () => this.outils()?.nativeElement.scrollIntoView?.({ block: 'start', behavior: 'smooth' }),
+      { injector: this.injector },
+    );
   }
 
-  protected basculerFiltre(cle: keyof Filtres, valeur: string): void {
+  protected basculerFiltre(cle: CleListe, valeur: string): void {
     this.filtres.update((filtres) => ({
       ...filtres,
       [cle]: basculer(filtres[cle] as readonly string[], valeur),
     }));
+  }
+
+  protected basculerDoubles(): void {
+    this.filtres.update((filtres) => ({ ...filtres, doubles: !filtres.doubles }));
+  }
+
+  /**
+   * Un curseur de prix bouge. Il ne peut pas dépasser l'autre : on le remet à sa hauteur,
+   * dans le champ aussi (sa valeur affichée a déjà bougé).
+   */
+  protected choisirPrix(bout: 'debut' | 'fin', evenement: Event): void {
+    const champ = evenement.target as HTMLInputElement;
+    const [debut, fin] = this.cransChoisis();
+    const cran = Number(champ.value);
+    const borne = bout === 'debut' ? Math.min(cran, fin) : Math.max(cran, debut);
+    champ.value = String(borne);
+    const plage =
+      bout === 'debut'
+        ? plageDesCrans(this.crans(), borne, fin)
+        : plageDesCrans(this.crans(), debut, borne);
+    this.filtres.update((filtres) => ({ ...filtres, prix: plage }));
+  }
+
+  protected retirer(filtre: FiltreActif): void {
+    this.filtres.update((filtres) => retirerFiltre(filtres, filtre));
   }
 
   protected effacerFiltres(): void {

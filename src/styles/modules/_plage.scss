@@ -1,0 +1,93 @@
+// Module plage : double curseur (prix minimum et maximum) du volet « Filtres » (E6-10).
+// Deux `input[type=range]` superposés sur une même piste ; seules leurs poignées captent
+// le doigt. La partie choisie est peinte entre `--debut` et `--fin` (de 0 à 1).
+
+.plage {
+  --poignee: 32px;
+  position: relative;
+  height: var(--cible);
+}
+
+// Piste, puis partie choisie : alignées sur le centre des poignées.
+.plage::before,
+.plage::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  height: 6px;
+  translate: 0 -50%;
+}
+
+.plage::before {
+  left: calc(var(--poignee) / 2);
+  right: calc(var(--poignee) / 2);
+  background: var(--panneau-2);
+}
+
+.plage::after {
+  left: calc(var(--poignee) / 2 + (100% - var(--poignee)) * var(--debut, 0));
+  right: calc(var(--poignee) / 2 + (100% - var(--poignee)) * (1 - var(--fin, 1)));
+  background: var(--action);
+}
+
+.plage__curseur {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: transparent;
+  appearance: none;
+  pointer-events: none;
+}
+
+// Curseur du minimum poussé tout au bout : au-dessus, sinon on ne pourrait plus le ramener.
+.plage__curseur--dessus {
+  z-index: 2;
+}
+
+.plage__curseur::-webkit-slider-runnable-track {
+  background: transparent;
+}
+
+.plage__curseur::-webkit-slider-thumb {
+  width: var(--poignee);
+  height: var(--poignee);
+  background: var(--action);
+  border: 3px solid var(--panneau);
+  outline: 1px solid var(--action);
+  appearance: none;
+  pointer-events: auto;
+  cursor: grab;
+}
+
+.plage__curseur::-moz-range-thumb {
+  width: var(--poignee);
+  height: var(--poignee);
+  background: var(--action);
+  border: 3px solid var(--panneau);
+  border-radius: 0;
+  outline: 1px solid var(--action);
+  pointer-events: auto;
+  cursor: grab;
+}
+
+.plage__curseur:focus-visible::-webkit-slider-thumb {
+  outline: 3px solid var(--texte);
+}
+
+.plage__curseur:focus-visible::-moz-range-thumb {
+  outline: 3px solid var(--texte);
+}
+
+.plage__valeur {
+  margin: 0;
+  font-weight: 700;
+}
+
+.plage__bornes {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--t-petit);
+}

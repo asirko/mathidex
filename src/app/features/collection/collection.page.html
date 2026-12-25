@@ -27,47 +27,67 @@
           }
         </div>
       } @else {
-        <div class="l-cartes__outils">
-          <label class="recherche">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
-            <input
-              type="search"
-              placeholder="Cherche une carte"
-              aria-label="Chercher une carte par son nom ou son numéro"
-              enterkeyhint="search"
-              autocomplete="off"
-              [value]="recherche()"
-              (input)="chercher($event)"
-            />
-          </label>
-          <div class="volets">
+        <div #outils class="l-cartes__outils">
+          <div class="outils">
+            <label class="outils__recherche">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
+              <input
+                type="search"
+                placeholder="Cherche une carte"
+                aria-label="Chercher une carte par son nom ou son numéro"
+                enterkeyhint="search"
+                autocomplete="off"
+                [value]="recherche()"
+                (input)="chercher($event)"
+              />
+            </label>
             <button
-              class="puce volet"
+              class="outils__bouton"
               type="button"
               aria-controls="volet-filtres"
               [attr.aria-expanded]="volet() === 'filtres'"
               [attr.aria-label]="libelleFiltres()"
               (click)="basculerVolet('filtres')"
             >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z" /></svg>
-              Filtres
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z" /></svg>
+              <span class="outils__libelle">Filtres</span>
               @if (nombreFiltres(); as n) {
-                <span class="volet__nombre">{{ n }}</span>
+                <span class="outils__nombre">{{ n }}</span>
               }
-              <svg class="volet__chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
             </button>
             <button
-              class="puce volet"
+              class="outils__bouton"
               type="button"
               aria-controls="volet-tri"
               [attr.aria-expanded]="volet() === 'tri'"
+              [attr.aria-label]="'Trier : ' + libelleTri()"
               (click)="basculerVolet('tri')"
             >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4" /></svg>
-              Trier : {{ libellesTri[tri()] }}
-              <svg class="volet__chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4" /></svg>
+              <span class="outils__libelle">{{ libelleTri() }}</span>
             </button>
           </div>
+
+          @if (actifs().length && volet() !== 'filtres') {
+            <div class="puces l-cartes__actifs" role="group" aria-label="Filtres choisis">
+              @for (filtre of actifs(); track filtre.cle + ':' + filtre.libelle) {
+                <button
+                  class="puce puce--retirer"
+                  type="button"
+                  [attr.aria-label]="'Enlever le filtre ' + filtre.libelle"
+                  (click)="retirer(filtre)"
+                >
+                  {{ filtre.libelle }}
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+                </button>
+              }
+              @if (actifs().length > 1) {
+                <button class="lien l-cartes__effacer" type="button" (click)="effacerFiltres()">
+                  Tout enlever
+                </button>
+              }
+            </div>
+          }
 
           @if (volet() === 'filtres') {
             <div id="volet-filtres" class="volet__contenu" role="group" aria-label="Filtrer les cartes">
@@ -89,6 +109,59 @@
                   </div>
                 </fieldset>
               }
+              @if (crans().length > 1) {
+                <fieldset class="volet__groupe">
+                  <legend class="volet__titre">Prix</legend>
+                  <p class="plage__valeur" aria-live="polite">{{ libellePrix() }}</p>
+                  <div
+                    class="plage"
+                    [style.--debut]="cransChoisis()[0] / (crans().length - 1)"
+                    [style.--fin]="cransChoisis()[1] / (crans().length - 1)"
+                  >
+                    <input
+                      type="range"
+                      class="plage__curseur"
+                      [class.plage__curseur--dessus]="cransChoisis()[0] === crans().length - 1"
+                      min="0"
+                      [max]="crans().length - 1"
+                      step="1"
+                      [value]="cransChoisis()[0]"
+                      aria-label="Prix minimum"
+                      [attr.aria-valuetext]="eurosCourts(crans()[cransChoisis()[0]])"
+                      (input)="choisirPrix('debut', $event)"
+                    />
+                    <input
+                      type="range"
+                      class="plage__curseur"
+                      min="0"
+                      [max]="crans().length - 1"
+                      step="1"
+                      [value]="cransChoisis()[1]"
+                      aria-label="Prix maximum"
+                      [attr.aria-valuetext]="eurosCourts(crans()[cransChoisis()[1]])"
+                      (input)="choisirPrix('fin', $event)"
+                    />
+                  </div>
+                  <div class="plage__bornes discret" aria-hidden="true">
+                    <span>{{ eurosCourts(0) }}</span>
+                    <span>{{ eurosCourts(crans()[crans().length - 1]) }}</span>
+                  </div>
+                  @if (filtres().prix && resume().sansPrix) {
+                    <p class="discret volet__note">Les cartes sans prix connu ne sont pas montrées.</p>
+                  }
+                </fieldset>
+              }
+              @if (doubles() || filtres().doubles) {
+                <fieldset class="volet__groupe">
+                  <legend class="volet__titre">Quantité</legend>
+                  <div class="puces puces--lignes">
+                    <button class="puce" type="button" [attr.aria-pressed]="filtres().doubles" (click)="basculerDoubles()">
+                      En double
+                      <span class="puce__nombre">{{ doubles() }}</span>
+                    </button>
+                  </div>
+                </fieldset>
+              }
               @if (sansDetails(); as sansDetails) {
                 <p class="discret volet__note">{{ sansDetails }}</p>
               }
@@ -103,13 +176,23 @@
 
           @if (volet() === 'tri') {
             <div id="volet-tri" class="volet__contenu" role="group" aria-label="Trier les cartes">
-              <div class="puces puces--lignes">
-                @for (t of tris; track t) {
-                  <button class="puce" type="button" [attr.aria-pressed]="tri() === t" (click)="choisirTri(t)">
-                    {{ libellesTri[t] }}
-                  </button>
-                }
-              </div>
+              @for (critere of criteres; track critere) {
+                <fieldset class="volet__groupe">
+                  <legend class="volet__titre">{{ libellesCritere[critere] }}</legend>
+                  <div class="puces puces--lignes">
+                    @for (sens of sensDuCritere[critere]; track sens) {
+                      <button
+                        class="puce"
+                        type="button"
+                        [attr.aria-pressed]="tri().critere === critere && tri().sens === sens"
+                        (click)="choisirTri({ critere, sens })"
+                      >
+                        {{ libellesSens[critere][sens] }}
+                      </button>
+                    }
+                  </div>
+                </fieldset>
+              }
             </div>
           }
         </div>
@@ -120,11 +203,6 @@
             <br />{{ sansPrix }}
           }
         </p>
-        @if (nombreFiltres() && !volet()) {
-          <button class="lien l-cartes__effacer" type="button" (click)="effacerFiltres()">
-            Enlever les filtres
-          </button>
-        }
 
         <div class="grille" role="list" aria-label="Mes cartes">
           @for (v of vignettes(); track v.id) {

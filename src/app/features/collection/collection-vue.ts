@@ -146,15 +146,50 @@ function memeNumero(numero: string, mot: string): boolean {
   return /^\d+$/.test(saisi) && /^\d+$/.test(numero) && Number(saisi) === Number(numero);
 }
 
-export type Tri = 'prix' | 'recent' | 'nom';
+/** Ce sur quoi porte le tri (E6-10, ADR 0035). */
+export type CritereTri = 'prix' | 'recent' | 'nom' | 'quantite';
 
-export const TRIS: readonly Tri[] = ['prix', 'recent', 'nom'];
+/** `desc` : du plus grand au plus petit (le plus cher, le plus récent, Z, le plus nombreux). */
+export type SensTri = 'asc' | 'desc';
 
-export const LIBELLES_TRI: Readonly<Record<Tri, string>> = {
-  prix: 'Les plus chères',
-  recent: 'Les plus récentes',
-  nom: 'De A à Z',
+/** Un tri : un critère et un sens. */
+export interface Tri {
+  critere: CritereTri;
+  sens: SensTri;
+}
+
+export const CRITERES_TRI: readonly CritereTri[] = ['prix', 'recent', 'nom', 'quantite'];
+
+/** Tri à l'arrivée sur la page : les plus chères d'abord. */
+export const TRI_PAR_DEFAUT: Tri = { critere: 'prix', sens: 'desc' };
+
+export const LIBELLES_CRITERE: Readonly<Record<CritereTri, string>> = {
+  prix: 'Prix',
+  recent: 'Date d’ajout',
+  nom: 'Nom',
+  quantite: 'Quantité',
 };
+
+/** Le sens dit avec des mots, propres à chaque critère : plus parlant qu'une flèche. */
+export const LIBELLES_SENS: Readonly<Record<CritereTri, Readonly<Record<SensTri, string>>>> = {
+  prix: { desc: 'Les plus chères', asc: 'Les moins chères' },
+  recent: { desc: 'Les plus récentes', asc: 'Les plus anciennes' },
+  nom: { asc: 'De A à Z', desc: 'De Z à A' },
+  quantite: { desc: 'Les plus nombreuses', asc: 'Les moins nombreuses' },
+};
+
+/** Les deux sens d'un critère, celui qu'on attend le plus souvent en premier. */
+export const SENS_DU_CRITERE: Readonly<Record<CritereTri, readonly SensTri[]>> = {
+  prix: ['desc', 'asc'],
+  recent: ['desc', 'asc'],
+  nom: ['asc', 'desc'],
+  quantite: ['desc', 'asc'],
+};
+
+/** « Les plus chères », « De Z à A »… */
+export function libelleTri(tri: Tri): string {
+  return LIBELLES_SENS[tri.critere][tri.sens];
+}
 
 const comparateurNom = new Intl.Collator('fr', { sensitivity: 'base', numeric: true });
 
@@ -167,18 +202,19 @@ function parNom(a: GroupeCarte, b: GroupeCarte): number {
   );
 }
 
-function parDate(a: GroupeCarte, b: GroupeCarte): number {
-  return b.dernierAjout.getTime() - a.dernierAjout.getTime();
-}
-
 /**
- * Cartes triées, sans modifier la liste reçue. « Les plus chères » : prix unitaire de la
- * version la plus chère, décroissant, les cartes sans prix à la fin ; à prix égal, par nom.
- * « Les plus récentes » : ajout de version le plus récent d'abord.
+ * Cartes triées, sans modifier la liste reçue (E6-10, ADR 0035).
+ * - Prix : prix unitaire de la version la plus chère ; les cartes sans prix restent à la
+ *   fin dans les deux sens.
+ * - Date d'ajout : ajout de version le plus récent.
+ * - Quantité : exemplaires, toutes versions comprises.
+ * - Nom : ordre français, puis extension et numéro ; `desc` le renverse entièrement.
+ * À valeur égale, par nom de A à Z, quel que soit le sens.
  */
 export function trier(cartes: readonly GroupeCarte[], tri: Tri): GroupeCarte[] {
+  const signe = tri.sens === 'asc' ? 1 : -1;
   const copie = [...cartes];
-  switch (tri) {
+  switch (tri.critere) {
     case 'prix':
       return copie.sort((a, b) => {
         const pa = a.prixMax;
@@ -186,14 +222,18 @@ export function trier(cartes: readonly GroupeCarte[], tri: Tri): GroupeCarte[] {
         if (pa !== pb) {
           if (pa === null) return 1;
           if (pb === null) return -1;
-          return pb - pa;
+          return signe * (pa - pb);
         }
         return parNom(a, b);
       });
     case 'recent':
-      return copie.sort((a, b) => parDate(a, b) || parNom(a, b));
+      return copie.sort(
+        (a, b) => signe * (a.dernierAjout.getTime() - b.dernierAjout.getTime()) || parNom(a, b),
+      );
+    case 'quantite':
+      return copie.sort((a, b) => signe * (a.quantite - b.quantite) || parNom(a, b));
     case 'nom':
-      return copie.sort(parNom);
+      return copie.sort((a, b) => signe * parNom(a, b));
   }
 }
 

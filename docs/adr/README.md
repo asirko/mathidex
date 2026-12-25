@@ -41,3 +41,4 @@ Modèle : [`template.md`](template.md).
 | [0032](0032-versions-d-une-carte.md) | Versions d'une carte regroupées à l'affichage (un document par version), « Ajouter une version » sur la fiche | Acceptée |
 | [0033](0033-banc-essai-en-direct-recepteur-local.md) | Banc d'essai en direct : évaluation des lectures, récepteur local des photos (`npm run banc`) | Acceptée |
 | [0034](0034-details-tcgdex-dans-la-carte.md) | Type, rareté et catégorie recopiés dans la carte (`details`), cartes existantes reprises par le passage quotidien | Acceptée |
+| [0035](0035-tri-avec-sens-et-filtres-de-carte.md) | Tri par critère et sens ; filtres « en double » et prix sur la carte regroupée, extension sur les versions ; volet borné à la zone de contenu | Acceptée |

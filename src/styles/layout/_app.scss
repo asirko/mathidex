@@ -30,6 +30,13 @@
   padding: 0 calc(var(--esp) * 2) calc(var(--esp) * 3);
 }
 
+// Page collection : la zone de contenu sert de mesure à sa barre collante (`100cqh`,
+// ADR 0035). Limité à cette page : un conteneur de taille devient aussi le bloc conteneur
+// des éléments `position: fixed`.
+.l-app__contenu:has(.l-cartes) {
+  container-type: size;
+}
+
 @media (min-width: 600px) {
   .l-app__contenu {
     padding: 0 calc(var(--esp) * 3) calc(var(--esp) * 4);

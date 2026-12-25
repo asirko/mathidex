@@ -1,11 +1,21 @@
 import { CollectionCard, DetailsCarte, Variant } from '../../data/cartes/collection-card.models';
+import { regrouperParCarte } from './collection-vue';
 import {
   AUCUN_FILTRE,
   appliquerFiltres,
   basculer,
   cartesSansDetails,
+  cransDeLaPlage,
+  cransPrix,
+  eurosCourts,
+  filtrerCartes,
+  filtresActifs,
+  libellePlagePrix,
+  nombreDoubles,
   nombreFiltresActifs,
   optionsFiltres,
+  plageDesCrans,
+  retirerFiltre,
 } from './filtres-collection';
 
 function carte(
@@ -17,7 +27,7 @@ function carte(
   return {
     id: `${id}_${variant}`,
     tcgdexId: id,
-    setId: 'sv01',
+    setId: id.split('-')[0],
     localId: '1',
     name: nom,
     imageUrl: '',
@@ -91,6 +101,7 @@ describe('optionsFiltres', () => {
 
   it('garde une valeur choisie même si plus aucune carte ne l’a, pour pouvoir l’enlever', () => {
     const options = optionsFiltres([SALAMECHE], {
+      ...AUCUN_FILTRE,
       types: ['Eau'],
       variantes: ['holo'],
       raretes: ['Rare'],
@@ -149,9 +160,16 @@ describe('appliquerFiltres', () => {
 describe('outils des filtres', () => {
   it('compte les valeurs choisies, tous filtres confondus', () => {
     expect(nombreFiltresActifs(AUCUN_FILTRE)).toBe(0);
-    expect(nombreFiltresActifs({ types: ['Feu', 'Eau'], variantes: ['holo'], raretes: [] })).toBe(
-      3,
-    );
+    expect(
+      nombreFiltresActifs({
+        ...AUCUN_FILTRE,
+        types: ['Feu', 'Eau'],
+        variantes: ['holo'],
+        extensions: ['sv01'],
+        doubles: true,
+        prix: { min: 1, max: null },
+      }),
+    ).toBe(6);
   });
 
   it('ajoute ou enlève une valeur', () => {
@@ -161,5 +179,127 @@ describe('outils des filtres', () => {
 
   it('compte les cartes pas encore complétées', () => {
     expect(cartesSansDetails(TOUTES)).toBe(1);
+  });
+});
+
+describe('filtre par extension', () => {
+  const connues = [
+    { id: 'base1', name: 'Set de Base' },
+    { id: 'sv01', name: 'Écarlate et Violet' },
+  ];
+  const AUTRE = { ...carte('xy1-1', 'normal', null), setId: 'xy1' };
+
+  it('propose les extensions de la collection, dans l’ordre de TCGdex, avec leur nom', () => {
+    const options = optionsFiltres([...TOUTES, AUTRE], AUCUN_FILTRE, connues);
+    expect(options.extensions).toEqual([
+      { valeur: 'base1', libelle: 'Set de Base', nombre: 1 },
+      // Salamèche en deux versions ne compte qu'une fois.
+      { valeur: 'sv01', libelle: 'Écarlate et Violet', nombre: 4 },
+      // Inconnue de la liste (TCGdex hors ligne) : après, sous son identifiant.
+      { valeur: 'xy1', libelle: 'xy1', nombre: 1 },
+    ]);
+  });
+
+  it('garde les versions des extensions choisies', () => {
+    expect(appliquerFiltres(TOUTES, { ...AUCUN_FILTRE, extensions: ['base1'] })).toEqual([
+      ANCIENNE,
+    ]);
+  });
+});
+
+describe('filtrerCartes : en double et plage de prix', () => {
+  const prix = (eur: number) => ({ eur, source: 'cardmarket' as const, fetchedAt: new Date() });
+  const groupes = regrouperParCarte([
+    { ...SALAMECHE, estimatedPrice: prix(0.2) },
+    { ...SALAMECHE_REVERSE, estimatedPrice: prix(0.8) },
+    { ...CARAPUCE, quantity: 3, estimatedPrice: prix(5) },
+    { ...DRACAUFEU, estimatedPrice: prix(40) },
+    DRESSEUR,
+  ]);
+  const ids = (liste: { id: string }[]) => liste.map((c) => c.id);
+
+  it('en double : deux exemplaires ou plus, toutes versions comprises', () => {
+    expect(ids(filtrerCartes(groupes, { ...AUCUN_FILTRE, doubles: true }))).toEqual([
+      'sv01-1',
+      'sv01-2',
+    ]);
+    expect(nombreDoubles(groupes)).toBe(2);
+  });
+
+  it('plage de prix : prix de la version la plus chère, bornes comprises, sans les cartes sans prix', () => {
+    const entre = (min: number | null, max: number | null) =>
+      ids(filtrerCartes(groupes, { ...AUCUN_FILTRE, prix: { min, max } }));
+    expect(entre(0.5, 5)).toEqual(['sv01-1', 'sv01-2']);
+    expect(entre(10, null)).toEqual(['sv01-3']);
+    expect(entre(null, 1)).toEqual(['sv01-1']);
+    expect(entre(null, null)).toEqual(['sv01-1', 'sv01-2', 'sv01-3']);
+  });
+
+  it('ne filtre rien sans filtre', () => {
+    expect(filtrerCartes(groupes, AUCUN_FILTRE)).toEqual(groupes);
+  });
+});
+
+describe('crans du curseur de prix', () => {
+  it('va de 0 € au premier cran qui couvre la carte la plus chère', () => {
+    expect(cransPrix(300)).toEqual([0, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500]);
+    expect(cransPrix(20)).toEqual([0, 0.5, 1, 2, 5, 10, 20]);
+    expect(cransPrix(0.1)).toEqual([0, 0.5]);
+    expect(cransPrix(null)).toEqual([]);
+  });
+
+  it('traduit les crans en plage, sans borne aux deux bouts', () => {
+    const crans = cransPrix(300);
+    expect(plageDesCrans(crans, 0, crans.length - 1)).toBeNull();
+    expect(plageDesCrans(crans, 2, 5)).toEqual({ min: 1, max: 10 });
+    expect(plageDesCrans(crans, 0, 4)).toEqual({ min: null, max: 5 });
+    expect(plageDesCrans(crans, 3, crans.length - 1)).toEqual({ min: 2, max: null });
+    // Curseurs croisés : on remet les bornes dans l'ordre.
+    expect(plageDesCrans(crans, 5, 2)).toEqual({ min: 1, max: 10 });
+  });
+
+  it('retrouve les crans d’une plage', () => {
+    const crans = cransPrix(300);
+    expect(cransDeLaPlage(crans, null)).toEqual([0, 10]);
+    expect(cransDeLaPlage(crans, { min: 1, max: 10 })).toEqual([2, 5]);
+    expect(cransDeLaPlage(crans, { min: 2, max: 9999 })).toEqual([3, 10]);
+  });
+
+  it('dit la plage en mots', () => {
+    expect(libellePlagePrix(null)).toBe('Tous les prix');
+    expect(libellePlagePrix({ min: null, max: 5 }).replace(/\s/g, ' ')).toBe('Jusqu’à 5 €');
+    expect(libellePlagePrix({ min: 0.5, max: null }).replace(/\s/g, ' ')).toBe('À partir de 0,50 €');
+    expect(libellePlagePrix({ min: 1, max: 20 }).replace(/\s/g, ' ')).toBe('De 1 € à 20 €');
+    expect(eurosCourts(1000).replace(/\s/g, ' ')).toBe('1 000 €');
+  });
+});
+
+describe('filtres actifs en puces', () => {
+  const filtres = {
+    ...AUCUN_FILTRE,
+    types: ['Feu'],
+    variantes: ['reverse' as const],
+    extensions: ['sv01'],
+    doubles: true,
+    prix: { min: 1, max: null },
+  };
+
+  it('liste les filtres choisis dans l’ordre du volet, avec leur libellé', () => {
+    const puces = filtresActifs(filtres, [{ id: 'sv01', name: 'Écarlate et Violet' }]);
+    expect(puces.map((p) => p.libelle.replace(/\s/g, ' '))).toEqual([
+      'Feu',
+      'Écarlate et Violet',
+      'Reverse',
+      'À partir de 1 €',
+      'En double',
+    ]);
+  });
+
+  it('retire un filtre sans toucher aux autres', () => {
+    const [feu, extension, , prix, doubles] = filtresActifs(filtres);
+    expect(retirerFiltre(filtres, feu).types).toEqual([]);
+    expect(retirerFiltre(filtres, extension).extensions).toEqual([]);
+    expect(retirerFiltre(filtres, prix)).toEqual({ ...filtres, prix: null });
+    expect(retirerFiltre(filtres, doubles)).toEqual({ ...filtres, doubles: false });
   });
 });

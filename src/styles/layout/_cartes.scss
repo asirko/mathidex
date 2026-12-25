@@ -2,6 +2,7 @@
 
 .l-cartes {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: calc(var(--esp) * 1.5);
 }
@@ -19,25 +20,39 @@
   line-height: 1.1;
 }
 
-// Recherche, filtres et tri restent visibles en faisant défiler la grille.
+// Barre de recherche, filtres et tri : visible en faisant défiler la grille. Elle tient
+// dans la zone de contenu (`100cqh`, ADR 0035), volet ouvert compris : le volet défile
+// dedans au lieu de passer sous la navigation.
 .l-cartes__outils {
   position: sticky;
   top: 0;
   z-index: 1;
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 10px;
+  min-width: 0;
+  max-height: 100cqh;
   padding: 4px 0 var(--esp);
   background: var(--fond);
+}
+
+.l-cartes__outils > * {
+  flex: none;
+}
+
+// Filtres choisis, en puces sur une ligne qui défile de côté.
+.l-cartes__actifs {
+  align-items: center;
 }
 
 .l-cartes__compte {
   margin: 0 0 calc(var(--esp) * 0.5);
 }
 
-// « Enlever les filtres », sous le compte, quand le volet est fermé (E6-09).
+// « Tout enlever », au bout des puces des filtres choisis.
 .l-cartes__effacer {
-  justify-self: start;
-  margin-top: calc(var(--esp) * -1.5);
+  flex: none;
+  padding: 0 var(--esp);
 }
 
 // Carte sans image TCGdex : son nom au centre de l'emplacement.
@@ -50,13 +65,6 @@
   text-align: center;
   font-size: var(--t-petit);
   color: var(--texte-2);
-}
-
-@media (min-width: 900px) and (orientation: landscape) {
-  .l-cartes__outils {
-    grid-template-columns: minmax(260px, 380px) 1fr;
-    align-items: center;
-  }
 }
 
 // Case de la grille : la vignette y est un lien vers la fiche de la carte (E6-05).

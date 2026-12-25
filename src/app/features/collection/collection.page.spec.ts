@@ -6,6 +6,7 @@ import { Subject } from 'rxjs';
 import { CollectionActiveService } from '../../core/collection-active.service';
 import { CollectionCard } from '../../data/cartes/collection-card.models';
 import { CollectionRepository } from '../../data/cartes/collection-repository';
+import { TcgdexService } from '../../data/tcgdex/tcgdex.service';
 import { CollectionPage } from './collection.page';
 
 function carte(partiel: Partial<CollectionCard> & { id: string; name: string }): CollectionCard {
@@ -61,6 +62,10 @@ describe('CollectionPage', () => {
         provideRouter([]),
         { provide: CollectionRepository, useValue: { cartes$: flux } },
         { provide: CollectionActiveService, useValue: { peutModifier } },
+        {
+          provide: TcgdexService,
+          useValue: { getSets: () => Promise.resolve([{ id: 'sv03.5', name: '151' }]) },
+        },
       ],
     });
     fixture = TestBed.createComponent(CollectionPage);
@@ -157,53 +162,135 @@ describe('CollectionPage', () => {
     fixture.detectChanges();
   };
 
+  const boutonTri = () => el().querySelector<HTMLButtonElement>('[aria-controls="volet-tri"]')!;
+  const ouvrirTri = () => {
+    boutonTri().click();
+    fixture.detectChanges();
+  };
+  /** Puce d'un tri, dans son volet. */
+  const puceTri = (libelle: string) =>
+    [...el().querySelectorAll<HTMLButtonElement>('#volet-tri button')].find(
+      (b) => b.textContent?.trim() === libelle,
+    )!;
+  const toucherTri = (libelle: string) => {
+    puceTri(libelle).click();
+    fixture.detectChanges();
+  };
+  const curseurs = () => [...el().querySelectorAll<HTMLInputElement>('input[type="range"]')];
+  const glisser = (curseur: HTMLInputElement, cran: number) => {
+    curseur.value = String(cran);
+    curseur.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+  };
+  const puces = () =>
+    [...el().querySelectorAll('.l-cartes__actifs .puce')].map((p) => sans(p.textContent?.trim()));
+
   it('garde filtres et tri repliés à l’arrivée', async () => {
     await recevoir(cartes);
     expect(bouton('Filtres').getAttribute('aria-expanded')).toBe('false');
-    expect(bouton('Trier : Les plus chères').getAttribute('aria-expanded')).toBe('false');
+    expect(boutonTri().getAttribute('aria-label')).toBe('Trier : Les plus chères');
+    expect(boutonTri().getAttribute('aria-expanded')).toBe('false');
     expect(el().querySelector('.volet__contenu')).toBeNull();
+  });
+
+  it('met recherche, filtres et tri dans une seule barre', async () => {
+    await recevoir(cartes);
+    const barre = el().querySelector('.outils')!;
+    expect(barre.querySelector('input[type="search"]')).not.toBeNull();
+    expect(barre.querySelector('[aria-controls="volet-filtres"]')).not.toBeNull();
+    expect(barre.querySelector('[aria-controls="volet-tri"]')).not.toBeNull();
   });
 
   it('change de tri depuis son volet, qui se referme', async () => {
     await recevoir(cartes);
-    toucher('Trier');
-    expect(bouton('Trier').getAttribute('aria-expanded')).toBe('true');
-    expect(bouton('Les plus chères').getAttribute('aria-pressed')).toBe('true');
+    ouvrirTri();
+    expect(boutonTri().getAttribute('aria-expanded')).toBe('true');
+    expect(puceTri('Les plus chères').getAttribute('aria-pressed')).toBe('true');
 
-    toucher('Les plus récentes');
+    toucherTri('Les plus récentes');
     expect(noms()).toEqual(['Évoli', 'Pikachu', 'Dracaufeu-ex']);
     expect(el().querySelector('#volet-tri')).toBeNull();
-    expect(bouton('Trier').textContent).toContain('Les plus récentes');
+    expect(boutonTri().textContent).toContain('Les plus récentes');
 
-    toucher('Trier');
-    expect(bouton('Les plus récentes').getAttribute('aria-pressed')).toBe('true');
-    expect(bouton('Les plus chères').getAttribute('aria-pressed')).toBe('false');
-    toucher('De A à Z');
+    ouvrirTri();
+    expect(puceTri('Les plus récentes').getAttribute('aria-pressed')).toBe('true');
+    expect(puceTri('Les plus chères').getAttribute('aria-pressed')).toBe('false');
+    toucherTri('De A à Z');
     expect(noms()).toEqual(['Dracaufeu-ex', 'Évoli', 'Pikachu']);
+  });
+
+  it('trie dans les deux sens, et par quantité', async () => {
+    await recevoir(cartes);
+    ouvrirTri();
+    const titres = [...el().querySelectorAll('#volet-tri legend')].map((l) => l.textContent?.trim());
+    expect(titres).toEqual(['Prix', 'Date d’ajout', 'Nom', 'Quantité']);
+
+    toucherTri('Les moins chères');
+    // Évoli n'a pas de prix : à la fin dans les deux sens.
+    expect(noms()).toEqual(['Pikachu', 'Dracaufeu-ex', 'Évoli']);
+    ouvrirTri();
+    toucherTri('De Z à A');
+    expect(noms()).toEqual(['Pikachu', 'Évoli', 'Dracaufeu-ex']);
+    ouvrirTri();
+    toucherTri('Les plus nombreuses');
+    expect(noms()).toEqual(['Pikachu', 'Dracaufeu-ex', 'Évoli']);
+    expect(boutonTri().getAttribute('aria-label')).toBe('Trier : Les plus nombreuses');
   });
 
   it('n’ouvre qu’un volet à la fois', async () => {
     await recevoir(cartes);
     toucher('Filtres');
-    toucher('Trier');
+    ouvrirTri();
     expect(el().querySelector('#volet-filtres')).toBeNull();
     expect(el().querySelector('#volet-tri')).not.toBeNull();
-    toucher('Trier');
+    ouvrirTri();
     expect(el().querySelector('.volet__contenu')).toBeNull();
   });
 
-  it('propose les types, versions et raretés de la collection, avec leur nombre', async () => {
+  it('propose types, extensions, versions, raretés, prix et doubles, avec leur nombre', async () => {
     await recevoir(cartes);
     toucher('Filtres');
-    const groupes = [...el().querySelectorAll('.volet__groupe')].map((g) =>
-      g.textContent?.replace(/\s+/g, ' ').trim(),
+    const groupes = [...el().querySelectorAll('#volet-filtres .volet__groupe')].map((g) =>
+      sans(g.textContent?.replace(/\s+/g, ' ').trim()),
     );
     expect(groupes).toEqual([
       'Type Feu 1 Électrique 1',
+      'Extension 151 3',
       'Version Normale 2 Reverse 1',
       'Rareté Commune 1 Double rare 1',
+      'PrixTous les prix0 €500 €',
+      'Quantité En double 1',
     ]);
     expect(texte()).toContain('Une carte attend encore son type et sa rareté');
+  });
+
+  it('filtre les cartes en double', async () => {
+    await recevoir(cartes);
+    toucher('Filtres');
+    toucher('En double');
+    expect(noms()).toEqual(['Pikachu']);
+    expect(bouton('Filtres').getAttribute('aria-label')).toBe('Filtres, 1 choisi');
+  });
+
+  it('filtre par plage de prix avec le double curseur', async () => {
+    await recevoir(cartes);
+    toucher('Filtres');
+    const [debut, fin] = curseurs();
+    // Crans : 0 · 0,50 · 1 · 2 · 5 · 10 · 20 · 50 · 100 · 200 · 500 €.
+    glisser(debut, 2);
+    expect(sans(el().querySelector('.plage__valeur')?.textContent?.trim())).toBe('À partir de 1 €');
+    expect(noms()).toEqual(['Dracaufeu-ex', 'Pikachu']);
+    expect(texte()).toContain('Les cartes sans prix connu ne sont pas montrées.');
+
+    glisser(fin, 5);
+    expect(sans(el().querySelector('.plage__valeur')?.textContent?.trim())).toBe('De 1 € à 10 €');
+    expect(noms()).toEqual(['Pikachu']);
+
+    // Le minimum ne passe pas au-dessus du maximum.
+    glisser(debut, 8);
+    expect(debut.value).toBe('5');
+    expect(sans(el().querySelector('.plage__valeur')?.textContent?.trim())).toBe('De 10 € à 10 €');
+    expect(noms()).toEqual([]);
   });
 
   it('filtre les cartes, compte les filtres choisis et la valeur des cartes trouvées', async () => {
@@ -220,7 +307,7 @@ describe('CollectionPage', () => {
 
     toucher('Normale');
     expect(noms()).toEqual(['Pikachu']);
-    expect(el().querySelector('.volet__nombre')?.textContent?.trim()).toBe('3');
+    expect(el().querySelector('.outils__nombre')?.textContent?.trim()).toBe('3');
   });
 
   it('dit quand aucune carte ne correspond, et efface les filtres', async () => {
@@ -236,17 +323,34 @@ describe('CollectionPage', () => {
     expect(bouton('Tout effacer').disabled).toBe(true);
   });
 
-  it('permet d’enlever les filtres une fois le volet refermé', async () => {
+  it('montre les filtres choisis en puces sous la barre, pour les enlever d’un geste', async () => {
     await recevoir(cartes);
     toucher('Filtres');
     toucher('Double rare');
-    expect(noms()).toEqual(['Dracaufeu-ex']);
+    toucher('151');
+    // Volet ouvert : pas de puces, les filtres y sont déjà.
+    expect(puces()).toEqual([]);
     toucher('Voir les cartes');
     expect(el().querySelector('#volet-filtres')).toBeNull();
+    expect(puces()).toEqual(['151', 'Double rare']);
+    expect(noms()).toEqual(['Dracaufeu-ex']);
 
-    toucher('Enlever les filtres');
+    el().querySelector<HTMLButtonElement>('[aria-label="Enlever le filtre Double rare"]')!.click();
+    fixture.detectChanges();
+    expect(puces()).toEqual(['151']);
     expect(noms()).toEqual(['Dracaufeu-ex', 'Pikachu', 'Évoli']);
     expect(el().querySelector('.l-cartes__effacer')).toBeNull();
+  });
+
+  it('enlève tous les filtres depuis les puces', async () => {
+    await recevoir(cartes);
+    toucher('Filtres');
+    toucher('Feu');
+    toucher('En double');
+    toucher('Voir les cartes');
+    toucher('Tout enlever');
+    expect(puces()).toEqual([]);
+    expect(noms()).toEqual(['Dracaufeu-ex', 'Pikachu', 'Évoli']);
   });
 
   it('filtre les versions avant de les regrouper par carte (ADR 0032)', async () => {

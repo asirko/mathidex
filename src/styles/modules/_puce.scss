@@ -49,3 +49,13 @@
   color: var(--texte-2);
   font-weight: 500;
 }
+
+// Filtre choisi, sous la barre de la collection : la croix l'enlève (E6-10).
+.puce--retirer {
+  background: var(--action-doux);
+  border-color: var(--action);
+}
+
+.puce--retirer svg {
+  color: var(--texte-2);
+}

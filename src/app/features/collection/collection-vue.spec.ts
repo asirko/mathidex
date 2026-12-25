@@ -1,6 +1,13 @@
 import { CollectionCard } from '../../data/cartes/collection-card.models';
 import {
+  CRITERES_TRI,
+  CritereTri,
+  SENS_DU_CRITERE,
+  SensTri,
+  TRI_PAR_DEFAUT,
+  Tri,
   compter,
+  libelleTri,
   filtrer,
   formaterEuros,
   normaliserRecherche,
@@ -164,22 +171,43 @@ describe('filtrer', () => {
 describe('trier', () => {
   const cartes = groupes([
     carte({ id: 'sans-prix', name: 'Abo', addedAt: new Date('2026-12-03') }),
-    carte({ id: 'chere', name: 'Dracaufeu', estimatedPrice: estime(40), addedAt: new Date('2026-11-01') }),
+    carte({ id: 'chere', name: 'Dracaufeu', estimatedPrice: estime(40), addedAt: new Date('2026-11-01'), quantity: 3 }),
     carte({ id: 'verifiee', name: 'Mew', estimatedPrice: estime(1), verifiedPrice: verifie(60), addedAt: new Date('2026-12-02') }),
     carte({ id: 'egale', name: 'Carapuce', estimatedPrice: estime(40), addedAt: new Date('2026-10-01') }),
-    carte({ id: 'eclair', name: 'électhor', estimatedPrice: estime(2), addedAt: new Date('2026-12-01') }),
+    carte({ id: 'eclair', name: 'électhor', estimatedPrice: estime(2), addedAt: new Date('2026-12-01'), quantity: 2 }),
   ]);
+  const tri = (critere: CritereTri, sens: SensTri): Tri => ({ critere, sens });
 
   it('les plus chères : prix affiché décroissant, sans prix à la fin, puis par nom', () => {
-    expect(ids(trier(cartes, 'prix'))).toEqual(['verifiee', 'egale', 'chere', 'eclair', 'sans-prix']);
+    expect(ids(trier(cartes, tri('prix', 'desc')))).toEqual(['verifiee', 'egale', 'chere', 'eclair', 'sans-prix']);
   });
 
-  it('les plus récentes : date d’ajout décroissante', () => {
-    expect(ids(trier(cartes, 'recent'))).toEqual(['sans-prix', 'verifiee', 'eclair', 'chere', 'egale']);
+  it('les moins chères : prix croissant, les cartes sans prix toujours à la fin', () => {
+    expect(ids(trier(cartes, tri('prix', 'asc')))).toEqual(['eclair', 'egale', 'chere', 'verifiee', 'sans-prix']);
+  });
+
+  it('les plus récentes, puis les plus anciennes : date d’ajout', () => {
+    expect(ids(trier(cartes, tri('recent', 'desc')))).toEqual(['sans-prix', 'verifiee', 'eclair', 'chere', 'egale']);
+    expect(ids(trier(cartes, tri('recent', 'asc')))).toEqual(['egale', 'chere', 'eclair', 'verifiee', 'sans-prix']);
   });
 
   it('de A à Z : ordre français, sans tenir compte des accents ni des majuscules', () => {
-    expect(ids(trier(cartes, 'nom'))).toEqual(['sans-prix', 'egale', 'chere', 'eclair', 'verifiee']);
+    expect(ids(trier(cartes, tri('nom', 'asc')))).toEqual(['sans-prix', 'egale', 'chere', 'eclair', 'verifiee']);
+  });
+
+  it('de Z à A : l’ordre inverse', () => {
+    expect(ids(trier(cartes, tri('nom', 'desc')))).toEqual(['verifiee', 'eclair', 'chere', 'egale', 'sans-prix']);
+  });
+
+  it('par quantité, toutes versions comprises, puis par nom de A à Z', () => {
+    expect(ids(trier(cartes, tri('quantite', 'desc')))).toEqual(['chere', 'eclair', 'sans-prix', 'egale', 'verifiee']);
+    expect(ids(trier(cartes, tri('quantite', 'asc')))).toEqual(['sans-prix', 'egale', 'verifiee', 'eclair', 'chere']);
+    const versions = groupes([
+      carte({ id: 'x_normal', tcgdexId: 'x', name: 'Abra', quantity: 2 }),
+      carte({ id: 'x_reverse', tcgdexId: 'x', name: 'Abra', variant: 'reverse', quantity: 2 }),
+      carte({ id: 'y', name: 'Zarbi', quantity: 3 }),
+    ]);
+    expect(ids(trier(versions, tri('quantite', 'desc')))).toEqual(['x', 'y']);
   });
 
   it('à nom égal, par numéro dans l’ordre naturel', () => {
@@ -187,7 +215,7 @@ describe('trier', () => {
       carte({ id: 'n10', name: 'Pikachu', localId: '10' }),
       carte({ id: 'n9', name: 'Pikachu', localId: '9' }),
     ]);
-    expect(ids(trier(memeNom, 'nom'))).toEqual(['n9', 'n10']);
+    expect(ids(trier(memeNom, tri('nom', 'asc')))).toEqual(['n9', 'n10']);
   });
 
   it('classe une carte au prix de sa version la plus chère', () => {
@@ -196,13 +224,29 @@ describe('trier', () => {
       carte({ id: 'x_reverse', tcgdexId: 'x', name: 'Abra', variant: 'reverse', estimatedPrice: estime(9) }),
       carte({ id: 'y', name: 'Zarbi', estimatedPrice: estime(5) }),
     ]);
-    expect(ids(trier(versions, 'prix'))).toEqual(['x', 'y']);
+    expect(ids(trier(versions, TRI_PAR_DEFAUT))).toEqual(['x', 'y']);
   });
 
   it('ne modifie pas la liste reçue', () => {
     const copie = [...cartes];
-    trier(cartes, 'prix');
+    trier(cartes, tri('prix', 'asc'));
     expect(cartes).toEqual(copie);
+  });
+});
+
+describe('libelleTri', () => {
+  it('dit le sens avec des mots propres au critère', () => {
+    expect(libelleTri(TRI_PAR_DEFAUT)).toBe('Les plus chères');
+    expect(libelleTri({ critere: 'nom', sens: 'desc' })).toBe('De Z à A');
+    expect(libelleTri({ critere: 'quantite', sens: 'asc' })).toBe('Les moins nombreuses');
+  });
+
+  it('propose chaque critère dans ses deux sens, le plus courant d’abord', () => {
+    for (const critere of CRITERES_TRI) {
+      expect([...SENS_DU_CRITERE[critere]].sort()).toEqual(['asc', 'desc']);
+    }
+    expect(SENS_DU_CRITERE.nom[0]).toBe('asc');
+    expect(SENS_DU_CRITERE.prix[0]).toBe('desc');
   });
 });
 

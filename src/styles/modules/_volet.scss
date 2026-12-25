@@ -1,51 +1,17 @@
-// Module volet : bloc repliable ouvert par un bouton (filtres et tri de la collection,
-// E6-09). Le bouton est une `puce` avec `aria-expanded` ; un seul volet ouvert à la fois.
+// Module volet : bloc repliable sous la barre `outils` (filtres et tri de la collection,
+// E6-09, E6-10). Un seul volet ouvert à la fois.
 
-.volets {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--esp);
-}
-
-.volet {
-  min-height: var(--cible);
-}
-
-.volet[aria-expanded='true'] {
-  background: var(--action-doux);
-  border-color: var(--action);
-}
-
-// Nombre de filtres choisis, sur le bouton « Filtres ».
-.volet__nombre {
-  min-width: 22px;
-  height: 22px;
-  padding: 0 6px;
-  display: inline-grid;
-  place-items: center;
-  background: var(--action);
-  color: var(--action-texte);
-  font-size: 0.8125rem;
-  font-weight: 700;
-}
-
-.volet__chevron {
-  transition: transform 0.15s;
-}
-
-.volet[aria-expanded='true'] .volet__chevron {
-  transform: rotate(180deg);
-}
-
-// Contenu du volet : il reste dans la barre collante de la page, d'où sa hauteur bornée.
+// Contenu du volet : il reste dans la barre collante de la page. Sa hauteur est bornée par
+// la zone de contenu (layout `l-cartes`), pas par la fenêtre : il ne passe plus sous la
+// navigation du bas, et il défile seul.
 .volet__contenu {
-  grid-column: 1 / -1;
+  flex: 0 1 auto;
+  min-height: 0;
   display: grid;
   gap: calc(var(--esp) * 2);
-  max-height: 55vh;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: calc(var(--esp) * 2);
+  padding: calc(var(--esp) * 2) calc(var(--esp) * 2) 0;
   background: var(--panneau);
   border: 1px solid var(--trait);
 }
@@ -69,10 +35,16 @@
   margin: 0;
 }
 
+// Pied (« Tout effacer », « Voir les cartes ») collé en bas du volet : toujours à portée.
 .volet__pied {
+  position: sticky;
+  bottom: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--esp);
+  padding: var(--esp) 0 calc(var(--esp) * 2);
+  background: var(--panneau);
+  border-top: 1px solid var(--trait);
 }
