@@ -28,7 +28,9 @@ carte TCGdex → ajout en collection avec estimation de prix. Dépôt **public**
 - Récupérer les évolutions de `main` sur une branche : **toujours par un rebase**, jamais
   par un merge.
 - Fusionner une feature dans `main` : **toujours en squash, en avance rapide** (un seul
-  commit `chore: fusionner …` au-dessus de `main`, après rebase).
+  commit `chore: fusionner …` au-dessus de `main`, après rebase). Si la feature change ce que
+  voit l'utilisateur, ce commit porte une ligne `Nouveauté : …` par nouveauté, écrite pour
+  l'enfant : c'est elle qui alimente la modale des nouveautés ([ADR 0037](docs/adr/0037-mise-a-jour-et-nouveautes.md)).
 - Toute décision structurante → nouvel ADR dans `docs/adr/`. Poser la question à
   l'utilisateur plutôt que deviner.
 - Suivi : mettre à jour le statut dans le backlog et la fiche dans `docs/tasks/` au début et

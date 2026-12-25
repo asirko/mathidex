@@ -1,7 +1,7 @@
-/**
- * Version de l'application, injectée au build par `--define` (voir la CI).
- * En local, « dev ».
- */
-declare const APP_VERSION: string | undefined;
+import { VERSION_FRONT } from './nouveautes/journal';
 
-export const appVersion: string = typeof APP_VERSION === 'string' ? APP_VERSION : 'dev';
+/**
+ * Version de l'application : dernier commit qui change le front, tirée de git au build par
+ * `scripts/nouveautes.mjs` (ADR 0037). « dev » sans historique git.
+ */
+export const appVersion: string = VERSION_FRONT.libelle;

@@ -1,0 +1,33 @@
+<dialog
+  #dialogueNouveautes
+  class="dialogue panneau"
+  aria-labelledby="titre-nouveautes"
+  (cancel)="fermerNouveautes()"
+>
+  <h2 id="titre-nouveautes">Quoi de neuf ?</h2>
+  <p class="dialogue__texte discret">Depuis ta dernière visite :</p>
+  <ul class="dialogue__liste">
+    @for (texte of nouveautes.textes(); track $index) {
+      <li>{{ texte }}</li>
+    }
+  </ul>
+  <div class="dialogue__actions">
+    <button class="bouton" type="button" (click)="fermerNouveautes()">Super !</button>
+  </div>
+</dialog>
+
+<dialog
+  #dialogueMiseAJour
+  class="dialogue panneau"
+  aria-labelledby="titre-mise-a-jour"
+  aria-describedby="texte-mise-a-jour"
+  (cancel)="$event.preventDefault()"
+>
+  <h2 id="titre-mise-a-jour">Nouvelle version</h2>
+  <p id="texte-mise-a-jour" class="dialogue__texte discret">
+    Une nouvelle version de Mathidex est arrivée. L'appli va se relancer pour l'installer.
+  </p>
+  <div class="dialogue__actions">
+    <button class="bouton" type="button" (click)="mettreAJour()">Mettre à jour</button>
+  </div>
+</dialog>

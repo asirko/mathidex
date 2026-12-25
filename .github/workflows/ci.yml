@@ -16,7 +16,10 @@ jobs:
       # Au niveau du job : lint, test et build génèrent tous la config.
       FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
     steps:
+      # Historique complet : journal des nouveautés et version du front (ADR 0037).
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-node@v7
         with:
@@ -33,11 +36,9 @@ jobs:
       - run: npm run lint
       - run: npm test -- --watch=false
       - run: npm run test:rules
-      - name: Build (version = date + commit)
-        run: |
-          VERSION="$(TZ=Europe/Paris date +'%d/%m %H:%M') · ${GITHUB_SHA::7}"
-          echo "Version : $VERSION"
-          npm run build -- --define "APP_VERSION=\"$VERSION\""
+      # Version = dernier commit qui touche le front ; ngsw.json daté de ce commit, pour qu'une
+      # fusion sans impact sur le front ne déclenche aucune mise à jour (ADR 0037).
+      - run: npm run build
 
       - uses: actions/upload-artifact@v7
         with:

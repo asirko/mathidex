@@ -69,3 +69,5 @@ claude-ecriture*.json
 
 # Clés API : JAMAIS versionnées (ADR 0014). Config générée par scripts/firebase-config.mjs.
 /src/environments/firebase-config.ts
+# Journal des nouveautés et version du front, générés depuis git par scripts/nouveautes.mjs (ADR 0037).
+/src/app/core/nouveautes/journal.ts

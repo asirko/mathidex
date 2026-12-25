@@ -28,6 +28,7 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 | E0-11 | Shell de l'app : layout tablette (portrait/paysage), navigation, thème | E0-01, D-02 | ✅ |
 | E0-12 | Charger Firebase à la demande (routes lazy) pour respecter le budget de 500 kB → [ADR 0026](../adr/0026-firebase-a-la-demande.md) | E4-02 | ✅ |
 | E0-13 | Émulateurs par copie du dépôt ([ADR 0029](../adr/0029-ports-emulateurs-par-copie.md)) : créneau de ports libre choisi au lancement, app, seed et tests des règles alignés, `npm run emulators:stop` qui arrête les orphelins | E0-07 | ✅ |
+| E0-14 | Mise à jour annoncée et nouveautés ([ADR 0037](../adr/0037-mise-a-jour-et-nouveautes.md)) : modale avant de recharger, modale des nouveautés depuis la dernière visite (lignes `Nouveauté :` des commits), aucune mise à jour pour une fusion sans impact sur le front | E0-02 | ✅ |
 
 ## D — Design (dans une session/discussion séparée)
 
@@ -186,7 +187,7 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 | E6-07 | Vue « séries » : progression par bloc et par série, cartes manquantes (listes TCGdex) | E6-04, E5-03 | ✅ |
 | E6-08 | Plusieurs versions d'une carte : vignette regroupée, quantité par version, « Ajouter une version » sur la fiche → [ADR 0032](../adr/0032-versions-d-une-carte.md) | E6-05 | ✅ |
 | E6-09 | Filtres (type, variante, rareté) et tris en blocs repliables sur la page collection ; type, rareté et catégorie recopiés dans la carte, cartes existantes reprises → [ADR 0034](../adr/0034-details-tcgdex-dans-la-carte.md) | E6-04, E8-03 | ✅ |
-| E6-10 | Barre recherche + filtres + tri sur une ligne, filtres actifs en puces ; volet borné à la zone de contenu ; tri par critère et sens (prix, date, nom, quantité) ; filtres extension, doubles, plage de prix → [ADR 0035](../adr/0035-tri-avec-sens-et-filtres-de-carte.md) | E6-09 | ✅ |
+| E6-10 | Barre recherche + filtres + tri sur une ligne, filtres actifs en puces ; volet borné à la zone de contenu ; tri par critère et sens (prix, date, nom, quantité) ; filtres extension, doubles, plage de prix → [ADR 0037](../adr/0035-tri-avec-sens-et-filtres-de-carte.md) | E6-09 | ✅ |
 | E6-11 | Exemplaires en tableau sur la fiche (version, état, quantité éditables, corbeille, « Ajouter une version ») ; un document par ligne, id aléatoire, doublons permis → [ADR 0036](../adr/0036-exemplaires-en-lignes.md) | E6-08 | ✅ |
 
 ## E7 — Flux de scan complet

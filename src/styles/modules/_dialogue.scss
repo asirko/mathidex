@@ -24,3 +24,13 @@
   justify-content: flex-end;
   gap: calc(var(--esp) * 1.5);
 }
+
+// Liste à puces dans un dialogue (nouveautés), qui défile si elle est longue.
+.dialogue__liste {
+  max-height: 50vh;
+  overflow-y: auto;
+  margin: 0 0 calc(var(--esp) * 3);
+  padding-left: calc(var(--esp) * 2.5);
+  display: grid;
+  gap: var(--esp);
+}

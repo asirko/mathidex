@@ -184,6 +184,27 @@ peut pas déployer les règles Firestore.
 
 Adresse : https://mathidex-5c8e4.web.app
 
+### Mises à jour et nouveautés
+
+Quand une nouvelle version est déployée, l'app ouverte affiche « Nouvelle version » et se
+recharge au clic sur « Mettre à jour ». Au lancement suivant, une modale liste les nouveautés
+parues depuis la dernière visite ([ADR 0037](docs/adr/0037-mise-a-jour-et-nouveautes.md)).
+
+Les nouveautés viennent des lignes `Nouveauté :` du commit `chore: fusionner …`, écrites
+pour l'enfant, une par nouveauté :
+
+```
+chore: fusionner E6-09 (filtres et tris repliables de la collection)
+
+- feat(collection): filtres et tris dans des volets repliables
+
+Nouveauté : Tu peux filtrer ta collection par type, rareté et catégorie.
+```
+
+Une fusion qui ne touche pas le front (doc, scripts, CI, règles Firestore) produit le même
+build : le service worker ne voit aucune nouvelle version, aucune modale ne s'affiche. La
+version affichée (« 25/12 14:03 · abc1234 ») est celle du dernier commit qui touche le front.
+
 ### Protection de la branche `main`
 
 `main` est protégée par deux rulesets GitHub (Settings → Rules → Rulesets) :
@@ -280,7 +301,8 @@ illisibles pour Claude.
 
 - 🚨 **Aucune clé API, d'aucune sorte, n'est jamais versionnée**
   ([ADR 0014](docs/adr/0014-aucune-cle-api-versionnee.md)). `src/environments/firebase-config.ts`
-  est généré par `npm run config:firebase` (lancé avant `start`, `build`, `test`, `lint`) à
+  est généré par `npm run config:firebase` (lancé avant `start`, `build`, `test`, `lint`, avec le
+  journal des nouveautés) à
   partir de la variable `FIREBASE_API_KEY` ou du fichier `.env` local, tous deux hors dépôt :
 
   ```
