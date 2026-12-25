@@ -46,3 +46,4 @@ Modèle : [`template.md`](template.md).
 | [0037](0037-mise-a-jour-et-nouveautes.md) | Mise à jour annoncée par une modale, nouveautés tirées des lignes `Nouveauté :` des commits, version du service worker figée tant que le front ne change pas | Acceptée |
 | [0038](0038-demarrage-rapide-et-hors-ligne.md) | Démarrage rapide et hors ligne : cache Firestore persistant vidé à la déconnexion, session et collection retenue ouvertes avant le contrôle, images TCGdex en cache | Acceptée |
 | [0039](0039-changer-role-membre.md) | Le propriétaire change le rôle d'un membre (éditeur ↔ lecteur) sans le réinviter | Acceptée |
+| [0040](0040-connexion-de-test-emulateurs.md) | Connexion de test par compte fictif sur les émulateurs (boutons, `?compteTest=`), absente du build de production et vérifiée après le build | Acceptée |

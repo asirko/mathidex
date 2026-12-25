@@ -96,6 +96,10 @@
                 {
                   "replace": "src/environments/environment.ts",
                   "with": "src/environments/environment.development.ts"
+                },
+                {
+                  "replace": "src/environments/connexion-test.ts",
+                  "with": "src/environments/connexion-test.development.ts"
                 }
               ]
             }

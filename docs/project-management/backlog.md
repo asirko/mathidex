@@ -50,6 +50,7 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 | E1-05 | Protection de la branche `main` (CI obligatoire) | E1-02 | ✅ |
 | E1-06 | Accès de Claude à Firestore en production ([ADR 0027](../adr/0027-acces-firestore-production.md)) : comptes de service `claude-lecture` (Lecteur Cloud Datastore) et `claude-ecriture` (Utilisateur Cloud Datastore), clés hors du dépôt ; script `npm run firestore` (lire, écrire sur accord) | E1-03 | ✅ |
 | E1-07 | `node_modules` partagé entre worktrees par version du lockfile ([ADR 0030](../adr/0030-node-modules-partage-worktrees.md)) : script `npm run deps` (jonction, `--local`, `--nettoyer`) | E1-02 | ✅ |
+| E1-08 | Connexion de test sur les émulateurs (un bouton par compte fictif, `/connexion?compteTest=`), absente du build de production et vérifiée après `npm run build` ; cartes de test dans le seed → [ADR 0040](../adr/0040-connexion-de-test-emulateurs.md) | E4-03 | ✅ |
 
 ## E2 — Domaine personnalisé (actions manuelles)
 

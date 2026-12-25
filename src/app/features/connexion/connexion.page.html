@@ -36,4 +36,8 @@
   </button>
 
   <p class="l-connexion__note discret">Seuls les comptes de la famille peuvent entrer.</p>
+
+  @if (connexionTest; as composant) {
+    <ng-container *ngComponentOutlet="composant" />
+  }
 </main>

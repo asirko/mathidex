@@ -17,6 +17,8 @@ export interface AuthFirebase {
   surChangement(cb: (utilisateur: User | null) => void): () => void;
   /** Popup Google ; renvoie l'utilisateur connecté. */
   connexionGoogle(): Promise<User>;
+  /** Connexion par un jeton Google : la connexion de test des émulateurs (ADR 0040). */
+  connexionJeton(jeton: string): Promise<User>;
   deconnexion(): Promise<void>;
   /** Arrête Firestore et efface son cache local (ADR 0038) : la page doit être rechargée. */
   viderCacheLocal(): Promise<void>;
@@ -44,6 +46,7 @@ export const AUTH_FIREBASE = new InjectionToken<AuthFirebase>('AUTH_FIREBASE', {
           cb(null);
         }),
       connexionGoogle: async () => (await api()).connexionGoogle(),
+      connexionJeton: async (jeton) => (await api()).connexionJeton(jeton),
       deconnexion: async () => (await api()).deconnexion(),
       viderCacheLocal: async () => (await api()).viderCacheLocal(),
     };
@@ -124,7 +127,19 @@ export class AuthService {
    * si la connexion ou le contrôle échoue (réseau…) ; la session reste alors ouverte, et un
    * nouvel appel relance seulement le contrôle.
    */
-  async seConnecter(): Promise<boolean> {
+  seConnecter(): Promise<boolean> {
+    return this.connecterAvec(() => this.firebase.connexionGoogle());
+  }
+
+  /**
+   * Comme `seConnecter`, avec un jeton Google au lieu de la popup : la connexion de test
+   * des émulateurs (ADR 0040), même contrôle d'accès.
+   */
+  seConnecterAvecJeton(jeton: string): Promise<boolean> {
+    return this.connecterAvec(() => this.firebase.connexionJeton(jeton));
+  }
+
+  private async connecterAvec(ouvrir: () => Promise<User>): Promise<boolean> {
     this._refus.set(null);
     const actuel = this._utilisateur();
     if (actuel && this._acces() === 'echec') return this.controlerConnexion(actuel);
@@ -132,7 +147,7 @@ export class AuthService {
     let utilisateur: User;
     this.connexionEnCours = true;
     try {
-      utilisateur = await this.firebase.connexionGoogle();
+      utilisateur = await ouvrir();
     } catch (erreur) {
       if (estAnnulationConnexion(erreur)) return false;
       throw erreur;

@@ -64,6 +64,10 @@ describe('AuthService', () => {
         notifier(mathis);
         return mathis;
       }),
+      connexionJeton: vi.fn(async () => {
+        notifier(mathis);
+        return mathis;
+      }),
       deconnexion: vi.fn(async () => notifier(null)),
       viderCacheLocal: vi.fn(async () => undefined),
     };
@@ -140,6 +144,30 @@ describe('AuthService', () => {
       await attendre();
       expect(api.deconnexion).not.toHaveBeenCalled();
       expect(auth.refus()).toBeNull();
+    });
+  });
+
+  describe('seConnecterAvecJeton', () => {
+    it("connecte par le jeton, sans popup, avec le même contrôle d'accès", async () => {
+      const auth = creer();
+      notifier(null);
+      await expect(auth.seConnecterAvecJeton('{"sub":"x"}')).resolves.toBe(true);
+      expect(api.connexionJeton).toHaveBeenCalledWith('{"sub":"x"}');
+      expect(api.connexionGoogle).not.toHaveBeenCalled();
+      expect(mesCollections).toHaveBeenCalledOnce();
+      expect(auth.connecte()).toBe(true);
+    });
+
+    it('refuse aussi un compte hors liste blanche', async () => {
+      api.connexionJeton.mockImplementation(async () => {
+        notifier(intrus);
+        return intrus;
+      });
+      mesCollections.mockRejectedValue(REFUS);
+      const auth = creer();
+      notifier(null);
+      await expect(auth.seConnecterAvecJeton('{}')).resolves.toBe(false);
+      expect(auth.refus()).toEqual({ email: 'intrus@example.com' });
     });
   });
 

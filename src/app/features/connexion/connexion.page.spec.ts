@@ -1,8 +1,9 @@
-import { signal } from '@angular/core';
+import { Component, Type, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 
 import { AuthService } from '../../core/auth.service';
+import { CONNEXION_TEST } from '../../core/connexion-test';
 import { ConnexionPage } from './connexion.page';
 import { messageCompteNonAutorise, messageErreurConnexion } from './message-erreur';
 
@@ -46,11 +47,15 @@ describe('ConnexionPage', () => {
   let seConnecter: ReturnType<typeof vi.fn>;
   let navigateByUrl: ReturnType<typeof vi.fn>;
 
-  function creer(retour?: string): { fixture: ComponentFixture<ConnexionPage>; el: HTMLElement } {
+  function creer(
+    retour?: string,
+    connexionTest: Type<unknown> | null = null,
+  ): { fixture: ComponentFixture<ConnexionPage>; el: HTMLElement } {
     TestBed.configureTestingModule({
       providers: [
         { provide: AuthService, useValue: { connecte, refus, seConnecter } },
         { provide: Router, useValue: { navigateByUrl } },
+        { provide: CONNEXION_TEST, useValue: connexionTest },
       ],
     });
     const fixture = TestBed.createComponent(ConnexionPage);
@@ -67,6 +72,18 @@ describe('ConnexionPage', () => {
     refus = signal(null);
     seConnecter = vi.fn(async () => true);
     navigateByUrl = vi.fn(async () => true);
+  });
+
+  it('n’affiche aucune connexion de test en production', () => {
+    const { el } = creer();
+    expect(el.textContent).not.toContain('test');
+  });
+
+  it('affiche le bloc de connexion de test sur les émulateurs', () => {
+    @Component({ selector: 'app-bloc-test', template: '<p>bloc de test</p>' })
+    class BlocTest {}
+    const { el } = creer(undefined, BlocTest);
+    expect(el.textContent).toContain('bloc de test');
   });
 
   it('propose de se connecter avec Google, sans erreur affichée', () => {

@@ -1,5 +1,12 @@
 import { inject } from '@angular/core';
-import { Auth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from '@angular/fire/auth';
+import {
+  Auth,
+  GoogleAuthProvider,
+  onAuthStateChanged,
+  signInWithCredential,
+  signInWithPopup,
+  signOut,
+} from '@angular/fire/auth';
 import { Firestore, clearIndexedDbPersistence, terminate } from '@angular/fire/firestore';
 
 import type { AuthFirebase } from './auth.service';
@@ -16,6 +23,8 @@ export function authFirebase(): AuthFirebase {
       fournisseur.setCustomParameters({ prompt: 'select_account' });
       return (await signInWithPopup(auth, fournisseur)).user;
     },
+    connexionJeton: async (jeton) =>
+      (await signInWithCredential(auth, GoogleAuthProvider.credential(jeton))).user,
     deconnexion: () => signOut(auth),
     viderCacheLocal: async () => {
       // Firestore doit être arrêté avant d'effacer son cache (ADR 0038) : il n'est plus

@@ -10,7 +10,7 @@
     "start": "ng serve",
     "prebuild": "npm run generer",
     "build": "ng build",
-    "postbuild": "node scripts/nouveautes.mjs --ngsw dist/mathidex/browser/ngsw.json",
+    "postbuild": "node scripts/nouveautes.mjs --ngsw dist/mathidex/browser/ngsw.json && node scripts/verifier-build.mjs dist/mathidex/browser",
     "prewatch": "npm run generer",
     "watch": "ng build --watch --configuration development",
     "pretest": "npm run generer",

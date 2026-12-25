@@ -71,6 +71,12 @@ est simulée : la popup de l'émulateur Auth propose les comptes fictifs créés
 | `lecteur@example.com` | autorisé, `viewer` de la collection « Démo » |
 | `intrus@example.com` | hors liste blanche : message « compte non autorisé » |
 
+Sans popup, l'écran de connexion propose aussi un bouton par compte fictif, et
+`/connexion?compteTest=proprietaire` (ou `lecteur`, `intrus`) connecte le compte à
+l'ouverture ([ADR 0040](docs/adr/0040-connexion-de-test-emulateurs.md)). Ce bloc n'existe
+que sur les émulateurs : `npm run build` échoue s'il en trouve une trace dans le build de
+production. Le seed met aussi quelques cartes de 151 dans « Démo », dont des cartes spéciales.
+
 On peut aussi créer d'autres comptes dans la popup, puis leur document
 `allowedUsers/<e-mail en minuscules>` et une collection dans l'interface de l'émulateur
 (http://localhost:4000, voir [Collections et membres](#collections-et-membres)). Les données

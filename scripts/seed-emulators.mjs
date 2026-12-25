@@ -33,6 +33,19 @@ const COLLECTION = {
   members: { 'test-proprietaire': 'owner', 'test-lecteur': 'viewer' },
 };
 
+/**
+ * Cartes fictives de la collection « Démo » : 151 (165 officielles), dont des cartes
+ * spéciales numérotées après 165 (ADR 0039), pour vérifier les vues (ADR 0040).
+ */
+const CARTES = [
+  ['001', 'Bulbizarre', 'normal', 1],
+  ['004', 'Salamèche', 'reverse', 2],
+  ['025', 'Pikachu', 'normal', 3],
+  ['166', 'Bulbizarre', 'holo', 1],
+  ['199', 'Dracaufeu-ex', 'holo', 1],
+  ['200', 'Tortank-ex', 'holo', 1],
+];
+
 async function appeler(url, options) {
   const reponse = await fetch(url, { headers: ENTETES, ...options });
   if (!reponse.ok) {
@@ -76,8 +89,29 @@ function champs(objet) {
 }
 
 async function ecrire(chemin, donnees) {
+  await ecrireChamps(chemin, champs(donnees));
+}
+
+async function ecrireChamps(chemin, fields) {
   const url = `${FIRESTORE}/v1/projects/${PROJET}/databases/(default)/documents/${chemin}`;
-  await appeler(url, { method: 'PATCH', body: JSON.stringify({ fields: champs(donnees) }) });
+  await appeler(url, { method: 'PATCH', body: JSON.stringify({ fields }) });
+}
+
+/** Une carte de la collection, au format REST (modèle CLAUDE.md, ADR 0036). */
+function champsCarte([localId, nom, variant, quantite]) {
+  const tcgdexId = `sv03.5-${localId}`;
+  return {
+    tcgdexId: { stringValue: tcgdexId },
+    setId: { stringValue: 'sv03.5' },
+    localId: { stringValue: localId },
+    name: { stringValue: nom },
+    imageUrl: { stringValue: `https://assets.tcgdex.net/fr/sv/sv03.5/${localId}` },
+    variant: { stringValue: variant },
+    quantity: { integerValue: String(quantite) },
+    addedAt: { timestampValue: '2026-12-01T10:00:00Z' },
+    estimatedPrice: { nullValue: null },
+    priceHistory: { arrayValue: {} },
+  };
 }
 
 try {
@@ -85,6 +119,10 @@ try {
   for (const email of AUTORISES) await ecrire(`allowedUsers/${encodeURIComponent(email)}`, {});
   const { id, ...collection } = COLLECTION;
   await ecrire(`collections/${id}`, collection);
+  // Id fixe : relancer le seed remet les mêmes cartes au lieu d'en ajouter.
+  for (const carte of CARTES) {
+    await ecrireChamps(`collections/${id}/cards/seed-sv03.5-${carte[0]}`, champsCarte(carte));
+  }
 } catch (erreur) {
   console.error(
     `Seed impossible (les émulateurs tournent-ils ? npm run emulators)\n${erreur.message}`,
@@ -99,3 +137,5 @@ for (const { email } of COMPTES) {
 console.log(
   `  collection « ${COLLECTION.name} » (collections/${COLLECTION.id}) : propriétaire + lecteur`,
 );
+console.log(`  ${CARTES.length} cartes de 151 dans « ${COLLECTION.name} », dont des spéciales`);
+console.log('Connexion sans popup : http://localhost:4200/connexion?compteTest=proprietaire');
