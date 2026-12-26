@@ -1,7 +1,8 @@
 rules_version = '2';
 
 // Voir docs/adr/0003-liste-blanche-allowedusers.md, docs/adr/0017-collections-et-membres.md
-// docs/adr/0024-invitations-par-lien.md et docs/adr/0039-changer-role-membre.md
+// docs/adr/0024-invitations-par-lien.md, docs/adr/0039-changer-role-membre.md et
+// docs/adr/0043-transfert-de-propriete.md
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -157,6 +158,23 @@ service cloud.firestore {
         && ownerCount(request.resource.data.members) == ownerCount(resource.data.members);
     }
 
+    // Transfert de propriété par le owner (ADR 0043) : exactement deux clés de `members`
+    // changées, la sienne qui passe à editor et une autre. Le nombre de owner restant le même,
+    // l'autre devient owner : il y a toujours un seul propriétaire, rien d'autre ne change.
+    function transfersOwnership() {
+      let membres = request.resource.data.members.diff(resource.data.members);
+      return isAllowed()
+        && roleIn(resource.data) == 'owner'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members'])
+        && membres.changedKeys().size() == 2
+        && request.auth.uid in membres.changedKeys()
+        && membres.addedKeys().size() == 0
+        && membres.removedKeys().size() == 0
+        && request.resource.data.members[request.auth.uid] == 'editor'
+        && request.resource.data.members.values().hasOnly(['owner', 'editor', 'viewer'])
+        && ownerCount(request.resource.data.members) == ownerCount(resource.data.members);
+    }
+
     // ---------------------------------------------------------------------------------------
     // Chemins
     // ---------------------------------------------------------------------------------------
@@ -239,12 +257,13 @@ service cloud.firestore {
     }
 
     // Collections : lecture par les membres. Écriture seulement pour accepter une invitation
-    // ou, pour le owner, retirer un membre ou changer son rôle. La requête « mes collections »
-    // doit filtrer sur members.<uid> (in ['owner', 'editor', 'viewer']).
+    // ou, pour le owner, retirer un membre, changer son rôle ou donner la collection. La requête
+    // « mes collections » doit filtrer sur members.<uid> (in ['owner', 'editor', 'viewer']).
     match /collections/{collectionId} {
       allow get, list: if isAllowed() && isMember(resource.data);
       allow create: if createsAsOwner(collectionId);
-      allow update: if joinsAsMember(collectionId) || removesOneMember() || changesOneRole();
+      allow update: if joinsAsMember(collectionId) || removesOneMember() || changesOneRole()
+        || transfersOwnership();
       allow delete: if false;
 
       // Cartes : lecture par tout membre, écriture par owner et editor.

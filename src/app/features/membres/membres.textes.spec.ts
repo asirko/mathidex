@@ -1,4 +1,4 @@
-import { donneesPartageMembre, texteRetrait } from './membres.textes';
+import { donneesPartageMembre, texteRetrait, texteTransfert } from './membres.textes';
 
 describe('textes de la page Membres', () => {
   it('partage le lien avec le rôle en français', () => {
@@ -14,6 +14,12 @@ describe('textes de la page Membres', () => {
   it('explique le retrait', () => {
     expect(texteRetrait('Mamie')).toBe(
       'Mamie ne verra plus la collection. Pour revenir, il lui faudra une nouvelle invitation.',
+    );
+  });
+
+  it('explique le transfert', () => {
+    expect(texteTransfert('Maman')).toBe(
+      'Maman deviendra propriétaire. Tu deviendras éditeur et ne pourras plus gérer les membres.',
     );
   });
 });

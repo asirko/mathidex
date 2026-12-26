@@ -49,3 +49,4 @@ Modèle : [`template.md`](template.md).
 | [0040](0040-connexion-de-test-emulateurs.md) | Connexion de test par compte fictif sur les émulateurs (boutons, `?compteTest=`), absente du build de production et vérifiée après le build | Acceptée |
 | [0041](0041-cartes-speciales-comptees-a-part.md) | Cartes spéciales des séries (après le total imprimé) toutes affichées et comptées à part de la progression principale | Acceptée |
 | [0042](0042-saisie-prix-verifie.md) | Prix vérifié saisi par ligne : bouton du prix sous la version dans le tableau, retour au prix Cardmarket | Acceptée |
+| [0043](0043-transfert-de-propriete.md) | Transfert de propriété par le propriétaire seul, en une écriture, confirmation en deux temps | Acceptée |

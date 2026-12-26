@@ -1,6 +1,6 @@
-import { signal } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
 import { AuthService } from '../../core/auth.service';
@@ -34,10 +34,14 @@ function invitation(jeton: string, champs: Partial<Invitation> = {}): Invitation
   };
 }
 
+@Component({ template: 'Collection' })
+class CollectionFactice {}
+
 describe('MembresPage', () => {
   let membres: Membre[];
   let liste: Invitation[];
   let membresService: Record<string, ReturnType<typeof vi.fn>>;
+  let recharger: ReturnType<typeof vi.fn>;
   let invitations: Record<string, ReturnType<typeof vi.fn>>;
   let writeText: ReturnType<typeof vi.fn>;
   let share: ReturnType<typeof vi.fn> | undefined;
@@ -48,10 +52,13 @@ describe('MembresPage', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: AuthService, useValue: { utilisateur: signal(papa) } },
-        { provide: CollectionActiveService, useValue: { active: signal(mathis) } },
+        { provide: CollectionActiveService, useValue: { active: signal(mathis), recharger } },
         { provide: MembresService, useValue: membresService },
         { provide: InvitationService, useValue: invitations },
-        provideRouter([{ path: 'membres', component: MembresPage }]),
+        provideRouter([
+          { path: 'membres', component: MembresPage },
+          { path: 'collection', component: CollectionFactice },
+        ]),
       ],
     });
     const harness = await RouterTestingHarness.create('/membres');
@@ -96,7 +103,9 @@ describe('MembresPage', () => {
         membres = membres.filter((m) => m.uid !== uid);
       }),
       changerRole: vi.fn(async () => undefined),
+      transferer: vi.fn(async () => undefined),
     };
+    recharger = vi.fn(async () => undefined);
     invitations = {
       mesInvitations: vi.fn(async () => liste),
       inviterMembre: vi.fn(async () => {
@@ -209,6 +218,61 @@ describe('MembresPage', () => {
     expect(zone.querySelector('[role="alert"]')?.textContent).toContain(
       "tu n'es pas propriétaire",
     );
+  });
+
+  it('propose de donner la collection à chaque autre membre, pas à soi', async () => {
+    const { el } = await demarrer();
+    const liens = boutons(section(el, 'titre-membres'), 'Donner la collection…');
+    expect(liens.map((b) => b.getAttribute('aria-label'))).toEqual([
+      'Donner la collection à Maman',
+      'Donner la collection à Mamie',
+    ]);
+  });
+
+  it('donne la collection après confirmation, puis revient à la collection', async () => {
+    const { el, rafraichir } = await demarrer();
+    const zone = () => section(el, 'titre-membres');
+    boutons(zone(), 'Donner la collection…')[0].click();
+    await rafraichir();
+    expect(texte(zone())).toContain(
+      'Maman deviendra propriétaire. Tu deviendras éditeur et ne pourras plus gérer les membres.',
+    );
+    boutons(zone(), 'Garder')[0].click();
+    await rafraichir();
+    expect(membresService['transferer']).not.toHaveBeenCalled();
+    expect(texte(zone())).not.toContain('deviendra propriétaire');
+
+    boutons(zone(), 'Donner la collection…')[0].click();
+    await rafraichir();
+    boutons(zone(), 'Donner').find((b) => texte(b) === 'Donner')!.click();
+    await rafraichir();
+    expect(membresService['transferer']).toHaveBeenCalledWith('mathis', 'papa', 'maman');
+    expect(recharger).toHaveBeenCalled();
+    expect(TestBed.inject(Router).url).toBe('/collection');
+  });
+
+  it('affiche le refus d’un transfert et reste sur la page', async () => {
+    membresService['transferer'].mockRejectedValue({ code: 'permission-denied' });
+    const { el, rafraichir } = await demarrer();
+    const zone = section(el, 'titre-membres');
+    boutons(zone, 'Donner la collection…')[1].click();
+    await rafraichir();
+    boutons(zone, 'Donner').find((b) => texte(b) === 'Donner')!.click();
+    await rafraichir();
+    expect(zone.querySelector('[role="alert"]')?.textContent).toContain("tu n'es pas propriétaire");
+    expect(recharger).not.toHaveBeenCalled();
+    expect(TestBed.inject(Router).url).toBe('/membres');
+  });
+
+  it('une seule confirmation à la fois : retrait et transfert s’excluent', async () => {
+    const { el, rafraichir } = await demarrer();
+    const zone = () => section(el, 'titre-membres');
+    boutons(zone(), 'Retirer…')[0].click();
+    await rafraichir();
+    boutons(zone(), 'Donner la collection…')[0].click();
+    await rafraichir();
+    expect(texte(zone())).toContain('Mamie deviendra propriétaire');
+    expect(texte(zone())).not.toContain('ne verra plus la collection');
   });
 
   it('liste seulement les invitations « member » en attente de cette collection', async () => {

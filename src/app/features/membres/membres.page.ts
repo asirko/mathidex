@@ -7,7 +7,10 @@ import {
   signal,
 } from '@angular/core';
 
+import { Router } from '@angular/router';
+
 import { classerErreurVerification } from '../../core/acces';
+import { URL_ACCUEIL } from '../../core/auth.guards';
 import { AuthService } from '../../core/auth.service';
 import { CollectionActiveService } from '../../core/collection-active.service';
 import { LIBELLES_ROLE } from '../../data/collections/collections.models';
@@ -24,11 +27,12 @@ import {
   ROLES_INVITATION,
   invitationsMembresEnAttente,
   peutChangerRole,
+  peutRecevoirPropriete,
   peutRetirer,
 } from '../../data/membres/membres.models';
 import { MembresService } from '../../data/membres/membres.service';
 import { texteExpireDans } from '../admin/admin.textes';
-import { donneesPartageMembre, texteRetrait } from './membres.textes';
+import { donneesPartageMembre, texteRetrait, texteTransfert } from './membres.textes';
 
 /** Invitation affichée, avec son lien. */
 interface LigneInvitation {
@@ -67,11 +71,14 @@ export class MembresPage implements OnInit {
   private readonly membresService = inject(MembresService);
   private readonly invitations = inject(InvitationService);
   private readonly navigateur = inject(DOCUMENT).defaultView?.navigator;
+  private readonly router = inject(Router);
 
   protected readonly libellesRole = LIBELLES_ROLE;
   protected readonly rolesInvitation = ROLES_INVITATION;
   protected readonly peutRetirer = peutRetirer;
   protected readonly peutChangerRole = peutChangerRole;
+  protected readonly peutRecevoirPropriete = peutRecevoirPropriete;
+  protected readonly texteTransfert = texteTransfert;
   protected readonly texteRetrait = texteRetrait;
   /** La feuille de partage du système existe (tablette, téléphone). */
   protected readonly partageDisponible = typeof this.navigateur?.share === 'function';
@@ -88,6 +95,10 @@ export class MembresPage implements OnInit {
   /** uid dont le rôle est en train de changer (ADR 0039). */
   protected readonly changementRole = signal<string | null>(null);
   protected readonly erreurRole = signal<{ uid: string; message: string } | null>(null);
+  /** uid à qui donner la collection, en attente de confirmation (ADR 0043). */
+  protected readonly transfertAConfirmer = signal<string | null>(null);
+  protected readonly transfert = signal(false);
+  protected readonly erreurTransfert = signal<string | null>(null);
 
   // Invitation
   protected readonly role = signal<RoleInvite>('viewer');
@@ -128,6 +139,7 @@ export class MembresPage implements OnInit {
 
   protected demanderRetrait(uid: string): void {
     this.erreurRetrait.set(null);
+    this.transfertAConfirmer.set(null);
     this.retraitAConfirmer.set(uid);
   }
 
@@ -168,6 +180,36 @@ export class MembresPage implements OnInit {
     } finally {
       this.changementRole.set(null);
     }
+  }
+
+  protected demanderTransfert(uid: string): void {
+    this.erreurTransfert.set(null);
+    this.retraitAConfirmer.set(null);
+    this.transfertAConfirmer.set(uid);
+  }
+
+  protected annulerTransfert(): void {
+    this.transfertAConfirmer.set(null);
+  }
+
+  /**
+   * Donne la collection à `membre` (ADR 0043). Le rôle de l'utilisateur passe à éditeur :
+   * la liste des collections est relue, puis retour à la collection, cette page étant
+   * réservée au propriétaire.
+   */
+  protected async transferer(membre: Membre): Promise<void> {
+    const uid = this.auth.utilisateur()?.uid;
+    if (this.transfert() || !uid || !this.collection || !peutRecevoirPropriete(membre)) return;
+    this.transfert.set(true);
+    try {
+      await this.membresService.transferer(this.collection.id, uid, membre.uid);
+    } catch (erreur) {
+      this.erreurTransfert.set(messageErreur(erreur));
+      this.transfert.set(false);
+      return;
+    }
+    await this.collections.recharger();
+    await this.router.navigateByUrl(URL_ACCUEIL);
   }
 
   // -----------------------------------------------------------------------------------------

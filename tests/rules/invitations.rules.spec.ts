@@ -894,3 +894,106 @@ describe('changement de rôle par le owner (ADR 0039)', () => {
     await assertFails(changer(OWNER, VIEWER.uid, 'editor'));
   });
 });
+
+describe('transfert de propriété par le owner (ADR 0043)', () => {
+  const transferer = (par: Personne, a: string, extra: DocumentData = {}) =>
+    updateDoc(doc(db(par), 'collections', COLLECTION), {
+      [`members.${a}`]: 'owner',
+      [`members.${par.uid}`]: 'editor',
+      ...extra,
+    });
+
+  async function membres(): Promise<DocumentData> {
+    let m: DocumentData = {};
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const snap = await getDoc(doc(ctx.firestore(), 'collections', COLLECTION));
+      m = snap.data()?.['members'] ?? {};
+    });
+    return m;
+  }
+
+  it('le owner donne la collection à un éditeur, et devient éditeur', async () => {
+    await assertSucceeds(transferer(OWNER, EDITOR.uid));
+    expect(await membres()).toEqual({
+      [OWNER.uid]: 'editor',
+      [EDITOR.uid]: 'owner',
+      [VIEWER.uid]: 'viewer',
+    });
+  });
+
+  it('le owner donne la collection à un lecteur', async () => {
+    await assertSucceeds(transferer(OWNER, VIEWER.uid));
+    expect((await membres())[VIEWER.uid]).toBe('owner');
+  });
+
+  it('après le transfert, seul le nouveau owner gère les membres', async () => {
+    await assertSucceeds(transferer(OWNER, EDITOR.uid));
+    await assertFails(
+      updateDoc(doc(db(OWNER), 'collections', COLLECTION), { [`members.${VIEWER.uid}`]: 'editor' }),
+    );
+    await assertFails(transferer(OWNER, VIEWER.uid));
+    await assertSucceeds(
+      updateDoc(doc(db(EDITOR), 'collections', COLLECTION), { [`members.${VIEWER.uid}`]: 'editor' }),
+    );
+    // … et peut rendre la collection.
+    await assertSucceeds(transferer(EDITOR, OWNER.uid));
+    expect((await membres())[OWNER.uid]).toBe('owner');
+  });
+
+  it('l’ancien owner devient éditeur, ni lecteur ni rien d’autre', async () => {
+    const fs = db(OWNER);
+    await assertFails(
+      updateDoc(doc(fs, 'collections', COLLECTION), {
+        [`members.${EDITOR.uid}`]: 'owner',
+        [`members.${OWNER.uid}`]: 'viewer',
+      }),
+    );
+  });
+
+  it('jamais deux owner, ni aucun', async () => {
+    const fs = db(OWNER);
+    // Promouvoir sans céder sa place.
+    await assertFails(
+      updateDoc(doc(fs, 'collections', COLLECTION), { [`members.${EDITOR.uid}`]: 'owner' }),
+    );
+    // Céder sa place sans la donner à personne.
+    await assertFails(
+      updateDoc(doc(fs, 'collections', COLLECTION), { [`members.${OWNER.uid}`]: 'editor' }),
+    );
+    // Céder sa place en changeant un autre rôle que owner.
+    await assertFails(
+      updateDoc(doc(fs, 'collections', COLLECTION), {
+        [`members.${OWNER.uid}`]: 'editor',
+        [`members.${EDITOR.uid}`]: 'viewer',
+      }),
+    );
+  });
+
+  it('pas à quelqu’un qui n’est pas membre', async () => {
+    await assertFails(transferer(OWNER, AUTORISE.uid));
+  });
+
+  it('refuse un troisième membre touché ou un autre champ modifié', async () => {
+    await assertFails(transferer(OWNER, EDITOR.uid, { [`members.${VIEWER.uid}`]: 'editor' }));
+    await assertFails(transferer(OWNER, EDITOR.uid, { name: 'Renommée' }));
+    await assertFails(transferer(OWNER, EDITOR.uid, { [`memberNames.${EDITOR.uid}`]: 'X' }));
+    await assertFails(transferer(OWNER, EDITOR.uid, { lastInvitation: J_MEMBRE }));
+  });
+
+  it('un editor ou un viewer ne prend pas la collection', async () => {
+    const prendre = (par: Personne) =>
+      updateDoc(doc(db(par), 'collections', COLLECTION), {
+        [`members.${par.uid}`]: 'owner',
+        [`members.${OWNER.uid}`]: 'editor',
+      });
+    await assertFails(prendre(EDITOR));
+    await assertFails(prendre(VIEWER));
+  });
+
+  it('un owner hors liste blanche ne donne pas la collection', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await deleteDoc(doc(ctx.firestore(), 'allowedUsers', OWNER.email));
+    });
+    await assertFails(transferer(OWNER, EDITOR.uid));
+  });
+});
