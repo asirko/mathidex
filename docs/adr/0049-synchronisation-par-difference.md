@@ -113,6 +113,22 @@ ont changé »). Elle remplace l'écoute de toute la collection :
      qu'après une lecture complète venue du serveur. Il manque sur un appareil neuf, après
      un cache vidé à la déconnexion (ADR 0038) ou s'il date de plus de 30 jours : on relit
      alors toute la collection une fois.
+
+   Fait (E11-09), dans l'adaptateur (`cartes.firebase.ts`) et `synchro-cartes.ts` :
+   - les 30 jours se comptent depuis la **dernière lecture confirmée par le serveur**
+     (`synchroLe`, heure de l'appareil), pas depuis le dernier changement : une collection
+     calme n'est pas relue en entier chaque jour, et une marque de suppression ne peut pas
+     être purgée (30 jours après la suppression) avant que l'appareil l'ait vue ;
+   - le repère vaut 0 tant qu'aucune ligne n'est horodatée (lignes d'avant E11-07) : la
+     requête demande alors toutes les lignes horodatées, les autres viennent du cache ;
+   - un cache vide malgré un repère fait relire toute la collection ;
+   - en mode différence, un document qui « sort » de la requête est ignoré : le SDK en
+     signale aussi quand il réinitialise une écoute, et une ligne effacée pour de bon a
+     toujours été marquée supprimée avant (E11-08) ;
+   - l'écoute inclut les changements de métadonnées : sans eux, la confirmation du serveur
+     sans aucun changement, cas courant, n'arrive jamais et le repère n'avance pas. Un
+     instantané sans changement ni passage du cache au serveur n'est pas transmis ;
+   - les repères sont oubliés avec le cache, à la déconnexion.
 4. **Cache sans plafond** : `cacheSizeBytes: CACHE_SIZE_UNLIMITED`. C'est obligatoire et
    pas seulement prudent : l'écoute ne porte plus sur toute la collection, donc le ramasse-
    miettes du SDK pourrait évincer des lignes que plus aucune requête ne tient. Cela remplace

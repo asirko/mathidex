@@ -9,6 +9,8 @@ import {
 } from '@angular/fire/auth';
 import { Firestore, clearIndexedDbPersistence, terminate } from '@angular/fire/firestore';
 
+import { oublierSynchros } from '../data/cartes/synchro-cartes';
+
 import type { AuthFirebase } from './auth.service';
 
 /** Adaptateur Firebase Auth, importé à la demande (ADR 0026). */
@@ -31,6 +33,8 @@ export function authFirebase(): AuthFirebase {
       // utilisable ensuite, la page doit être rechargée.
       await terminate(firestore);
       await clearIndexedDbPersistence(firestore);
+      // Sans cache, les repères de la synchronisation par différence ne valent plus rien.
+      oublierSynchros();
     },
   };
 }

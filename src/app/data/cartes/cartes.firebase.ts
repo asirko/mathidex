@@ -1,14 +1,16 @@
 import { inject } from '@angular/core';
 import {
   Firestore,
+  Query,
+  Timestamp,
   collection,
   deleteField,
   doc,
   getDoc,
   getDocs,
+  getDocsFromCache,
   increment,
   onSnapshot,
-  orderBy,
   query,
   serverTimestamp,
   setDoc,
@@ -18,7 +20,8 @@ import {
 } from '@angular/fire/firestore';
 
 import { versDate } from './collection-card.models';
-import type { CartesFirestore } from './collection-repository';
+import type { CartesFirestore, ChangementCarte } from './collection-repository';
+import { MARGE_REPERE_MS, SuiviLignes, ecrireSynchro, lireSynchro } from './synchro-cartes';
 
 /**
  * Horodatage serveur posé à chaque création ou modification d'une ligne : la
@@ -33,23 +36,86 @@ export function cartesFirestore(): CartesFirestore {
   const cartes = (collectionId: string) =>
     collection(firestore, 'collections', collectionId, 'cards');
   return {
-    ecouter: (collectionId, suivant, erreur) =>
-      onSnapshot(
-        query(cartes(collectionId), orderBy('addedAt', 'desc')),
-        (snap) =>
-          suivant({
-            ids: snap.docs.map((d) => d.id),
-            changements: snap
+    /**
+     * Synchronisation par différence (ADR 0049, A.3). Avec un repère valide sur cet
+     * appareil : les lignes du cache local d'abord (aucune lecture facturée), puis l'écoute
+     * des seules lignes `updatedAt > repère − marge`. Sinon, ou si le cache est vide :
+     * l'écoute de toute la collection, une fois. Le repère est reposé à chaque réponse du
+     * serveur.
+     */
+    ecouter: (collectionId, suivant, erreur) => {
+      const suivi = new SuiviLignes();
+      let arreter: (() => void) | null = null;
+      let fini = false;
+
+      /**
+       * `parDifference` : un document qui sort de la requête n'est pas pour autant effacé. Le
+       * SDK en signale aussi quand il réinitialise une écoute ; une ligne effacée pour de bon
+       * a toujours été marquée supprimée avant (E11-08), et cet appareil a vu la marque.
+       */
+      const ecouterRequete = (requete: Query, parDifference: boolean) => {
+        let etaitDuCache: boolean | null = null;
+        // Métadonnées comprises : la confirmation du serveur sans aucun changement, cas
+        // courant d'une écoute par différence, ne serait sinon jamais signalée.
+        return onSnapshot(
+          requete,
+          { includeMetadataChanges: true },
+          (snap) => {
+            const changements = snap
               .docChanges()
-              .map(({ type, doc: d }) =>
+              .filter(({ type }) => !(parDifference && type === 'removed'))
+              .map(({ type, doc: d }): ChangementCarte =>
                 type === 'removed'
                   ? { type: 'retrait', id: d.id }
                   : { type: type === 'added' ? 'ajout' : 'modif', id: d.id, donnees: d.data() },
-              ),
-            depuisLeCache: snap.metadata.fromCache,
-          }),
-        erreur,
-      ),
+              );
+            const depuisLeCache = snap.metadata.fromCache;
+            // Rien de neuf (accusé d'une écriture locale…) : les écrans n'ont rien à refaire.
+            if (changements.length === 0 && depuisLeCache === etaitDuCache) return;
+            etaitDuCache = depuisLeCache;
+            suivi.appliquer(changements);
+            suivant({ ids: suivi.ids(), changements, depuisLeCache });
+            // Repère 0 si aucune ligne n'est encore horodatée (lignes d'avant E11-07) : la
+            // prochaine écoute demandera toutes les lignes horodatées, les autres viennent du cache.
+            if (!depuisLeCache) {
+              ecrireSynchro(collectionId, { repere: suivi.repere, synchroLe: Date.now() });
+            }
+          },
+          erreur,
+        );
+      };
+      const toutRelire = () => {
+        if (!fini) arreter = ecouterRequete(query(cartes(collectionId)), false);
+      };
+
+      const synchro = lireSynchro(collectionId, Date.now());
+      if (!synchro) {
+        toutRelire();
+      } else {
+        getDocsFromCache(cartes(collectionId))
+          .then((snap) => {
+            if (fini) return;
+            if (snap.empty) return toutRelire();
+            const changements = snap.docs.map((d): ChangementCarte => ({
+              type: 'ajout',
+              id: d.id,
+              donnees: d.data(),
+            }));
+            suivi.appliquer(changements);
+            suivant({ ids: suivi.ids(), changements, depuisLeCache: true });
+            const depuis = Timestamp.fromMillis(synchro.repere - MARGE_REPERE_MS);
+            arreter = ecouterRequete(
+              query(cartes(collectionId), where('updatedAt', '>', depuis)),
+              true,
+            );
+          })
+          .catch(toutRelire);
+      }
+      return () => {
+        fini = true;
+        arreter?.();
+      };
+    },
     // Deux égalités : les index automatiques suffisent, pas d'index composé (ADR 0036).
     chercher: async (collectionId, tcgdexId, variant) => {
       const snap = await getDocs(

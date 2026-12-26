@@ -3,6 +3,7 @@ import { getApp, initializeApp, provideFirebaseApp } from '@angular/fire/app';
 import { connectAuthEmulator, getAuth, provideAuth } from '@angular/fire/auth';
 import {
   connectFirestoreEmulator,
+  CACHE_SIZE_UNLIMITED,
   initializeFirestore,
   persistentLocalCache,
   persistentMultipleTabManager,
@@ -17,7 +18,7 @@ import { portsEmulateurs } from '../../../environments/firebase-config';
  * développement. Ce fichier n'est importé que dynamiquement, par `FirebaseService`
  * (ADR 0026) : Firebase reste hors du bundle initial.
  */
-export const providersFirebase: (EnvironmentProviders)[] = [
+export const providersFirebase: EnvironmentProviders[] = [
   provideFirebaseApp(() => initializeApp(environment.firebase)),
   provideAuth(() => {
     const auth = getAuth();
@@ -34,7 +35,12 @@ export const providersFirebase: (EnvironmentProviders)[] = [
     // hors ligne, les écritures attendent le retour du réseau même si l'app est fermée.
     // Sans IndexedDB (navigation privée…), le SDK retombe sur le cache en mémoire.
     const firestore = initializeFirestore(getApp(), {
-      localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+      // Sans plafond (ADR 0049) : l'écoute ne porte plus que sur les lignes changées, le
+      // ramasse-miettes du SDK pourrait sinon évincer des lignes qu'aucune requête ne tient.
+      localCache: persistentLocalCache({
+        tabManager: persistentMultipleTabManager(),
+        cacheSizeBytes: CACHE_SIZE_UNLIMITED,
+      }),
     });
     if (environment.useEmulators) {
       connectFirestoreEmulator(firestore, 'localhost', portsEmulateurs.firestore);

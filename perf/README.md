@@ -115,3 +115,21 @@ de mesure près. Le vrai gain est la conversion : une écriture ne fait plus rel
 reconvertir toute la collection, seulement ses lignes. Reste par écriture le recalcul de
 l'écran, et côté SDK la mise à jour de son cache, que ce banc ne voit pas. À mesurer au
 navigateur avec E10-09.
+
+## Après E11-09 : synchronisation par différence (26/12/2026, émulateur, PC)
+
+Collection de 5 000 lignes, ouverture de l'écran Collection, passage des prix arrêté pendant
+la mesure. « Messages » : compteur `AID` du canal d'écoute Firestore, soit à peu près un
+message par document envoyé par le serveur (les lectures facturées en production).
+
+| Ouverture | Messages | Grille visible | Confirmée par le serveur |
+| --- | ---: | ---: | ---: |
+| Complète (appareil neuf, ou repère de plus de 30 jours) | ≈ 5 020 | 19 à 27 s | 19 s |
+| Par différence | **≈ 13** | **3,8 s** | **7,7 s** |
+
+Une modification faite ailleurs arrive en direct, et une modification faite pendant que
+l'appli était fermée arrive à la réouverture, après l'affichage du cache.
+
+L'émulateur limite un canal à 10 000 messages en attente : un passage des prix inachevé, dont
+les milliers d'écritures restent en file dans le cache du navigateur, peut le saturer et
+couper l'écoute. C'est une limite de l'émulateur, pas de la production.
