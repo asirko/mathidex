@@ -144,6 +144,13 @@ Un seul `regrouperParCarte` par liste (la liste filtrée réutilise les groupes)
 tri par nom calculée une fois par carte, une recherche différée de 150 ms. À faire après
 le défilement virtuel (E10-07), qui touche la même page.
 
+Fait (E11-03) : sans filtre par version, la grille reprend les groupes de toute la
+collection. La « clé » de tri par nom est un rang par carte, `rangsParNom`, tiré d'un seul
+tri par le comparateur français ; il ne sert qu'au tri par nom, que la recherche et les
+filtres réutilisent ensuite. Les autres tris gardent le comparateur pour départager les
+égalités : un tri complet par nom à chaque liste les ralentissait d'un tiers au banc. Un
+champ vidé s'applique sans attendre.
+
 ### E. Passage des prix et cache TCGdex
 
 - Fiches TCGdex lues **4 à la fois** (ordre de grandeur : ≈ 20 min → ≈ 5 min). Ça ne

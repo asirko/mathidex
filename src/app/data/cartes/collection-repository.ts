@@ -227,17 +227,54 @@ export function versCartes(documents: readonly DocumentBrut[]): CollectionCard[]
     .filter((c): c is CollectionCard => c !== null);
 }
 
+/** Document ajouté, modifié ou retiré depuis l'instantané précédent d'une écoute. */
+export type ChangementCarte =
+  { type: 'ajout' | 'modif'; id: string; donnees: unknown } | { type: 'retrait'; id: string };
+
+/**
+ * Instantané d'une écoute (ADR 0049, B) : l'ordre de toutes les lignes, mais seulement les
+ * documents changés depuis le précédent (`docChanges()`), pour ne reconvertir qu'eux.
+ */
+export interface InstantaneCartes {
+  /** Ids de toutes les lignes, des plus récentes aux plus anciennes. */
+  ids: readonly string[];
+  changements: readonly ChangementCarte[];
+  /** Vrai tant que le serveur n'a pas confirmé la liste. */
+  depuisLeCache?: boolean;
+}
+
+/**
+ * Applique un instantané aux lignes déjà converties (`null` : document mal formé, écarté)
+ * et renvoie la liste complète, dans l'ordre de `ids`. Seuls les documents changés sont
+ * reconvertis ; les autres lignes restent les mêmes objets d'une liste à l'autre.
+ */
+export function appliquerChangements(
+  lignes: Map<string, CollectionCard | null>,
+  { ids, changements }: InstantaneCartes,
+): CollectionCard[] {
+  for (const c of changements) {
+    if (c.type === 'retrait') lignes.delete(c.id);
+    else lignes.set(c.id, versCollectionCard(c.id, c.donnees));
+  }
+  const cartes: CollectionCard[] = [];
+  for (const id of ids) {
+    const carte = lignes.get(id);
+    if (carte) cartes.push(carte);
+  }
+  return cartes;
+}
+
 /** Accès minimal à `collections/{id}/cards`, remplaçable dans les tests. */
 export interface CartesFirestore {
   /**
    * Écoute les cartes, des plus récentes aux plus anciennes. Rappelé à chaque changement
-   * (y compris ceux faits sur cet appareil, avant l'accord du serveur), avec
-   * `depuisLeCache` vrai tant que le serveur n'a pas confirmé la liste. Renvoie la
-   * fonction qui arrête l'écoute.
+   * (y compris ceux faits sur cet appareil, avant l'accord du serveur) avec les seuls
+   * documents changés ; le premier instantané les donne tous. Renvoie la fonction qui
+   * arrête l'écoute.
    */
   ecouter(
     collectionId: string,
-    suivant: (documents: DocumentBrut[], depuisLeCache?: boolean) => void,
+    suivant: (instantane: InstantaneCartes) => void,
     erreur: (e: unknown) => void,
   ): () => void;
   /** Lignes d'une carte dans une version (même `tcgdexId`, même `variant`). */
@@ -332,7 +369,8 @@ export class CollectionRepository {
 
   /**
    * Cartes d'une collection, en direct, des plus récentes aux plus anciennes : toujours la
-   * liste complète. Une seule écoute Firestore et une seule conversion par collection,
+   * liste complète, où seules les lignes changées sont de nouveaux objets (ADR 0049, B).
+   * Une seule écoute Firestore et une seule conversion par collection,
    * partagées par tous les abonnés ; un nouvel abonné reçoit aussitôt la dernière liste.
    * L'écoute reste ouverte `GARDE_ECOUTE_MS` après le départ du dernier abonné (passage
    * d'un écran à l'autre), et repart de zéro après une erreur.
@@ -343,16 +381,19 @@ export class CollectionRepository {
   ecouter(collectionId: string): Observable<CollectionCard[]> {
     let ecoute = this.ecoutes.get(collectionId);
     if (!ecoute) {
-      ecoute = new Observable<CollectionCard[]>((abonne) =>
-        this.firestore.ecouter(
+      ecoute = new Observable<CollectionCard[]>((abonne) => {
+        // Lignes déjà converties, propres à cette écoute (ADR 0049, B).
+        const lignes = new Map<string, CollectionCard | null>();
+        return this.firestore.ecouter(
           collectionId,
-          (documents, depuisLeCache) => {
-            if (depuisLeCache && documents.length === 0) return;
-            abonne.next(versCartes(documents));
+          (instantane) => {
+            const cartes = appliquerChangements(lignes, instantane);
+            if (instantane.depuisLeCache && instantane.ids.length === 0) return;
+            abonne.next(cartes);
           },
           (e) => abonne.error(e),
-        ),
-      ).pipe(
+        );
+      }).pipe(
         share({
           connector: () => new ReplaySubject<CollectionCard[]>(1),
           resetOnError: true,

@@ -7,7 +7,7 @@ import { CollectionActiveService } from '../../core/collection-active.service';
 import { CollectionCard } from '../../data/cartes/collection-card.models';
 import { CollectionRepository } from '../../data/cartes/collection-repository';
 import { TcgdexService } from '../../data/tcgdex/tcgdex.service';
-import { CollectionPage } from './collection.page';
+import { CollectionPage, DELAI_RECHERCHE_MS } from './collection.page';
 
 function carte(partiel: Partial<CollectionCard> & { id: string; name: string }): CollectionCard {
   return {
@@ -136,24 +136,42 @@ describe('CollectionPage', () => {
 
   it('cherche par nom sans accent, ou par numéro', async () => {
     await recevoir(cartes);
+    await saisir('evo');
+    expect(noms()).toEqual(['Évoli']);
+    expect(texte()).toContain('1 carte trouvée sur 3');
+
+    await saisir('25');
+    expect(noms()).toEqual(['Pikachu']);
+
+    await saisir('mewtwo');
+    expect(noms()).toEqual([]);
+    expect(texte()).toContain('Aucune carte ne correspond.');
+  });
+
+  it('attend une pause de frappe avant de chercher, mais revient tout de suite à tout', async () => {
+    await recevoir(cartes);
     const champ = el().querySelector<HTMLInputElement>('input[type="search"]')!;
     champ.value = 'evo';
     champ.dispatchEvent(new Event('input'));
     fixture.detectChanges();
+    expect(noms()).toHaveLength(3);
+    await saisir('evo');
     expect(noms()).toEqual(['Évoli']);
-    expect(texte()).toContain('1 carte trouvée sur 3');
 
-    champ.value = '25';
+    champ.value = '';
     champ.dispatchEvent(new Event('input'));
     fixture.detectChanges();
-    expect(noms()).toEqual(['Pikachu']);
-
-    champ.value = 'mewtwo';
-    champ.dispatchEvent(new Event('input'));
-    fixture.detectChanges();
-    expect(noms()).toEqual([]);
-    expect(texte()).toContain('Aucune carte ne correspond.');
+    expect(noms()).toHaveLength(3);
   });
+
+  /** Tape `texte` dans la recherche et attend qu'elle s'applique. */
+  async function saisir(texte: string): Promise<void> {
+    const champ = el().querySelector<HTMLInputElement>('input[type="search"]')!;
+    champ.value = texte;
+    champ.dispatchEvent(new Event('input'));
+    await new Promise((fin) => setTimeout(fin, DELAI_RECHERCHE_MS));
+    fixture.detectChanges();
+  }
 
   /** Bouton dont le texte commence par `libelle` (le nombre de cartes suit dans un filtre). */
   const bouton = (libelle: string) =>
@@ -376,9 +394,7 @@ describe('CollectionPage', () => {
 
   it('combine recherche et filtres', async () => {
     await recevoir(cartes);
-    const champ = el().querySelector<HTMLInputElement>('input[type="search"]')!;
-    champ.value = 'pika';
-    champ.dispatchEvent(new Event('input'));
+    await saisir('pika');
     toucher('Filtres');
     toucher('Feu');
     expect(noms()).toEqual([]);

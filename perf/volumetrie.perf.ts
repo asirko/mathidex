@@ -7,7 +7,7 @@ import { describe, it } from 'vitest';
 
 import { genererCollection } from '../scripts/volumetrie/generer.mjs';
 import { LIBELLES_VARIANT, type CollectionCard } from '../src/app/data/cartes/collection-card.models';
-import { versCartes } from '../src/app/data/cartes/collection-repository';
+import { appliquerChangements, versCartes } from '../src/app/data/cartes/collection-repository';
 import {
   TRI_PAR_DEFAUT,
   compter,
@@ -22,7 +22,6 @@ import {
 } from '../src/app/features/collection/collection-vue';
 import {
   AUCUN_FILTRE,
-  appliquerFiltres,
   cartesSansDetails,
   cransPrix,
   filtrerCartes,
@@ -65,16 +64,19 @@ function versVignette(carte: GroupeCarte) {
   };
 }
 
-/** Les `computed` de collection.page.ts recalculés à chaque instantané (sans filtre actif). */
+/**
+ * Les `computed` de collection.page.ts recalculés à chaque instantané (sans filtre actif) :
+ * un seul regroupement et un seul tri par nom par liste (E11-03).
+ */
 function ecranCollection(cartes: CollectionCard[]) {
   const resume = resumer(cartes);
-  const versions = appliquerFiltres(cartes, AUCUN_FILTRE);
-  const trouvees = filtrer(filtrerCartes(regrouperParCarte(versions), AUCUN_FILTRE), '');
   const toutes = regrouperParCarte(cartes);
+  const trouvees = filtrer(filtrerCartes(toutes, AUCUN_FILTRE), '');
   const doubles = nombreDoubles(toutes);
-  const prix = toutes.map((c) => c.prixMax).filter((p): p is number => p !== null);
-  // Même calcul que l'écran, sans `Math.max(...prix)` qui casse au-delà d'environ 100 000 valeurs.
-  const crans = cransPrix(prix.length ? prix.reduce((a, b) => Math.max(a, b)) : null);
+  let max: number | null = null;
+  for (const { prixMax } of toutes)
+    if (prixMax !== null && (max === null || prixMax > max)) max = prixMax;
+  const crans = cransPrix(max);
   const vignettes = trier(trouvees, TRI_PAR_DEFAUT).map(versVignette);
   const options = optionsFiltres(cartes, AUCUN_FILTRE, []);
   return [resume, doubles, crans, vignettes.length, options, cartesSansDetails(cartes)];
@@ -124,6 +126,8 @@ interface Ligne {
   copieDocsMs: number;
   ecranMs: number;
   instantaneMs: number;
+  /** Un lot de 50 lignes changées appliqué aux lignes déjà converties (E11-02). */
+  lotMs: number;
   tresorMs: number;
   tailleMo: number;
   passageMin: number;
@@ -142,17 +146,37 @@ describe('volumétrie de la logique pure', () => {
       const ecranMs = mesurer(() => ecranCollection(cartes));
       const tresorMs = mesurer(() => tresor(cartes, maintenant.getTime()));
       const instantaneMs = copieDocsMs + conversionMs + ecranMs;
+      // Lot de 50 lignes changées : seules elles sont lues (`d.data()`) et reconverties.
+      const lignes = new Map<string, CollectionCard | null>();
+      const ids = docs.map((d) => d.id);
+      appliquerChangements(lignes, {
+        ids,
+        changements: docs.map((d) => ({ type: 'ajout' as const, id: d.id, donnees: d.donnees })),
+      });
+      const lot = docs.slice(0, 50);
+      const lotMs = mesurer(() =>
+        appliquerChangements(lignes, {
+          ids,
+          changements: structuredClone(lot).map((d) => ({
+            type: 'modif' as const,
+            id: d.id,
+            donnees: d.donnees,
+          })),
+        }),
+      );
       resultats.push({
         lignes: n,
         conversionMs,
         copieDocsMs,
         ecranMs,
         instantaneMs,
+        lotMs,
         tresorMs,
         // Taille JSON des documents : ordre de grandeur de ce qu'une relecture complète télécharge.
         tailleMo: JSON.stringify(docs).length / 1e6,
-        // Le passage quotidien écrit chaque ligne : un instantané complet par écriture.
-        passageMin: (n * instantaneMs) / 60_000,
+        // Pire cas du passage : chaque ligne réécrite, par lots de 50 (ADR 0048), un lot
+        // appliqué et l'écran recalculé par lot.
+        passageMin: ((n / 50) * (lotMs + ecranMs)) / 60_000,
       });
     }
     const arrondi = resultats.map((r) =>

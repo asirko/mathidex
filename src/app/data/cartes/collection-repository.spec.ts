@@ -21,6 +21,8 @@ import {
   preparerAjout,
   soeurDeVersion,
   versCartes,
+  appliquerChangements,
+  InstantaneCartes,
 } from './collection-repository';
 import { CollectionCard } from './collection-card.models';
 
@@ -188,6 +190,41 @@ describe('lignes d’une carte (ADR 0036)', () => {
   });
 });
 
+describe('appliquerChangements', () => {
+  it('écarte un document mal formé, puis le reprend une fois corrigé', () => {
+    const lignes = new Map<string, CollectionCard | null>();
+    expect(
+      appliquerChangements(lignes, {
+        ids: ['x', 'p1'],
+        changements: [
+          { type: 'ajout', id: 'x', donnees: { name: 'Sans le reste' } },
+          { type: 'ajout', id: 'p1', donnees: docPikachu.donnees },
+        ],
+      }).map((c) => c.id),
+    ).toEqual(['p1']);
+    expect(
+      appliquerChangements(lignes, {
+        ids: ['x', 'p1'],
+        changements: [{ type: 'modif', id: 'x', donnees: docPikachu.donnees }],
+      }).map((c) => c.id),
+    ).toEqual(['x', 'p1']);
+  });
+
+  it('suit l’ordre des ids, même quand seul l’ordre change', () => {
+    const lignes = new Map<string, CollectionCard | null>();
+    appliquerChangements(lignes, {
+      ids: ['a', 'b'],
+      changements: [
+        { type: 'ajout', id: 'a', donnees: docPikachu.donnees },
+        { type: 'ajout', id: 'b', donnees: docPikachu.donnees },
+      ],
+    });
+    expect(
+      appliquerChangements(lignes, { ids: ['b', 'a'], changements: [] }).map((c) => c.id),
+    ).toEqual(['b', 'a']);
+  });
+});
+
 describe('CollectionRepository', () => {
   const mathis: CollectionPartagee = { id: 'm', name: 'Mathis', role: 'owner' };
   let active: ReturnType<typeof signal<CollectionPartagee | null>>;
@@ -195,6 +232,7 @@ describe('CollectionRepository', () => {
   let ecoutes: {
     id: string;
     suivant: (d: DocumentBrut[], depuisLeCache?: boolean) => void;
+    brut: (i: InstantaneCartes) => void;
     arreter: ReturnType<typeof vi.fn>;
   }[];
 
@@ -202,9 +240,27 @@ describe('CollectionRepository', () => {
     active = signal<CollectionPartagee | null>(mathis);
     ecoutes = [];
     firestore = {
-      ecouter: vi.fn((id: string, suivant: (d: DocumentBrut[], c?: boolean) => void) => {
+      ecouter: vi.fn((id: string, suivant: (i: InstantaneCartes) => void) => {
         const arreter = vi.fn();
-        ecoutes.push({ id, suivant, arreter });
+        // Le faux reçoit la liste entière et la transmet comme Firestore : tous les
+        // documents présents comme changés, les absents comme retirés.
+        let avant: string[] = [];
+        const complet = (documents: DocumentBrut[], depuisLeCache?: boolean) => {
+          const ids = documents.map((d) => d.id);
+          const retraits = avant
+            .filter((a) => !ids.includes(a))
+            .map((a) => ({ type: 'retrait' as const, id: a }));
+          avant = ids;
+          suivant({
+            ids,
+            changements: [
+              ...retraits,
+              ...documents.map((d) => ({ type: 'modif' as const, id: d.id, donnees: d.donnees })),
+            ],
+            depuisLeCache,
+          });
+        };
+        ecoutes.push({ id, suivant: complet, brut: suivant, arreter });
         return arreter;
       }),
       chercher: vi.fn(async () => []),
@@ -273,6 +329,32 @@ describe('CollectionRepository', () => {
     const c = repo.ecouter('m').subscribe();
     expect(firestore.ecouter).toHaveBeenCalledOnce();
     c.unsubscribe();
+  });
+
+  it('ne reconvertit que les lignes changées et garde les autres objets', () => {
+    const repo = creer();
+    const recues: CollectionCard[][] = [];
+    repo.ecouter('m').subscribe((c) => recues.push(c));
+    const salameche = { ...preparerAjout(pikachu, maintenant), name: 'Salamèche' };
+
+    ecoutes[0].brut({
+      ids: ['s1', 'p1'],
+      changements: [
+        { type: 'ajout', id: 's1', donnees: salameche },
+        { type: 'ajout', id: 'p1', donnees: docPikachu.donnees },
+      ],
+    });
+    ecoutes[0].brut({
+      ids: ['s1', 'p1'],
+      changements: [{ type: 'modif', id: 's1', donnees: { ...salameche, quantity: 2 } }],
+    });
+    ecoutes[0].brut({ ids: ['p1'], changements: [{ type: 'retrait', id: 's1' }] });
+
+    expect(recues.map((l) => l.map((c) => c.id))).toEqual([['s1', 'p1'], ['s1', 'p1'], ['p1']]);
+    expect(recues[1][0].quantity).toBe(2);
+    expect(recues[1][0]).not.toBe(recues[0][0]);
+    expect(recues[1][1]).toBe(recues[0][1]);
+    expect(recues[2][0]).toBe(recues[0][1]);
   });
 
   it('n’émet pas une liste vide lue dans le cache avant la réponse du serveur', () => {

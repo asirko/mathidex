@@ -12,6 +12,7 @@ import {
   formaterEuros,
   normaliserRecherche,
   prixAffiche,
+  rangsParNom,
   regrouperParCarte,
   resumer,
   trier,
@@ -225,6 +226,20 @@ describe('trier', () => {
       carte({ id: 'y', name: 'Zarbi', estimatedPrice: estime(5) }),
     ]);
     expect(ids(trier(versions, TRI_PAR_DEFAUT))).toEqual(['x', 'y']);
+  });
+
+  it('départage avec les rangs par nom reçus, calculés sur toute la liste', () => {
+    const rangs = rangsParNom(cartes);
+    expect([...rangs.entries()].sort((a, b) => a[1] - b[1]).map(([id]) => id)).toEqual([
+      'sans-prix',
+      'egale',
+      'chere',
+      'eclair',
+      'verifiee',
+    ]);
+    const partie = cartes.filter((c) => c.id !== 'sans-prix');
+    expect(ids(trier(partie, { critere: 'prix', sens: 'desc' }, rangs))).toEqual(['verifiee', 'egale', 'chere', 'eclair']);
+    expect(ids(trier(partie, { critere: 'nom', sens: 'desc' }, rangs))).toEqual(['verifiee', 'eclair', 'chere', 'egale']);
   });
 
   it('ne modifie pas la liste reçue', () => {

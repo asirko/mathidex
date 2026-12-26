@@ -1,62 +1,68 @@
 [
   {
     "lignes": 1000,
-    "conversionMs": 2.8,
-    "copieDocsMs": 43,
-    "ecranMs": 5.3,
-    "instantaneMs": 51.2,
-    "tresorMs": 5.6,
+    "conversionMs": 3.2,
+    "copieDocsMs": 54.4,
+    "ecranMs": 5.1,
+    "instantaneMs": 62.7,
+    "lotMs": 2.2,
+    "tresorMs": 5.4,
     "tailleMo": 1.6,
-    "passageMin": 0.9
+    "passageMin": 0
   },
   {
     "lignes": 5000,
-    "conversionMs": 12.6,
-    "copieDocsMs": 221,
-    "ecranMs": 26.3,
-    "instantaneMs": 259.9,
-    "tresorMs": 19.7,
+    "conversionMs": 13.9,
+    "copieDocsMs": 274.2,
+    "ecranMs": 28.1,
+    "instantaneMs": 316.2,
+    "lotMs": 2.4,
+    "tresorMs": 26.8,
     "tailleMo": 7.9,
-    "passageMin": 21.7
+    "passageMin": 0.1
   },
   {
     "lignes": 10000,
-    "conversionMs": 23.9,
-    "copieDocsMs": 504.3,
-    "ecranMs": 64.3,
-    "instantaneMs": 592.4,
-    "tresorMs": 55.6,
+    "conversionMs": 29,
+    "copieDocsMs": 518.6,
+    "ecranMs": 52,
+    "instantaneMs": 599.6,
+    "lotMs": 3.4,
+    "tresorMs": 46.5,
     "tailleMo": 15.9,
-    "passageMin": 98.7
+    "passageMin": 0.2
   },
   {
     "lignes": 15000,
-    "conversionMs": 25.9,
-    "copieDocsMs": 740,
-    "ecranMs": 98.6,
-    "instantaneMs": 864.4,
-    "tresorMs": 88.9,
+    "conversionMs": 33.9,
+    "copieDocsMs": 834.3,
+    "ecranMs": 80.8,
+    "instantaneMs": 949,
+    "lotMs": 4,
+    "tresorMs": 76.6,
     "tailleMo": 23.9,
-    "passageMin": 216.1
+    "passageMin": 0.4
   },
   {
     "lignes": 20000,
-    "conversionMs": 39,
-    "copieDocsMs": 910.2,
-    "ecranMs": 143.2,
-    "instantaneMs": 1092.5,
-    "tresorMs": 145.5,
+    "conversionMs": 48.2,
+    "copieDocsMs": 1153.9,
+    "ecranMs": 145.2,
+    "instantaneMs": 1347.3,
+    "lotMs": 4.9,
+    "tresorMs": 138.9,
     "tailleMo": 31.9,
-    "passageMin": 364.2
+    "passageMin": 1
   },
   {
     "lignes": 30000,
-    "conversionMs": 75.9,
-    "copieDocsMs": 1505.7,
-    "ecranMs": 220.5,
-    "instantaneMs": 1802.1,
-    "tresorMs": 197.5,
+    "conversionMs": 94.1,
+    "copieDocsMs": 1720.5,
+    "ecranMs": 212.6,
+    "instantaneMs": 2027.2,
+    "lotMs": 9.2,
+    "tresorMs": 172.1,
     "tailleMo": 47.9,
-    "passageMin": 901
+    "passageMin": 2.2
   }
 ]

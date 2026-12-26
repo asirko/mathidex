@@ -96,3 +96,22 @@ l'appli n'y pèse plus qu'environ 0,7 s. Le reste vient du SDK Firestore, qui re
 9 000 documents du cache et les trie, et de l'émulateur, qui renvoie toute la collection
 au lieu des seuls changements. C'est la cible de la synchronisation par différence
 (ADR 0049, E11-09). Le défilement reste fluide : une soixantaine de vignettes dessinées.
+
+## Après E10-08, E11-02 et E11-03 (26/12/2026, banc logique)
+
+`npm run perf`, médianes sur le PC de dev. `lotMs` : un lot de 50 lignes changées
+appliqué aux lignes déjà converties, ce que coûte désormais une écriture du passage des
+prix, au lieu de `copieDocsMs + conversionMs` (toute la collection relue et reconvertie).
+
+| Lignes | Écran avant | Écran après | Liste reconvertie | Lot de 50 |
+| ---: | ---: | ---: | ---: | ---: |
+| 5 000 | 26 ms | 28 ms | 288 ms | 2,4 ms |
+| 10 000 | 64 ms | 52 ms | 548 ms | 3,4 ms |
+| 15 000 | 99 ms | 81 ms | 868 ms | 4,0 ms |
+| 30 000 | 221 ms | 213 ms | 1 815 ms | 9,2 ms |
+
+L'écran gagne environ 20 % à 10 000 et 15 000 lignes (un regroupement de moins), au bruit
+de mesure près. Le vrai gain est la conversion : une écriture ne fait plus relire ni
+reconvertir toute la collection, seulement ses lignes. Reste par écriture le recalcul de
+l'écran, et côté SDK la mise à jour de son cache, que ce banc ne voit pas. À mesurer au
+navigateur avec E10-09.

@@ -30,10 +30,17 @@ export function cartesFirestore(): CartesFirestore {
       onSnapshot(
         query(cartes(collectionId), orderBy('addedAt', 'desc')),
         (snap) =>
-          suivant(
-            snap.docs.map((d) => ({ id: d.id, donnees: d.data() })),
-            snap.metadata.fromCache,
-          ),
+          suivant({
+            ids: snap.docs.map((d) => d.id),
+            changements: snap
+              .docChanges()
+              .map(({ type, doc: d }) =>
+                type === 'removed'
+                  ? { type: 'retrait', id: d.id }
+                  : { type: type === 'added' ? 'ajout' : 'modif', id: d.id, donnees: d.data() },
+              ),
+            depuisLeCache: snap.metadata.fromCache,
+          }),
         erreur,
       ),
     // Deux égalités : les index automatiques suffisent, pas d'index composé (ADR 0036).

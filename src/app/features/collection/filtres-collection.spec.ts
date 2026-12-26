@@ -3,6 +3,7 @@ import { regrouperParCarte } from './collection-vue';
 import {
   AUCUN_FILTRE,
   appliquerFiltres,
+  aucunFiltreDeVersion,
   basculer,
   cartesSansDetails,
   cransDeLaPlage,
@@ -115,6 +116,14 @@ describe('optionsFiltres', () => {
 describe('appliquerFiltres', () => {
   it('ne filtre rien sans filtre choisi', () => {
     expect(appliquerFiltres(TOUTES, AUCUN_FILTRE)).toEqual(TOUTES);
+  });
+
+  it('sait quand aucun filtre ne porte sur les versions (en double et prix n’y sont pas)', () => {
+    const sansVersion = { ...AUCUN_FILTRE, doubles: true, prix: { min: 1, max: null } };
+    expect(aucunFiltreDeVersion(sansVersion)).toBe(true);
+    expect(appliquerFiltres(TOUTES, sansVersion)).toEqual(TOUTES);
+    expect(aucunFiltreDeVersion({ ...AUCUN_FILTRE, extensions: ['sv03.5'] })).toBe(false);
+    expect(aucunFiltreDeVersion({ ...AUCUN_FILTRE, variantes: ['reverse'] })).toBe(false);
   });
 
   it('garde les cartes qui ont l’un des types choisis (Feu ou Eau)', () => {

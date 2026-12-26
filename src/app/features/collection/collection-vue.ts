@@ -193,13 +193,25 @@ export function libelleTri(tri: Tri): string {
 
 const comparateurNom = new Intl.Collator('fr', { sensitivity: 'base', numeric: true });
 
-function parNom(a: GroupeCarte, b: GroupeCarte): number {
+function parNomFrancais(a: GroupeCarte, b: GroupeCarte): number {
   return (
     comparateurNom.compare(a.name, b.name) ||
     comparateurNom.compare(a.setId, b.setId) ||
     comparateurNom.compare(a.localId, b.localId) ||
     comparateurNom.compare(a.id, b.id)
   );
+}
+
+/**
+ * Rang de chaque carte (par `id`) dans l'ordre par nom : le tri par nom de toute la liste,
+ * fait une fois et réutilisé quand seules la recherche ou les filtres changent (ADR 0049,
+ * D). Valable pour toute partie de la liste, et pour les mêmes cartes regroupées après un
+ * filtre par version.
+ */
+export function rangsParNom(cartes: readonly GroupeCarte[]): Map<string, number> {
+  const rangs = new Map<string, number>();
+  [...cartes].sort(parNomFrancais).forEach((carte, i) => rangs.set(carte.id, i));
+  return rangs;
 }
 
 /**
@@ -211,8 +223,17 @@ function parNom(a: GroupeCarte, b: GroupeCarte): number {
  * - Nom : ordre français, puis extension et numéro ; `desc` le renverse entièrement.
  * À valeur égale, par nom de A à Z, quel que soit le sens.
  */
-export function trier(cartes: readonly GroupeCarte[], tri: Tri): GroupeCarte[] {
+export function trier(
+  cartes: readonly GroupeCarte[],
+  tri: Tri,
+  rangs?: ReadonlyMap<string, number>,
+): GroupeCarte[] {
   const signe = tri.sens === 'asc' ? 1 : -1;
+  // Avec les rangs, le nom se compare en entiers ; sans eux, par le comparateur français
+  // (moins cher quand le nom ne sert qu'à départager des égalités).
+  const parNom = rangs
+    ? (a: GroupeCarte, b: GroupeCarte) => (rangs.get(a.id) ?? 0) - (rangs.get(b.id) ?? 0)
+    : parNomFrancais;
   const copie = [...cartes];
   switch (tri.critere) {
     case 'prix':

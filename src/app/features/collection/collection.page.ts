@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   Injector,
   afterNextRender,
@@ -31,6 +32,7 @@ import {
   compter,
   libelleTri,
   filtrer,
+  rangsParNom,
   formaterEuros,
   regrouperParCarte,
   resumer,
@@ -46,6 +48,7 @@ import {
   Filtres,
   OptionFiltre,
   appliquerFiltres,
+  aucunFiltreDeVersion,
   basculer,
   cartesSansDetails,
   cransDeLaPlage,
@@ -60,6 +63,9 @@ import {
   plageDesCrans,
   retirerFiltre,
 } from './filtres-collection';
+
+/** Pause de frappe après laquelle la recherche s'applique (ADR 0049, D). */
+export const DELAI_RECHERCHE_MS = 150;
 
 type EtatCartes =
   { statut: 'chargement' } | { statut: 'erreur' } | { statut: 'pret'; cartes: CollectionCard[] };
@@ -126,6 +132,7 @@ export class CollectionPage {
   private readonly repository = inject(CollectionRepository);
   private readonly tcgdex = inject(TcgdexService);
   private readonly injector = inject(Injector);
+
   protected readonly collections = inject(CollectionActiveService);
 
   protected readonly criteres = CRITERES_TRI;
@@ -138,7 +145,11 @@ export class CollectionPage {
   private readonly outils = viewChild<ElementRef<HTMLElement>>('outils');
   private readonly boiteGrille = viewChild<ElementRef<HTMLElement>>('boiteGrille');
 
+  /** Texte du champ de recherche, tel que tapé. */
+  protected readonly saisie = signal('');
+  /** Recherche appliquée : la saisie, `DELAI_RECHERCHE_MS` après la dernière frappe. */
   protected readonly recherche = signal('');
+  private minuteurRecherche: ReturnType<typeof setTimeout> | undefined;
   protected readonly tri = signal<Tri>(TRI_PAR_DEFAUT);
   protected readonly libelleTri = computed(() => libelleTri(this.tri()));
   protected readonly filtres = signal<Filtres>(AUCUN_FILTRE);
@@ -199,16 +210,29 @@ export class CollectionPage {
     appliquerFiltres(this.cartes(), this.filtres()),
   );
 
-  /** Cartes qui correspondent aux filtres et à la recherche, versions regroupées. */
-  private readonly trouvees = computed(() =>
-    filtrer(
-      filtrerCartes(regrouperParCarte(this.versionsFiltrees()), this.filtres()),
-      this.recherche(),
-    ),
-  );
-
   /** Toutes les cartes de la collection, versions regroupées (doubles, crans de prix). */
   private readonly toutesRegroupees = computed(() => regrouperParCarte(this.cartes()));
+
+  /**
+   * Ordre par nom de toute la collection, calculé une fois par liste et seulement pour le
+   * tri par nom : la recherche et les filtres le réutilisent.
+   */
+  private readonly rangs = computed(() => rangsParNom(this.toutesRegroupees()));
+
+  /**
+   * Cartes regroupées après les filtres par version : sans eux, les groupes de toute la
+   * collection servent tels quels (un seul regroupement par liste, ADR 0049, D).
+   */
+  private readonly regroupees = computed(() =>
+    aucunFiltreDeVersion(this.filtres())
+      ? this.toutesRegroupees()
+      : regrouperParCarte(this.versionsFiltrees()),
+  );
+
+  /** Cartes qui correspondent aux filtres et à la recherche, versions regroupées. */
+  private readonly trouvees = computed(() =>
+    filtrer(filtrerCartes(this.regroupees(), this.filtres()), this.recherche()),
+  );
 
   /** Filtres choisis, en puces sous la barre. */
   protected readonly actifs = computed(() => filtresActifs(this.filtres(), this.extensions()));
@@ -217,10 +241,11 @@ export class CollectionPage {
 
   /** Crans du double curseur de prix, jusqu'à la carte la plus chère ; vide sans prix connu. */
   protected readonly crans = computed(() => {
-    const prix = this.toutesRegroupees()
-      .map((c) => c.prixMax)
-      .filter((p): p is number => p !== null);
-    return cransPrix(prix.length ? Math.max(...prix) : null);
+    // Une boucle, pas `Math.max(...prix)` : la pile déborde au-delà de ~100 000 valeurs.
+    let max: number | null = null;
+    for (const { prixMax } of this.toutesRegroupees())
+      if (prixMax !== null && (max === null || prixMax > max)) max = prixMax;
+    return cransPrix(max);
   });
 
   /** Position des deux curseurs de prix, en crans. */
@@ -230,9 +255,11 @@ export class CollectionPage {
 
   protected readonly libellePrix = computed(() => libellePlagePrix(this.filtres().prix));
 
-  protected readonly vignettes = computed(() =>
-    trier(this.trouvees(), this.tri()).map(versVignette),
-  );
+  protected readonly vignettes = computed(() => {
+    const tri = this.tri();
+    const rangs = tri.critere === 'nom' ? this.rangs() : undefined;
+    return trier(this.trouvees(), tri, rangs).map(versVignette);
+  });
 
   /** Défilement virtuel : seules les rangées proches de l'écran sont dessinées (E10-07). */
   protected readonly defilement = new DefilementVirtuel(
@@ -371,8 +398,17 @@ export class CollectionPage {
     this.volet.set(null);
   }
 
+  constructor() {
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.minuteurRecherche));
+  }
+
+  /** La recherche suit la frappe avec un peu de retard ; un champ vidé s'applique tout de suite. */
   protected chercher(evenement: Event): void {
-    this.recherche.set((evenement.target as HTMLInputElement).value);
+    const texte = (evenement.target as HTMLInputElement).value;
+    this.saisie.set(texte);
+    clearTimeout(this.minuteurRecherche);
+    if (texte.trim() === '') this.recherche.set(texte);
+    else this.minuteurRecherche = setTimeout(() => this.recherche.set(texte), DELAI_RECHERCHE_MS);
   }
 
   protected reessayer(): void {

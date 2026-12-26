@@ -270,7 +270,7 @@ Le Trésor (E9) tient seul son budget de performances ([ADR 0047](../adr/0047-ec
 | E10-05 | Rotation : versions à moins de 1 € ou sans prix relues une fois par semaine (hachage modulo 7) ; lignes sans `details` toujours relues | E10-04 | ✅ |
 | E10-06 | Plafond de 5 000 écritures par jour et par appareil, passage non retenu au-delà | E10-02 | ✅ |
 | E10-07 | Grille Collection en défilement virtuel : rangées selon le nombre de colonnes (portrait, paysage, téléphone), retour à la position après la fiche | — | ✅ |
-| E10-08 | Retirer `Math.max(...prix)` de l'écran Collection ; la taille du cache Firestore est décidée par l'ADR 0049 (`CACHE_SIZE_UNLIMITED`, posée par E11-09) | — | ⬜ |
+| E10-08 | Retirer `Math.max(...prix)` de l'écran Collection ; la taille du cache Firestore est décidée par l'ADR 0049 (`CACHE_SIZE_UNLIMITED`, posée par E11-09) | — | ✅ |
 | E10-09 | Relancer le banc de volumétrie et noter les résultats ; objectif tablette ×4 à 9 000 lignes : grille visible en moins de 3 s, aucune tâche de plus de 200 ms pendant le passage | E10-01 à E10-08 | ⬜ |
 
 ## E11 — Grosses collections, suite
@@ -283,8 +283,8 @@ toujours la liste complète, sans les lignes supprimées.
 | ID | Tâche | Dépend de | Statut |
 | --- | --- | --- | --- |
 | E11-01 | Séries : lignes rangées une fois par extension (`Map<setId, lignes>`) avant `vueBlocs` et `detailExtension` ; mesure ajoutée à `npm run perf` | — | ⬜ |
-| E11-02 | Cartes tenues dans une `Map` par le repository, mises à jour par `docChanges()` (seules les lignes changées reconverties), liste complète émise | E10-01 | ⬜ |
-| E11-03 | Collection : un seul regroupement par liste, clé de tri par nom précalculée, recherche différée de 150 ms | E10-07 | ⬜ |
+| E11-02 | Cartes tenues dans une `Map` par le repository, mises à jour par `docChanges()` (seules les lignes changées reconverties), liste complète émise | E10-01 | ✅ |
+| E11-03 | Collection : un seul regroupement par liste, clé de tri par nom précalculée, recherche différée de 150 ms | E10-07 | ✅ |
 | E11-04 | Passage des prix : fiches TCGdex lues 4 à la fois | E10-02 | ⬜ |
 | E11-05 | Cache TCGdex : `purgeExpired` au démarrage, en arrière-plan | — | ⬜ |
 | E11-06 | Mesurer sur une semaine de relevés TCGdex (hors dépôt) la part des versions dont le prix franchit 5 % et 0,10 € ; noter le résultat dans `perf/README.md` | — | ⬜ |

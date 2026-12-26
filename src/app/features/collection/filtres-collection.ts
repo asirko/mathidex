@@ -218,6 +218,13 @@ export function optionsFiltres(
  * sans filtre choisi, toutes. Doubles et prix se jugent après le regroupement :
  * voir `filtrerCartes`.
  */
+/** Aucun filtre ne porte sur les versions : `appliquerFiltres` garderait tout. */
+export function aucunFiltreDeVersion({ types, variantes, raretes, extensions }: Filtres): boolean {
+  return (
+    types.length === 0 && variantes.length === 0 && raretes.length === 0 && extensions.length === 0
+  );
+}
+
 export function appliquerFiltres(
   cartes: readonly CollectionCard[],
   filtres: Filtres,
