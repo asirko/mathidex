@@ -26,12 +26,17 @@ export const FORMAT_LOG = '%H%x1f%cI%x1f%B%x1e';
 
 const LIGNE_NOUVEAUTE = /^\s*Nouveaut[ée]s?\s*:\s*(.+?)\s*$/i;
 
-/** Lignes `Nouveauté : …` d'un message de commit, dans l'ordre. */
+/**
+ * Lignes `Nouveauté : …` d'un message de commit, dans l'ordre, chacune avec une majuscule :
+ * chaque ligne est une phrase de la modale, même écrite en minuscule dans le commit (des
+ * commits déjà poussés l'ont été, et on ne réécrit pas l'historique de `main`).
+ */
 export function extraireNouveautes(message) {
   return message
     .split(/\r?\n/)
     .map((ligne) => LIGNE_NOUVEAUTE.exec(ligne)?.[1])
-    .filter((texte) => !!texte);
+    .filter((texte) => !!texte)
+    .map((texte) => texte.charAt(0).toLocaleUpperCase('fr-FR') + texte.slice(1));
 }
 
 /** Commits d'une sortie `git log --format=FORMAT_LOG`, dates en ISO UTC. */

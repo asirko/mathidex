@@ -32,6 +32,19 @@ describe('extraireNouveautes', () => {
     ]);
   });
 
+  it('met une majuscule à une nouveauté écrite en minuscule', () => {
+    const message = [
+      'Nouveauté : ta liste de cartes défile plus légèrement.',
+      'Nouveauté : écran Trésor plus rapide.',
+      'Nouveauté : 3 nouveaux graphiques.',
+    ].join('\n');
+    expect(extraireNouveautes(message)).toEqual([
+      'Ta liste de cartes défile plus légèrement.',
+      'Écran Trésor plus rapide.',
+      '3 nouveaux graphiques.',
+    ]);
+  });
+
   it('ignore une ligne Nouveauté vide ou un mot dans une phrase', () => {
     expect(extraireNouveautes('Nouveauté :\nUne Nouveauté : non')).toEqual([]);
   });
