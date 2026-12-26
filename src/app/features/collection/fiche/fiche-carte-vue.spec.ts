@@ -3,6 +3,7 @@ import { regrouperParCarte } from '../collection-vue';
 import {
   LIGNES_HISTORIQUE,
   badgePrix,
+  courbePrix,
   ecartPrix,
   formaterDate,
   formaterDateLongue,
@@ -183,6 +184,28 @@ describe('choix proposés', () => {
   });
 });
 
+describe('courbe du prix (E9-09)', () => {
+  it('reprend tout l’historique dans l’ordre du temps, prolongé jusqu’à maintenant', () => {
+    const priceHistory = Array.from({ length: 8 }, (_, i) => ({
+      eur: i + 1,
+      date: new Date(2026, 10, 8 - i),
+    }));
+    const points = courbePrix(carte('a', { priceHistory }), maintenant);
+    expect(points).toHaveLength(9);
+    expect(points[0]).toEqual({ date: new Date(2026, 10, 1), valeur: 8 });
+    expect(points[7]).toEqual({ date: new Date(2026, 10, 8), valeur: 1 });
+    expect(points[8]).toEqual({ date: maintenant, valeur: 1 });
+  });
+
+  it('ne prolonge pas un relevé daté de maintenant', () => {
+    const points = courbePrix(
+      carte('a', { priceHistory: [{ eur: 2, date: maintenant }] }),
+      maintenant,
+    );
+    expect(points).toEqual([{ date: maintenant, valeur: 2 }]);
+  });
+});
+
 describe('historiques par version (ADR 0036)', () => {
   const point = (eur: number, jour: number) => ({ eur, date: new Date(2026, 11, jour) });
 
@@ -206,6 +229,7 @@ describe('historiques par version (ADR 0036)', () => {
     expect(historiques[1].lignes[0].montant).toBe(
       historiqueFiche(lignes[1], maintenant)[0].montant,
     );
+    expect(historiques[1].courbe.map((p) => p.valeur)).toEqual([10, 12, 12]);
   });
 
   it('ne montre pas un prix qui n’a jamais changé', () => {

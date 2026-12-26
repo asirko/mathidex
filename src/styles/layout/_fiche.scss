@@ -70,7 +70,14 @@
   font-size: var(--t-moyen);
 }
 
-.l-fiche__historique li.l-fiche__historique-titre {
+// Courbe du prix d'une version (E9-09), au-dessus de ses derniers changements.
+.l-fiche__evolution {
+  display: grid;
+  gap: var(--esp);
+  margin-top: calc(var(--esp) * 2);
+}
+
+.l-fiche__historique-titre {
   font-size: var(--t-normal);
 }
 

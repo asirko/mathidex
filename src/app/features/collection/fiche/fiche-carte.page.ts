@@ -12,6 +12,8 @@ import {
 } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
+
+import { CourbeComponent } from '../../tresor/graphiques/courbe.component';
 import { catchError, distinctUntilChanged, from, map, of, startWith, switchMap } from 'rxjs';
 
 import { CollectionActiveService } from '../../../core/collection-active.service';
@@ -86,7 +88,7 @@ function memesLignes(a: GroupeCarte | null, b: GroupeCarte | null): boolean {
  */
 @Component({
   selector: 'app-fiche-carte-page',
-  imports: [RouterLink],
+  imports: [RouterLink, CourbeComponent],
   templateUrl: './fiche-carte.page.html',
   // Échap referme le bloc d'édition ouvert.
   host: { '(document:keydown.escape)': 'fermer()' },

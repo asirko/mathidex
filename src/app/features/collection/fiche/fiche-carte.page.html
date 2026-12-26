@@ -46,17 +46,23 @@
               <div class="discret">{{ valeur.source }}</div>
             }
             @for (h of historiques(); track h.variant) {
+              <div class="l-fiche__evolution">
+                @if (plusieursVersions()) {
+                  <strong class="l-fiche__historique-titre">{{ h.libelle }}</strong>
+                }
+                <app-courbe
+                  [titre]="
+                    'Prix' + (plusieursVersions() ? ' en ' + h.libelle : '') + ' dans le temps'
+                  "
+                  [points]="h.courbe"
+                />
+              </div>
               <ul
                 class="l-fiche__historique"
                 [attr.aria-label]="
                   'Changements de prix' + (plusieursVersions() ? ', ' + h.libelle : '')
                 "
               >
-                @if (plusieursVersions()) {
-                  <li class="l-fiche__historique-titre">
-                    <strong>{{ h.libelle }}</strong>
-                  </li>
-                }
                 @for (ligne of h.lignes; track $index) {
                   <li>
                     <span>{{ ligne.date }}</span>

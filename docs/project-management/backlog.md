@@ -253,7 +253,7 @@ graphiques ([ADR 0047](../adr/0047-ecran-tresor.md)).
 | E9-06 | Bloc « Ce qui bouge cette semaine » : 3 plus fortes hausses et baisses, flèche et couleur, touché → fiche | E9-03 | ✅ |
 | E9-07 | Page « Top 10 » ouverte depuis « Voir le top 10 » | E9-03 | ✅ |
 | E9-08 | Raccourcis : total de l'écran Collection → Trésor ; valeur d'une série → Trésor, répartition par série | E9-05 | ✅ |
-| E9-09 | Courbe de l'historique de prix sur la fiche d'une carte | E9-04 | ⬜ |
+| E9-09 | Courbe de l'historique de prix sur la fiche d'une carte | E9-04 | ✅ |
 
 ## E10 — Grosses collections
 

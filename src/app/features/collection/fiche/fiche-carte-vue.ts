@@ -12,6 +12,7 @@ import {
   VerifiedPrice,
 } from '../../../data/cartes/collection-card.models';
 import { TcgdexVariants } from '../../../data/tcgdex/tcgdex.models';
+import { PointDate } from '../../tresor/graphiques/graphiques-geometrie';
 import {
   GroupeCarte,
   formaterEuros,
@@ -235,6 +236,24 @@ export interface HistoriqueVersion {
   variant: Variant;
   libelle: string;
   lignes: LignePrix[];
+  /** Tout l'historique, pour la courbe (E9-09). */
+  courbe: PointDate[];
+}
+
+/**
+ * Points de la courbe de prix d'une ligne (E9-09, ADR 0047) : tout `priceHistory` (50 points
+ * au plus), dans l'ordre du temps, prolongé jusqu'à `maintenant` au dernier prix connu : le
+ * prix ne change qu'aux relevés, la courbe finit donc aujourd'hui.
+ */
+export function courbePrix(carte: CollectionCard, maintenant: Date): PointDate[] {
+  const points = carte.priceHistory
+    .map((p) => ({ date: p.date, valeur: p.eur }))
+    .sort((a, b) => a.date.getTime() - b.date.getTime());
+  const dernier = points.at(-1);
+  if (dernier && dernier.date.getTime() < maintenant.getTime()) {
+    points.push({ date: maintenant, valeur: dernier.valeur });
+  }
+  return points;
 }
 
 /**
@@ -250,8 +269,15 @@ export function historiquesParVersion(
   return VARIANTS.flatMap((variant) => {
     const ligne = anciennes.find((l) => l.variant === variant);
     const historique = ligne ? historiqueFiche(ligne, maintenant) : [];
-    return historique.length > 1
-      ? [{ variant, libelle: LIBELLES_VARIANT[variant], lignes: historique }]
+    return ligne && historique.length > 1
+      ? [
+          {
+            variant,
+            libelle: LIBELLES_VARIANT[variant],
+            lignes: historique,
+            courbe: courbePrix(ligne, maintenant),
+          },
+        ]
       : [];
   });
 }

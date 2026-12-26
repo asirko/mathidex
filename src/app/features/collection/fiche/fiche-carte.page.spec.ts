@@ -359,6 +359,10 @@ describe('FicheCartePage', () => {
       carte({ id: 'h2', priceHistory: historique, addedAt: new Date(2026, 11, 20) }),
     ]);
     expect(el().querySelectorAll('.l-fiche__historique')).toHaveLength(1);
+    // Et sa courbe (E9-09), une seule elle aussi.
+    const courbes = el().querySelectorAll('.l-fiche__evolution svg[role="img"]');
+    expect(courbes).toHaveLength(1);
+    expect(courbes[0].getAttribute('aria-label')).toMatch(/^Prix dans le temps : de 300,00/);
   });
 
   it('supprime une ligne parmi d’autres sans quitter la fiche', async () => {
