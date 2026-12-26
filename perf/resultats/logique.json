@@ -1,0 +1,62 @@
+[
+  {
+    "lignes": 1000,
+    "conversionMs": 2.8,
+    "copieDocsMs": 43,
+    "ecranMs": 5.3,
+    "instantaneMs": 51.2,
+    "tresorMs": 5.6,
+    "tailleMo": 1.6,
+    "passageMin": 0.9
+  },
+  {
+    "lignes": 5000,
+    "conversionMs": 12.6,
+    "copieDocsMs": 221,
+    "ecranMs": 26.3,
+    "instantaneMs": 259.9,
+    "tresorMs": 19.7,
+    "tailleMo": 7.9,
+    "passageMin": 21.7
+  },
+  {
+    "lignes": 10000,
+    "conversionMs": 23.9,
+    "copieDocsMs": 504.3,
+    "ecranMs": 64.3,
+    "instantaneMs": 592.4,
+    "tresorMs": 55.6,
+    "tailleMo": 15.9,
+    "passageMin": 98.7
+  },
+  {
+    "lignes": 15000,
+    "conversionMs": 25.9,
+    "copieDocsMs": 740,
+    "ecranMs": 98.6,
+    "instantaneMs": 864.4,
+    "tresorMs": 88.9,
+    "tailleMo": 23.9,
+    "passageMin": 216.1
+  },
+  {
+    "lignes": 20000,
+    "conversionMs": 39,
+    "copieDocsMs": 910.2,
+    "ecranMs": 143.2,
+    "instantaneMs": 1092.5,
+    "tresorMs": 145.5,
+    "tailleMo": 31.9,
+    "passageMin": 364.2
+  },
+  {
+    "lignes": 30000,
+    "conversionMs": 75.9,
+    "copieDocsMs": 1505.7,
+    "ecranMs": 220.5,
+    "instantaneMs": 1802.1,
+    "tresorMs": 197.5,
+    "tailleMo": 47.9,
+    "passageMin": 901
+  }
+]

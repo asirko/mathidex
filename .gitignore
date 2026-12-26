@@ -71,3 +71,6 @@ claude-ecriture*.json
 /src/environments/firebase-config.ts
 # Journal des nouveautés et version du front, générés depuis git par scripts/nouveautes.mjs (ADR 0037).
 /src/app/core/nouveautes/journal.ts
+
+# Banc de volumétrie : index TCGdex téléchargé
+perf/.cache/

@@ -10,7 +10,7 @@ Modèle : [`template.md`](template.md).
 | [0001](0001-stack-angular.md) | Angular 22 standalone, signals, sans SSR | Acceptée |
 | [0002](0002-firebase-spark-sans-serveur.md) | Firebase Spark, aucun code serveur, aucune photo stockée | Acceptée |
 | [0003](0003-liste-blanche-allowedusers.md) | Accès limité par une liste blanche `allowedUsers` dans Firestore | Acceptée (en partie remplacée par 0017, complétée par 0024) |
-| [0004](0004-price-history-tableau.md) | `priceHistory` en tableau plafonné à 50 entrées | Acceptée |
+| [0004](0004-price-history-tableau.md) | `priceHistory` en tableau plafonné à 50 entrées | Acceptée (seuil de changement modifié par 0048) |
 | [0005](0005-pas-d-app-check.md) | Pas d'App Check | Acceptée |
 | [0006](0006-ocr-tesseract-navigateur.md) | OCR Tesseract.js dans le navigateur, fichiers servis par notre Hosting | Acceptée |
 | [0007](0007-tcgdex-direct-cache-indexeddb.md) | TCGdex appelé depuis le navigateur, cache IndexedDB | Acceptée |
@@ -31,7 +31,7 @@ Modèle : [`template.md`](template.md).
 | [0022](0022-prix-estime-cardmarket.md) | Prix estimé : tendance Cardmarket selon la variante, sans prix pour l'Édition 1 | Acceptée |
 | [0023](0023-id-carte-deterministe.md) | Id de carte déterministe `<tcgdexId>_<variant>`, fusion des doublons après confirmation | Remplacée par 0036 |
 | [0024](0024-invitations-par-lien.md) | Invitations par lien à usage unique, super-admin `admins/{uid}`, membres gérés par le propriétaire | Acceptée |
-| [0025](0025-rafraichissement-prix-client.md) | Rafraîchissement des prix estimés côté client, au plus une fois par jour | Acceptée |
+| [0025](0025-rafraichissement-prix-client.md) | Rafraîchissement des prix estimés côté client, au plus une fois par jour | Acceptée (passage revu par 0048) |
 | [0026](0026-firebase-a-la-demande.md) | Firebase chargé à la demande dans un injecteur créé au premier besoin, adaptateurs `*.firebase.ts` | Acceptée |
 | [0027](0027-acces-firestore-production.md) | Accès de Claude à Firestore en production : compte de service en lecture seule, un second pour écrire sur accord | Acceptée |
 | [0028](0028-photos-scans-rates-cloud-storage.md) | Photos des scans ratés dans Cloud Storage (plan Blaze), coût plafonné à 5 € par mois | Proposée |
@@ -54,3 +54,4 @@ Modèle : [`template.md`](template.md).
 | [0045](0045-gestion-des-collections.md) | Gestion des collections : création réservée au super-admin, transfert retiré, renommer, quitter, supprimer, écran « Mes collections » | Acceptée |
 | [0046](0046-alerte-ecart-prix.md) | Alerte sur la fiche quand l'estimation Cardmarket s'écarte du prix vérifié d'au moins 50 % et 2 €, une ligne de texte sous le tableau | Acceptée |
 | [0047](0047-ecran-tresor.md) | Écran « Trésor » : 4ᵉ onglet (Collection \| Scanner \| Séries · Trésor), valeur, top, variations et graphiques SVG faits maison calculés en une passe dans un Web Worker, sans lecture Firestore de plus (budget : 50 000 lignes) | Acceptée |
+| [0048](0048-grosses-collections.md) | Grosses collections : écriture seulement si le prix change (5 % et 0,10 €), rotation hebdomadaire sous 1 €, écritures par lots, écoute unique, grille en défilement virtuel | Acceptée |

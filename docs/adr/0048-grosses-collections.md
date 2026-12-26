@@ -1,0 +1,85 @@
+# 0048 — Grosses collections : passage des prix sobre, écoute unique, grille virtuelle
+
+- **Statut** : Acceptée
+- **Date** : 2026-12-26
+
+## Contexte
+
+Une collection peut compter plusieurs dizaines de milliers de cartes, avec beaucoup de
+doubles : de l'ordre de 5 000 à 15 000 lignes (il existe environ 20 000 cartes papier
+françaises). Le banc de volumétrie ([`perf/README.md`](../../perf/README.md), 26/12/2026)
+mesure, sur une tablette simulée (processeur ralenti ×4) :
+
+- **Passage quotidien des prix (ADR 0025)** : à 5 000 lignes, moins d'une ligne par seconde,
+  l'appli bloquée 98 % du temps pendant environ 1 h 40. Chaque `updateDoc` relance un
+  instantané de toute la collection (conversion, regroupement, tri, comparaison de la
+  grille) : le coût du passage croît comme N² (≈ 6 h à 10 000 lignes).
+- **Quotas Spark** : le passage écrit chaque ligne chaque jour, même à prix inchangé (la
+  date de relevé change). Au-delà de 20 000 écritures par jour, toutes les écritures de
+  l'appli (scans compris) sont refusées jusqu'à la remise à zéro.
+- **Écran Collection** : à 9 000 lignes, grille visible en 20 s, dont 10 s figée d'un
+  bloc ; 42 000 éléments dans la page, jusqu'à 440 Mo de tas.
+- Chaque écran ouvre sa propre écoute de toute la collection (Collection, fiche, Séries).
+
+## Décision
+
+### Passage des prix
+
+- **N'écrire une ligne que si son prix change vraiment** : écart d'au moins **5 % et
+  0,10 €** avec l'estimation actuelle, ou apparition / disparition du prix. La même règle
+  décide l'ajout à `priceHistory` (remplace le « au centime près » de l'ADR 0004) : les
+  50 points couvrent alors des mois et non des semaines.
+- `estimatedPrice.fetchedAt` devient la **date du relevé qui a fixé ce prix** ; la fiche
+  affiche « inchangé depuis le … ».
+- **Rotation sur la semaine** : une version dont le prix affiché est **inférieur à 1 €**,
+  ou sans prix, n'est relue qu'une fois par semaine, le jour donné par un hachage de
+  `<tcgdexId>_<variant>` modulo 7 (charge étalée). Les autres versions sont relues chaque
+  jour. Une ligne sans `details` est relue quel que soit le jour (ADR 0034).
+- **Une lecture TCGdex par version** (`tcgdexId` + `variant`), pas par ligne : toutes les
+  lignes d'une version reçoivent le même prix (ADR 0036).
+- **« Relu aujourd'hui » rangé dans un seul document** `collections/{id}/suivi/prix`
+  (`relusLe`, date du dernier passage complet), écrit une fois à la fin du passage, au lieu
+  de la date de chaque ligne. Lisible par les membres, écrit par `owner` et `editor`. Il
+  remplace le test `fetchedAt` d'aujourd'hui de l'ADR 0025 ; la clé `localStorage` reste
+  pour ne pas relire le document à chaque retour sur l'app.
+- **Écritures par lots** (`writeBatch` de 500 au plus) : un instantané par lot, plus un par
+  ligne.
+- **Plafond de 5 000 écritures par passage** : au-delà, le passage s'arrête sans être
+  retenu et reprend au passage suivant. Garde-fou contre le quota, jamais atteint en temps
+  normal.
+
+### Lecture et affichage
+
+- **Une seule écoute de la collection active**, partagée par tous les écrans
+  (`shareReplay` avec compteur de références). La fiche ne parcourt plus toute la
+  collection pour trouver ses lignes.
+- Une écoute en erreur affiche l'erreur, jamais « Aucune carte pour l'instant ».
+- **Défilement virtuel de la grille** (CDK) : seules les rangées visibles existent dans la
+  page. Les vignettes sont regroupées en rangées selon le nombre de colonnes, recalculé
+  quand la largeur change (portrait, paysage, téléphone).
+- Le Trésor garde ses propres règles ([ADR 0047](0047-ecran-tresor.md)) : calcul en une
+  passe dans un Web Worker, relancé après une pause quand la liste change, sans écriture
+  Firestore. Les écritures par lots du passage lui donnent moins de listes à recalculer.
+
+### Reporté
+
+- **Lectures à l'ouverture** : une ouverture plus de 30 min après la précédente relit
+  toute la collection (N lectures facturées, 50 000 par jour sur Spark). Une
+  synchronisation par différence (champ `majLe` sur chaque ligne, requête des seules
+  lignes changées) ferait l'objet d'un ADR à part, si les lectures deviennent le goulot
+  après ces changements.
+
+## Conséquences
+
+- Écritures quotidiennes ramenées aux seules variations réelles, plus un document de
+  suivi : un passage de 10 000 lignes reste loin du quota.
+- Un passage n'est plus en N² : le nombre d'instantanés suit le nombre de lots.
+- Les cartes à moins de 1 € ont un prix qui peut avoir jusqu'à une semaine de retard, et
+  un historique moins fin (seuil de 5 %). Sans effet visible sur la valeur totale.
+- `priceHistory` existant garde ses points au centime : seuls les nouveaux points suivent
+  le seuil.
+- Règles Firestore et leurs tests à compléter pour `suivi/{doc}`.
+- Le défilement virtuel complique un peu la grille (hauteur de rangée fixe, retour à la
+  position après la fiche).
+- La suppression d'une collection de plus de 20 000 lignes dépasse le quota du jour : elle
+  reprend le lendemain (limite connue, non traitée ici).
