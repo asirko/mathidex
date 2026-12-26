@@ -168,16 +168,15 @@ describe.each(MATRICE)('$profil', ({ ctx, uid, autorise, lit, ecritCartes }) => 
     await attendu(lit)(getDoc(doc(ctx(), 'collections', COLLECTION)));
   });
 
-  it('ne modifie, ne crée ni ne supprime aucune collection', async () => {
+  // Renommer, quitter et supprimer (ADR 0045) : voir invitations.rules.spec.ts.
+  it('ne se donne aucun rôle ni ne crée de collection', async () => {
     const db = ctx();
-    await assertFails(updateDoc(doc(db, 'collections', COLLECTION), { name: 'Piraté' }));
     await assertFails(
       updateDoc(doc(db, 'collections', COLLECTION), { [`members.${uid}`]: 'owner' }),
     );
     await assertFails(
       setDoc(doc(db, 'collections', 'nouvelle'), { name: 'X', members: { [uid]: 'owner' } }),
     );
-    await assertFails(deleteDoc(doc(db, 'collections', COLLECTION)));
   });
 
   it(`${autorise ? 'liste' : 'ne liste pas'} « mes collections » (requête filtrée)`, async () => {

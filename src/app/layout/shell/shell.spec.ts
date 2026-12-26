@@ -23,7 +23,6 @@ describe('Shell', () => {
   let admin: { estAdmin: ReturnType<typeof signal<boolean>>; verifier: ReturnType<typeof vi.fn> };
   let collections: {
     bandeau: ReturnType<typeof signal<string | null>>;
-    plusieurs: ReturnType<typeof signal<boolean>>;
     estProprietaire: ReturnType<typeof signal<boolean>>;
     peutModifier: ReturnType<typeof signal<boolean>>;
     oublier: ReturnType<typeof vi.fn>;
@@ -95,7 +94,6 @@ describe('Shell', () => {
     admin = { estAdmin: signal(false), verifier: vi.fn(async () => false) };
     collections = {
       bandeau: signal(null),
-      plusieurs: signal(false),
       estProprietaire: signal(false),
       peutModifier: signal(true),
       oublier: vi.fn(),
@@ -171,19 +169,18 @@ describe('Shell', () => {
       await ouvrirMenu(el, harness);
       expect(boutonCompte(el).getAttribute('aria-expanded')).toBe('true');
       expect(menu(el)?.textContent).toContain('zoe@example.com');
-      expect(actions(el)).toEqual(['Passer en clair', 'Se déconnecter']);
-      expect(document.activeElement?.textContent?.trim()).toBe('Passer en clair');
+      expect(actions(el)).toEqual(['Mes collections', 'Passer en clair', 'Se déconnecter']);
+      expect(document.activeElement?.textContent?.trim()).toBe('Mes collections');
     });
 
-    it('toutes les actions : changer de collection, membres et administration', async () => {
-      collections.plusieurs.set(true);
+    it('toutes les actions : mes collections, membres et administration', async () => {
       collections.estProprietaire.set(true);
       admin.estAdmin.set(true);
       const { el, harness } = await demarrer('/collection');
       expect(admin.verifier).toHaveBeenCalled();
       await ouvrirMenu(el, harness);
       expect(actions(el)).toEqual([
-        'Changer de collection',
+        'Mes collections',
         'Passer en clair',
         'Membres',
         'Administration',
@@ -199,7 +196,12 @@ describe('Shell', () => {
       developpement = true;
       const { el, harness } = await demarrer('/collection');
       await ouvrirMenu(el, harness);
-      expect(actions(el)).toEqual(['Passer en clair', "Banc d'essai", 'Se déconnecter']);
+      expect(actions(el)).toEqual([
+        'Mes collections',
+        'Passer en clair',
+        "Banc d'essai",
+        'Se déconnecter',
+      ]);
     });
 
     it('bascule le thème sans fermer le menu', async () => {
@@ -238,11 +240,11 @@ describe('Shell', () => {
       const touche = (key: string) =>
         menu(el)!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
       touche('ArrowDown');
-      expect(document.activeElement?.textContent?.trim()).toBe('Administration');
+      expect(document.activeElement?.textContent?.trim()).toBe('Passer en clair');
       touche('End');
       expect(document.activeElement?.textContent?.trim()).toBe('Se déconnecter');
       touche('ArrowDown');
-      expect(document.activeElement?.textContent?.trim()).toBe('Passer en clair');
+      expect(document.activeElement?.textContent?.trim()).toBe('Mes collections');
       touche('ArrowUp');
       expect(document.activeElement?.textContent?.trim()).toBe('Se déconnecter');
     });
@@ -275,11 +277,10 @@ describe('Shell', () => {
       });
     });
 
-    it('change de collection en gardant la page courante', async () => {
-      collections.plusieurs.set(true);
+    it('ouvre « Mes collections », même avec une seule collection, en gardant la page', async () => {
       const { el, harness } = await demarrer('/series');
       await ouvrirMenu(el, harness);
-      action(el, 'Changer de collection')!.click();
+      action(el, 'Mes collections')!.click();
       await vi.waitFor(async () => {
         await harness.fixture.whenStable();
         expect(url()).toBe('/collections?retour=%2Fseries');

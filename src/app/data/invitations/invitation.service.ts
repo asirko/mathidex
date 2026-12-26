@@ -127,6 +127,20 @@ export class InvitationService {
     return this.creer(preparerInvitationCollection(nom, idCollection, auteur, maintenant));
   }
 
+  /**
+   * Collection du super-admin (E4-13, ADR 0045) : il crée l'invitation « nouvelle collection »
+   * et l'accepte aussitôt, sans lien à ouvrir. Si l'acceptation échoue, l'invitation reste en
+   * attente sur la page d'administration, où elle peut servir ou être révoquée.
+   */
+  async creerCollectionPourMoi(
+    nom: string,
+    moi: Utilisateur,
+    maintenant = new Date(),
+  ): Promise<CollectionRejointe> {
+    const { jeton } = await this.creerInvitationCollection(nom, moi, maintenant);
+    return this.accepter(jeton, moi, maintenant);
+  }
+
   /** Invitation dans une collection dont `auteur` est propriétaire, en éditeur ou lecteur. */
   async inviterMembre(
     collection: { id: string; name: string },

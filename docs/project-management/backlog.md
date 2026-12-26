@@ -149,11 +149,15 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 | E4-10 | Page super-admin (garde sur `admins/{uid}`) : invitation « nouvelle collection » (nom), lien à copier ou partager, invitations en attente, révocation | E4-08 | ✅ |
 | E4-11 | Page « Membres » du propriétaire : membres et rôles, inviter en éditeur ou lecteur, invitations en attente, révocation, retrait d'un membre | E4-08, E4-06 | ✅ |
 | E4-12 | Créer la collection de Mathis et inviter ses proches depuis l'app (manuel) ; mettre à jour le README (liste blanche, collections et membres) | E4-04, E4-09, E4-10, E4-11 | ✅ |
-| E4-13 | Collection du super-admin : bouton « Créer une collection pour moi » sur la page admin (crée l'invitation « nouvelle collection » et l'accepte aussitôt, le super-admin en devient `owner`) ; test des règles « le super-admin accepte sa propre invitation » ; préciser ce cas dans l'[ADR 0024](../adr/0024-invitations-par-lien.md) | E4-09, E4-10 | ⬜ |
-| E4-14 | Transfert de propriété d'une collection ([ADR 0043](../adr/0043-transfert-de-propriete.md)) : le `owner` seul donne la collection à un membre existant, qui devient `owner`, l'ancien devenant `editor`, en une seule écriture ; confirmation en deux temps ; règles et tests des règles ; action dans la page « Membres » | E4-11 | ✅ |
+| E4-13 | Collection du super-admin ([ADR 0045](../adr/0045-gestion-des-collections.md)) : « Créer une collection pour moi » sur l'écran « Mes collections » (crée l'invitation « nouvelle collection » et l'accepte aussitôt, le super-admin en devient `owner`) ; test des règles « le super-admin accepte sa propre invitation » | E4-09, E4-10 | ✅ |
+| E4-14 | Transfert de propriété ([ADR 0043](../adr/0043-transfert-de-propriete.md)) : livré puis **retiré**, pour que seul le super-admin fasse naître des collections ([ADR 0045](../adr/0045-gestion-des-collections.md)) | E4-11 | ✅ |
 | E4-15 | Changer le rôle d'un membre (éditeur ↔ lecteur) sans le réinviter ([ADR 0039](../adr/0039-changer-role-membre.md)) : règle `changesOneRole` et tests des règles, `MembresService.changerRole`, choix du rôle dans la page « Membres » | E4-11 | ✅ |
+| E4-16 | Renommer une collection ([ADR 0045](../adr/0045-gestion-des-collections.md)) : règle `renames` (owner, `name` seul) et tests des règles, action dans « Mes collections » | E4-19 | ✅ |
+| E4-17 | Quitter une collection ([ADR 0045](../adr/0045-gestion-des-collections.md)) : règle `leaves` (editor ou viewer, sa propre entrée seule) et tests des règles, action dans « Mes collections » | E4-19 | ✅ |
+| E4-18 | Supprimer une collection ([ADR 0045](../adr/0045-gestion-des-collections.md)) : `allow delete` pour le owner, cartes et invitations en attente effacées par lots, confirmation en retapant le nom | E4-19 | ✅ |
+| E4-19 | Écran « Mes collections » ([ADR 0045](../adr/0045-gestion-des-collections.md)) : `/collections` devient un écran de gestion, ouvert depuis le menu du compte même avec une seule collection | E4-06 | ✅ |
 
-> En parallèle après E4-08 : E4-09, E4-10 et E4-11. E4-13 et E4-14 sont indépendantes l'une de l'autre.
+> En parallèle après E4-08 : E4-09, E4-10 et E4-11. E4-13, E4-16, E4-17 et E4-18 se font sur l'écran de E4-19.
 
 ## E5 — Données TCGdex
 

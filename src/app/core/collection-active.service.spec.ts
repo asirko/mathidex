@@ -33,6 +33,8 @@ describe('CollectionActiveService', () => {
     mesCollections = vi.fn(async () => [mathis, zoe]);
   });
 
+  afterEach(() => localStorage.clear());
+
   it("ouvre la collection dont on est propriétaire, sans bandeau", async () => {
     mesCollections.mockResolvedValue([mathis, moi, zoe]);
     const service = creer();
@@ -43,7 +45,6 @@ describe('CollectionActiveService', () => {
     expect(service.bandeau()).toBeNull();
     expect(service.estProprietaire()).toBe(true);
     expect(service.peutModifier()).toBe(true);
-    expect(service.plusieurs()).toBe(true);
   });
 
   it('ouvre la seule collection, avec le bandeau de son rôle', async () => {
@@ -54,7 +55,6 @@ describe('CollectionActiveService', () => {
     expect(service.bandeau()).toBe('Tu regardes la collection de Zoé');
     expect(service.peutModifier()).toBe(false);
     expect(service.estProprietaire()).toBe(false);
-    expect(service.plusieurs()).toBe(false);
   });
 
   it("laisse choisir parmi plusieurs collections, puis retient le choix", async () => {
@@ -105,6 +105,16 @@ describe('CollectionActiveService', () => {
     await service.assurerChargement();
     await attendre();
     expect(service.active()).toEqual(moi);
+  });
+
+  it('oublie la collection retenue supprimée quand il faut choisir (ADR 0045)', async () => {
+    const supprimee: CollectionPartagee = { id: 'x', name: 'Supprimée', role: 'owner' };
+    localStorage.setItem(cleCollectionRetenue('u1'), JSON.stringify(supprimee));
+    const service = creer();
+    await service.assurerChargement();
+    await attendre();
+    expect(service.active()).toBeNull();
+    expect(localStorage.getItem(cleCollectionRetenue('u1'))).toBeNull();
   });
 
   it('suit le nouveau rôle dans la collection retenue', async () => {

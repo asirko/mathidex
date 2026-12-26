@@ -66,17 +66,6 @@ function changerRole(fs: Firestore, uid: string, role: 'editor' | 'viewer') {
   return updateDoc(doc(fs, 'collections', COLLECTION), new FieldPath('members', uid), role);
 }
 
-/** Comme `MembresFirestore.transferer`. */
-function transferer(fs: Firestore, moi: string, a: string) {
-  return updateDoc(
-    doc(fs, 'collections', COLLECTION),
-    new FieldPath('members', a),
-    'owner',
-    new FieldPath('members', moi),
-    'editor',
-  );
-}
-
 async function ecrireCollection(donnees: DocumentData): Promise<void> {
   await env.withSecurityRulesDisabled(async (ctx) => {
     await setDoc(doc(ctx.firestore(), 'collections', COLLECTION), donnees);
@@ -164,25 +153,13 @@ describe('page Membres face aux règles', () => {
     await assertFails(changerRole(db(EDITOR), VIEWER.uid, 'editor'));
   });
 
-  it('le owner donne la collection à un membre à l’uid contenant des points', async () => {
-    await assertSucceeds(transferer(db(OWNER), OWNER.uid, POINTE.uid));
-    const membres = versMembres(await lireCollection(db(OWNER)), OWNER.uid);
-    expect(membres.map((m) => [m.uid, m.role])).toEqual([
-      [POINTE.uid, 'owner'],
-      [EDITOR.uid, 'editor'],
-      [OWNER.uid, 'editor'],
-      [VIEWER.uid, 'viewer'],
-    ]);
-  });
-
   it('le owner ne se retire pas lui-même', async () => {
     await assertFails(retirer(db(OWNER), OWNER.uid));
   });
 
-  it('un editor ou un viewer ne retire personne, pas même lui-même', async () => {
+  it('un editor ou un viewer ne retire personne d’autre', async () => {
     await assertFails(retirer(db(EDITOR), VIEWER.uid));
     await assertFails(retirer(db(VIEWER), EDITOR.uid));
-    await assertFails(retirer(db(VIEWER), VIEWER.uid));
   });
 
   it('un membre retiré ne retire plus personne', async () => {

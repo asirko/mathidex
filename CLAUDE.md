@@ -107,8 +107,10 @@ en un seul `writeBatch` avec `allowedUsers` et `collections` ([ADR 0024](docs/ad
 
 `collections/{collectionId}` : `name`, `members: { <uid>: "owner" | "editor" | "viewer" }`
 ([ADR 0017](docs/adr/0017-collections-et-membres.md)), `memberNames: { <uid>: nom affiché }`,
-`lastInvitation` (jeton de la dernière acceptation). Créée ou rejointe par invitation ; le
-`owner` peut retirer un membre ([ADR 0024](docs/adr/0024-invitations-par-lien.md)).
+`lastInvitation` (jeton de la dernière acceptation). Créée seulement par une invitation du
+super-admin, rejointe par invitation ([ADR 0024](docs/adr/0024-invitations-par-lien.md)) ; le `owner`
+retire un membre, change son rôle, renomme ou supprime la collection (cartes comprises),
+un `editor` ou `viewer` la quitte ; pas de transfert de propriété ([ADR 0045](docs/adr/0045-gestion-des-collections.md)).
 
 `collections/{collectionId}/cards/{docId}` (id aléatoire, une ligne = une version, un état, une
 quantité ; doublons permis, [ADR 0036](docs/adr/0036-exemplaires-en-lignes.md)) : `tcgdexId`, `setId`, `localId`, `name`, `imageUrl`,

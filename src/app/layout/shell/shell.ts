@@ -176,7 +176,8 @@ export class Shell {
     this.theme.basculer();
   }
 
-  protected changerDeCollection(): void {
+  /** « Mes collections » (ADR 0045) : ouvrir, renommer, quitter ou supprimer une collection. */
+  protected mesCollections(): void {
     this.fermerMenu();
     void this.router.navigate([URL_COLLECTIONS], {
       queryParams: parametresConnexion(this.router.url),

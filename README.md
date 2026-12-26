@@ -184,7 +184,15 @@ envoyer par n'importe quelle messagerie ([ADR 0024](docs/adr/0024-invitations-pa
    et elle en devient `owner`. Elle entre du même coup dans la liste blanche.
 
 La page liste les invitations en attente ; une invitation pas encore utilisée peut être
-révoquée.
+révoquée. Pour sa propre collection, le super-admin passe par **Mes collections** →
+« Créer une collection pour moi » : pas de lien à ouvrir. Seul le super-admin fait naître
+une collection ([ADR 0045](docs/adr/0045-gestion-des-collections.md)).
+
+### Mes collections
+
+Menu du compte → **Mes collections** : ouvrir une collection ; la **renommer** ou la
+**supprimer** (`owner`, avec toutes ses cartes, en retapant son nom) ; la **quitter**
+(`editor` ou `viewer`) ([ADR 0045](docs/adr/0045-gestion-des-collections.md)).
 
 ### Gérer les membres (propriétaire)
 
@@ -194,9 +202,10 @@ Menu du compte → **Membres** (visible du seul `owner` de la collection active)
   attente ;
 - **changer le rôle** d'un membre, éditeur ↔ lecteur, sans le réinviter
   ([ADR 0039](docs/adr/0039-changer-role-membre.md)) ;
-- **retirer** un membre ;
-- **transférer la propriété** à un membre existant, qui devient `owner` ; l'ancien
-  propriétaire devient `editor` ([ADR 0043](docs/adr/0043-transfert-de-propriete.md)).
+- **retirer** un membre.
+
+Il n'y a pas de transfert de propriété : un changement de propriétaire se fait à la main
+par le super-admin ([ADR 0045](docs/adr/0045-gestion-des-collections.md)).
 
 Les règles Firestore n'autorisent que ces écritures. Les cartes vont dans la
 sous-collection `collections/<id>/cards`, écrite par l'app.

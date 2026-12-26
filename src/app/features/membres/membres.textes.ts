@@ -22,11 +22,6 @@ export function donneesPartageMembre(
   };
 }
 
-/** Confirmation avant de donner la collection (ADR 0043). */
-export function texteTransfert(nom: string): string {
-  return `${nom} deviendra propriétaire. Tu deviendras éditeur et ne pourras plus gérer les membres.`;
-}
-
 /** Confirmation avant de retirer un membre. */
 export function texteRetrait(nom: string): string {
   return `${nom} ne verra plus la collection. Pour revenir, il lui faudra une nouvelle invitation.`;

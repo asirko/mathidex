@@ -29,13 +29,5 @@ export function membresFirestore(): MembresFirestore {
       ),
     changerRole: (collectionId, uid, role) =>
       updateDoc(doc(firestore, 'collections', collectionId), new FieldPath('members', uid), role),
-    transferer: (collectionId, moi, a) =>
-      updateDoc(
-        doc(firestore, 'collections', collectionId),
-        new FieldPath('members', a),
-        'owner',
-        new FieldPath('members', moi),
-        'editor',
-      ),
   };
 }

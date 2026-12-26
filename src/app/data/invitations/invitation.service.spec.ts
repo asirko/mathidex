@@ -111,6 +111,32 @@ describe('InvitationService : création', () => {
     );
   });
 
+  it('crée la collection du super-admin et l’accepte aussitôt (E4-13)', async () => {
+    let stockee: Record<string, unknown> | null = null;
+    const { firestore, service } = faux({
+      creer: vi.fn(async (_jeton: string, donnees: object) => {
+        stockee = { ...donnees, createdAt: ts(maintenant) };
+      }),
+      lire: vi.fn(async (): Promise<unknown> => stockee),
+    });
+
+    const rejointe = await service.creerCollectionPourMoi('Ma collection', papa, maintenant);
+
+    expect(rejointe).toEqual({
+      collectionId: expect.stringMatching(/^[A-Za-z0-9]{20}$/),
+      collectionName: 'Ma collection',
+      role: 'owner',
+    });
+    expect(firestore.lire).toHaveBeenCalledWith(JETON_PREVU);
+    expect(firestore.accepter).toHaveBeenCalledWith(
+      expect.objectContaining({
+        jeton: JETON_PREVU,
+        uid: 'papa',
+        collection: expect.objectContaining({ action: 'creer', id: rejointe.collectionId }),
+      }),
+    );
+  });
+
   it("n'écrit rien pour un nom de collection vide", async () => {
     const { firestore, service } = faux();
     expect(await raison(service.creerInvitationCollection(' ', papa))).toBe('invalide');

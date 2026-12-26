@@ -56,8 +56,6 @@ export class CollectionActiveService {
   readonly estProprietaire = computed(() => this._active()?.role === 'owner');
   /** Bandeau à afficher quand la collection ouverte n'est pas la sienne. */
   readonly bandeau = computed(() => texteBandeau(this._active()));
-  /** Plusieurs collections : on peut en changer depuis l'en-tête. */
-  readonly plusieurs = computed(() => this._collections().length > 1);
 
   /** uid dont les collections sont chargées (ou en cours de chargement). */
   private uid: string | null = null;
@@ -98,13 +96,7 @@ export class CollectionActiveService {
 
   /** À la déconnexion demandée : la prochaine connexion suivra la règle de l'ADR 0017. */
   oublier(): void {
-    if (this.uid !== null) {
-      try {
-        localStorage.removeItem(cleCollectionRetenue(this.uid));
-      } catch {
-        // Stockage indisponible : rien n'avait été retenu.
-      }
-    }
+    if (this.uid !== null) this.oublierRetenue(this.uid);
     this.reinitialiser();
   }
 
@@ -148,7 +140,9 @@ export class CollectionActiveService {
     const active = collectionAOuvrir(collections, idPrefere);
     this._collections.set(collections);
     this._active.set(active);
+    // Collection supprimée ou quittée (ADR 0045) : plus rien à rouvrir au prochain démarrage.
     if (active) this.retenir(uid, active);
+    else this.oublierRetenue(uid);
     this._etat.set('pret');
   }
 
@@ -170,6 +164,14 @@ export class CollectionActiveService {
         : null;
     } catch {
       return null;
+    }
+  }
+
+  private oublierRetenue(uid: string): void {
+    try {
+      localStorage.removeItem(cleCollectionRetenue(uid));
+    } catch {
+      // Stockage indisponible : rien n'avait été retenu.
     }
   }
 

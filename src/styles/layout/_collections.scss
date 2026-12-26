@@ -26,3 +26,41 @@
   padding: 0;
   list-style: none;
 }
+
+// « Mes collections » (ADR 0045) : actions et confirmations sous chaque collection.
+.l-choix__retour {
+  width: min(100%, 420px);
+}
+
+.l-choix__collection {
+  display: grid;
+  gap: calc(var(--esp) * 0.5);
+}
+
+.l-choix__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--esp) calc(var(--esp) * 2);
+}
+
+.l-choix__panneau {
+  width: min(100%, 420px);
+  display: grid;
+  gap: var(--esp);
+  text-align: left;
+}
+
+.l-choix__panneau--danger {
+  border-color: var(--erreur);
+}
+
+.l-choix__sous-titre {
+  margin: 0;
+  font-size: var(--t-moyen);
+}
+
+.l-choix__erreur {
+  margin: 0;
+  color: var(--erreur);
+}

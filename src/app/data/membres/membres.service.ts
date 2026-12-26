@@ -12,8 +12,6 @@ export interface MembresFirestore {
   retirer(collectionId: string, uid: string): Promise<void>;
   /** Écrit `members.<uid> = role` (ADR 0039). */
   changerRole(collectionId: string, uid: string, role: RoleInvite): Promise<void>;
-  /** `members.<a> = "owner"` et `members.<moi> = "editor"` en une écriture (ADR 0043). */
-  transferer(collectionId: string, moi: string, a: string): Promise<void>;
 }
 
 export const MEMBRES_FIRESTORE = new InjectionToken<MembresFirestore>('MEMBRES_FIRESTORE', {
@@ -27,7 +25,6 @@ export const MEMBRES_FIRESTORE = new InjectionToken<MembresFirestore>('MEMBRES_F
       lireCollection: async (id) => (await api()).lireCollection(id),
       retirer: async (id, uid) => (await api()).retirer(id, uid),
       changerRole: async (id, uid, role) => (await api()).changerRole(id, uid, role),
-      transferer: async (id, moi, a) => (await api()).transferer(id, moi, a),
     };
   },
 });
@@ -35,7 +32,7 @@ export const MEMBRES_FIRESTORE = new InjectionToken<MembresFirestore>('MEMBRES_F
 /**
  * Membres d'une collection (E4-11, ADR 0024). Les règles Firestore (E4-07) font la
  * sécurité : seul le `owner` retire un membre, jamais lui-même, ou change son rôle entre
- * éditeur et lecteur (ADR 0039), ou donne la collection à un membre (ADR 0043).
+ * éditeur et lecteur (ADR 0039).
  */
 @Injectable({ providedIn: 'root' })
 export class MembresService {
@@ -54,10 +51,5 @@ export class MembresService {
   /** Passe `uid` en éditeur ou en lecteur, sans le réinviter (ADR 0039). */
   changerRole(collectionId: string, uid: string, role: RoleInvite): Promise<void> {
     return this.firestore.changerRole(collectionId, uid, role);
-  }
-
-  /** Donne la collection à `a`, qui devient propriétaire ; `moi` devient éditeur (ADR 0043). */
-  transferer(collectionId: string, moi: string, a: string): Promise<void> {
-    return this.firestore.transferer(collectionId, moi, a);
   }
 }

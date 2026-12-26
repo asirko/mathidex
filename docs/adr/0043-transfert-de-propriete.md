@@ -1,6 +1,6 @@
 # 0043 — Transfert de propriété d'une collection par son propriétaire
 
-- **Statut** : Acceptée
+- **Statut** : Remplacée par [0045](0045-gestion-des-collections.md)
 - **Date** : 2026-12-25
 - **Complète** : [0024](0024-invitations-par-lien.md) et [0039](0039-changer-role-membre.md)
 

@@ -1,5 +1,8 @@
 <main class="l-choix">
-  <h1 class="l-choix__titre">Quelle collection ?</h1>
+  @if (collections.active(); as ouverte) {
+    <a class="lien l-choix__retour" [routerLink]="accueil">← Retour à « {{ ouverte.name }} »</a>
+  }
+  <h1 class="l-choix__titre">Mes collections</h1>
 
   @switch (collections.etat()) {
     @case ('erreur') {
@@ -22,10 +25,7 @@
         <div class="panneau" role="status">
           <strong>Aucune collection pour l'instant</strong>
           @if (admin.estAdmin()) {
-            <p class="discret">
-              Crée une invitation « nouvelle collection » depuis l'administration, puis
-              ouvre son lien pour en devenir propriétaire.
-            </p>
+            <p class="discret">Crée ta collection ci-dessous, ou invite quelqu'un depuis l'administration.</p>
           } @else {
             <p class="discret">Demande à un parent de t'ajouter à une collection.</p>
           }
@@ -34,7 +34,7 @@
       } @else {
         <ul class="l-choix__liste" role="list">
           @for (collection of collections.collections(); track collection.id) {
-            <li>
+            <li class="l-choix__collection">
               <button
                 class="choix"
                 type="button"
@@ -44,6 +44,147 @@
                 <span class="choix__nom">{{ collection.name }}</span>
                 <span class="choix__detail discret">{{ libellesRole[collection.role] }}</span>
               </button>
+
+              @if (action(); as encours) {
+                @if (encours.id === collection.id) {
+                  @switch (encours.type) {
+                    @case ('renommer') {
+                      <form
+                        class="panneau l-choix__panneau"
+                        [attr.aria-label]="'Renommer ' + collection.name"
+                        (submit)="renommer($event, collection)"
+                      >
+                        <label class="champ">
+                          <span class="champ__libelle">Nouveau nom</span>
+                          <input
+                            class="champ__saisie"
+                            type="text"
+                            name="nom"
+                            autocomplete="off"
+                            [attr.maxlength]="longueurMax"
+                            [value]="saisie()"
+                            (input)="saisir($event)"
+                          />
+                        </label>
+                        <div class="l-choix__actions">
+                          <button
+                            class="bouton"
+                            type="submit"
+                            [disabled]="ecriture() || !nomValide()"
+                            [attr.aria-busy]="ecriture()"
+                          >
+                            Enregistrer
+                          </button>
+                          <button class="bouton bouton--second" type="button" (click)="annuler()">
+                            Annuler
+                          </button>
+                        </div>
+                      </form>
+                    }
+                    @case ('supprimer') {
+                      <form
+                        class="panneau l-choix__panneau l-choix__panneau--danger"
+                        [attr.aria-label]="'Supprimer ' + collection.name"
+                        (submit)="supprimer($event, collection)"
+                      >
+                        <strong>Supprimer « {{ collection.name }} » pour toujours ?</strong>
+                        <p class="discret">
+                          Toutes ses cartes seront effacées, pour tous ses membres. On ne pourra
+                          pas revenir en arrière.
+                        </p>
+                        <label class="champ">
+                          <span class="champ__libelle">Pour confirmer, écris « {{ collection.name }} »</span>
+                          <input
+                            class="champ__saisie"
+                            type="text"
+                            name="confirmation"
+                            autocomplete="off"
+                            [value]="saisie()"
+                            (input)="saisir($event)"
+                          />
+                        </label>
+                        <div class="l-choix__actions">
+                          <button
+                            class="bouton bouton--danger"
+                            type="submit"
+                            [disabled]="ecriture() || !nomConfirme(collection)"
+                            [attr.aria-busy]="ecriture()"
+                          >
+                            {{ ecriture() ? 'Suppression…' : 'Supprimer' }}
+                          </button>
+                          <button
+                            class="bouton bouton--second"
+                            type="button"
+                            [disabled]="ecriture()"
+                            (click)="annuler()"
+                          >
+                            Garder
+                          </button>
+                        </div>
+                      </form>
+                    }
+                    @case ('quitter') {
+                      <div
+                        class="panneau l-choix__panneau"
+                        role="group"
+                        [attr.aria-label]="'Quitter ' + collection.name"
+                      >
+                        <strong>Quitter « {{ collection.name }} » ?</strong>
+                        <p class="discret">
+                          Tu ne la verras plus. Pour revenir, il faudra une nouvelle invitation.
+                        </p>
+                        <div class="l-choix__actions">
+                          <button
+                            class="bouton"
+                            type="button"
+                            [disabled]="ecriture()"
+                            [attr.aria-busy]="ecriture()"
+                            (click)="quitter(collection)"
+                          >
+                            Quitter
+                          </button>
+                          <button class="bouton bouton--second" type="button" (click)="annuler()">
+                            Rester
+                          </button>
+                        </div>
+                      </div>
+                    }
+                  }
+                  @if (erreur(); as message) {
+                    <p class="l-choix__erreur" role="alert">{{ message }}</p>
+                  }
+                }
+              } @else {
+                <div class="l-choix__actions">
+                  @if (collection.role === 'owner') {
+                    <button
+                      class="lien"
+                      type="button"
+                      [attr.aria-label]="'Renommer ' + collection.name"
+                      (click)="demander('renommer', collection)"
+                    >
+                      Renommer…
+                    </button>
+                    <button
+                      class="lien"
+                      type="button"
+                      [attr.aria-label]="'Supprimer ' + collection.name"
+                      (click)="demander('supprimer', collection)"
+                    >
+                      Supprimer…
+                    </button>
+                  } @else {
+                    <button
+                      class="lien"
+                      type="button"
+                      [attr.aria-label]="'Quitter ' + collection.name"
+                      (click)="demander('quitter', collection)"
+                    >
+                      Quitter…
+                    </button>
+                  }
+                </div>
+              }
             </li>
           }
         </ul>
@@ -52,6 +193,36 @@
     @default {
       <p class="discret" role="status">Chargement de tes collections…</p>
     }
+  }
+
+  @if (admin.estAdmin() && collections.etat() === 'pret') {
+    <form class="panneau l-choix__panneau" aria-labelledby="titre-creer" (submit)="creerPourMoi($event)">
+      <h2 id="titre-creer" class="l-choix__sous-titre">Créer une collection pour moi</h2>
+      <label class="champ">
+        <span class="champ__libelle">Nom de la collection</span>
+        <input
+          class="champ__saisie"
+          type="text"
+          name="nouvelle"
+          autocomplete="off"
+          placeholder="Ma collection"
+          [attr.maxlength]="longueurMax"
+          [value]="nomNouvelle()"
+          (input)="saisirNouvelle($event)"
+        />
+      </label>
+      <button
+        class="bouton"
+        type="submit"
+        [disabled]="creation() || !nomNouvelleValide()"
+        [attr.aria-busy]="creation()"
+      >
+        {{ creation() ? 'Création…' : 'Créer' }}
+      </button>
+      @if (erreurCreation(); as message) {
+        <p class="l-choix__erreur" role="alert">{{ message }}</p>
+      }
+    </form>
   }
 
   @if (admin.estAdmin()) {

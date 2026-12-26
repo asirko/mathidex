@@ -2,7 +2,7 @@ rules_version = '2';
 
 // Voir docs/adr/0003-liste-blanche-allowedusers.md, docs/adr/0017-collections-et-membres.md
 // docs/adr/0024-invitations-par-lien.md, docs/adr/0039-changer-role-membre.md et
-// docs/adr/0043-transfert-de-propriete.md
+// docs/adr/0045-gestion-des-collections.md
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -158,21 +158,32 @@ service cloud.firestore {
         && ownerCount(request.resource.data.members) == ownerCount(resource.data.members);
     }
 
-    // Transfert de propriété par le owner (ADR 0043) : exactement deux clés de `members`
-    // changées, la sienne qui passe à editor et une autre. Le nombre de owner restant le même,
-    // l'autre devient owner : il y a toujours un seul propriétaire, rien d'autre ne change.
-    function transfersOwnership() {
-      let membres = request.resource.data.members.diff(resource.data.members);
+    // Renommage par le owner (ADR 0045) : `name` seul, vraiment changé, de 1 à 100 caractères.
+    function renames() {
       return isAllowed()
         && roleIn(resource.data) == 'owner'
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members'])
-        && membres.changedKeys().size() == 2
-        && request.auth.uid in membres.changedKeys()
+        && request.resource.data.diff(resource.data).affectedKeys() == ['name'].toSet()
+        && isShortString(request.resource.data.name);
+    }
+
+    // Départ d'un editor ou d'un viewer (ADR 0045) : sa propre clé retirée de `members` (et de
+    // `memberNames` si elle y figure), rien d'autre. Le owner ne quitte pas : il supprime.
+    function leaves() {
+      let moi = [request.auth.uid].toSet();
+      let membres = request.resource.data.members.diff(resource.data.members);
+      let nomsApres = request.resource.data.get('memberNames', {});
+      let noms = nomsApres.diff(resource.data.get('memberNames', {}));
+      return isAllowed()
+        && roleIn(resource.data) in ['editor', 'viewer']
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['members', 'memberNames'])
+        && membres.removedKeys() == moi
         && membres.addedKeys().size() == 0
-        && membres.removedKeys().size() == 0
-        && request.resource.data.members[request.auth.uid] == 'editor'
-        && request.resource.data.members.values().hasOnly(['owner', 'editor', 'viewer'])
-        && ownerCount(request.resource.data.members) == ownerCount(resource.data.members);
+        && membres.changedKeys().size() == 0
+        && noms.addedKeys().size() == 0
+        && noms.changedKeys().size() == 0
+        && noms.removedKeys().difference(moi).size() == 0
+        && !(request.auth.uid in nomsApres);
     }
 
     // ---------------------------------------------------------------------------------------
@@ -257,14 +268,17 @@ service cloud.firestore {
     }
 
     // Collections : lecture par les membres. Écriture seulement pour accepter une invitation
-    // ou, pour le owner, retirer un membre, changer son rôle ou donner la collection. La requête
-    // « mes collections » doit filtrer sur members.<uid> (in ['owner', 'editor', 'viewer']).
+    // ou, pour le owner, retirer un membre, changer son rôle, renommer ou supprimer la collection ;
+    // un editor ou un viewer peut la quitter (ADR 0045). La requête « mes collections »
+    // doit filtrer sur members.<uid> (in ['owner', 'editor', 'viewer']).
     match /collections/{collectionId} {
       allow get, list: if isAllowed() && isMember(resource.data);
       allow create: if createsAsOwner(collectionId);
       allow update: if joinsAsMember(collectionId) || removesOneMember() || changesOneRole()
-        || transfersOwnership();
-      allow delete: if false;
+        || renames() || leaves();
+      // Suppression par le owner (ADR 0045) : l'app efface d'abord les cartes, la collection
+      // part dans le dernier lot (get() y voit encore la collection pour les cartes du lot).
+      allow delete: if isAllowed() && roleIn(resource.data) == 'owner';
 
       // Cartes : lecture par tout membre, écriture par owner et editor.
       match /cards/{cardId} {

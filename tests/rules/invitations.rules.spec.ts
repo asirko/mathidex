@@ -735,6 +735,11 @@ describe('acceptation d’une invitation « collection »', () => {
     });
     await assertFails(accepterCollection(INVITE, J_COLLECTION));
   });
+  it('le super-admin accepte sa propre invitation (ADR 0045)', async () => {
+    await assertSucceeds(accepterCollection(ADMIN, J_COLLECTION));
+    const col = await assertSucceeds(getDoc(doc(db(ADMIN), 'collections', NOUVELLE)));
+    expect(col.data()?.['members']).toEqual({ [ADMIN.uid]: 'owner' });
+  });
 
   it('refuse de créer une collection sans invitation', async () => {
     await assertFails(
@@ -806,10 +811,9 @@ describe('retrait d’un membre par le owner', () => {
     );
   });
 
-  it('un editor ou un viewer ne retire personne', async () => {
+  it('un editor ou un viewer ne retire personne d’autre (se retirer : voir « départ »)', async () => {
     await assertFails(retirer(EDITOR, VIEWER.uid));
     await assertFails(retirer(VIEWER, EDITOR.uid));
-    await assertFails(retirer(EDITOR, EDITOR.uid));
   });
 
   it('un owner hors liste blanche ne retire personne', async () => {
@@ -819,9 +823,6 @@ describe('retrait d’un membre par le owner', () => {
     await assertFails(retirer(OWNER, EDITOR.uid));
   });
 
-  it('personne ne supprime une collection', async () => {
-    await assertFails(deleteDoc(doc(db(OWNER), 'collections', COLLECTION)));
-  });
 });
 
 describe('changement de rôle par le owner (ADR 0039)', () => {
@@ -895,105 +896,139 @@ describe('changement de rôle par le owner (ADR 0039)', () => {
   });
 });
 
-describe('transfert de propriété par le owner (ADR 0043)', () => {
-  const transferer = (par: Personne, a: string, extra: DocumentData = {}) =>
-    updateDoc(doc(db(par), 'collections', COLLECTION), {
-      [`members.${a}`]: 'owner',
-      [`members.${par.uid}`]: 'editor',
-      ...extra,
-    });
+describe('renommage par le owner (ADR 0045)', () => {
+  const renommer = (par: Personne, nom: unknown, extra: DocumentData = {}) =>
+    updateDoc(doc(db(par), 'collections', COLLECTION), { name: nom, ...extra });
 
-  async function membres(): Promise<DocumentData> {
-    let m: DocumentData = {};
-    await env.withSecurityRulesDisabled(async (ctx) => {
-      const snap = await getDoc(doc(ctx.firestore(), 'collections', COLLECTION));
-      m = snap.data()?.['members'] ?? {};
-    });
-    return m;
-  }
-
-  it('le owner donne la collection à un éditeur, et devient éditeur', async () => {
-    await assertSucceeds(transferer(OWNER, EDITOR.uid));
-    expect(await membres()).toEqual({
-      [OWNER.uid]: 'editor',
-      [EDITOR.uid]: 'owner',
-      [VIEWER.uid]: 'viewer',
-    });
+  it('le owner renomme sa collection', async () => {
+    await assertSucceeds(renommer(OWNER, 'Collection de Mathis'));
+    const snap = await getDoc(doc(db(VIEWER), 'collections', COLLECTION));
+    expect(snap.data()?.['name']).toBe('Collection de Mathis');
   });
 
-  it('le owner donne la collection à un lecteur', async () => {
-    await assertSucceeds(transferer(OWNER, VIEWER.uid));
-    expect((await membres())[VIEWER.uid]).toBe('owner');
+  it('refuse un nom vide, trop long ou qui n’est pas un texte', async () => {
+    await assertFails(renommer(OWNER, ''));
+    await assertFails(renommer(OWNER, 'x'.repeat(101)));
+    await assertFails(renommer(OWNER, 42));
   });
 
-  it('après le transfert, seul le nouveau owner gère les membres', async () => {
-    await assertSucceeds(transferer(OWNER, EDITOR.uid));
-    await assertFails(
-      updateDoc(doc(db(OWNER), 'collections', COLLECTION), { [`members.${VIEWER.uid}`]: 'editor' }),
-    );
-    await assertFails(transferer(OWNER, VIEWER.uid));
-    await assertSucceeds(
-      updateDoc(doc(db(EDITOR), 'collections', COLLECTION), { [`members.${VIEWER.uid}`]: 'editor' }),
-    );
-    // … et peut rendre la collection.
-    await assertSucceeds(transferer(EDITOR, OWNER.uid));
-    expect((await membres())[OWNER.uid]).toBe('owner');
+  it('refuse de toucher autre chose en même temps', async () => {
+    await assertFails(renommer(OWNER, 'Autre', { [`members.${VIEWER.uid}`]: 'editor' }));
+    await assertFails(renommer(OWNER, 'Autre', { lastInvitation: J_MEMBRE }));
   });
 
-  it('l’ancien owner devient éditeur, ni lecteur ni rien d’autre', async () => {
-    const fs = db(OWNER);
-    await assertFails(
-      updateDoc(doc(fs, 'collections', COLLECTION), {
-        [`members.${EDITOR.uid}`]: 'owner',
-        [`members.${OWNER.uid}`]: 'viewer',
-      }),
-    );
-  });
-
-  it('jamais deux owner, ni aucun', async () => {
-    const fs = db(OWNER);
-    // Promouvoir sans céder sa place.
-    await assertFails(
-      updateDoc(doc(fs, 'collections', COLLECTION), { [`members.${EDITOR.uid}`]: 'owner' }),
-    );
-    // Céder sa place sans la donner à personne.
-    await assertFails(
-      updateDoc(doc(fs, 'collections', COLLECTION), { [`members.${OWNER.uid}`]: 'editor' }),
-    );
-    // Céder sa place en changeant un autre rôle que owner.
-    await assertFails(
-      updateDoc(doc(fs, 'collections', COLLECTION), {
-        [`members.${OWNER.uid}`]: 'editor',
-        [`members.${EDITOR.uid}`]: 'viewer',
-      }),
-    );
-  });
-
-  it('pas à quelqu’un qui n’est pas membre', async () => {
-    await assertFails(transferer(OWNER, AUTORISE.uid));
-  });
-
-  it('refuse un troisième membre touché ou un autre champ modifié', async () => {
-    await assertFails(transferer(OWNER, EDITOR.uid, { [`members.${VIEWER.uid}`]: 'editor' }));
-    await assertFails(transferer(OWNER, EDITOR.uid, { name: 'Renommée' }));
-    await assertFails(transferer(OWNER, EDITOR.uid, { [`memberNames.${EDITOR.uid}`]: 'X' }));
-    await assertFails(transferer(OWNER, EDITOR.uid, { lastInvitation: J_MEMBRE }));
-  });
-
-  it('un editor ou un viewer ne prend pas la collection', async () => {
-    const prendre = (par: Personne) =>
-      updateDoc(doc(db(par), 'collections', COLLECTION), {
-        [`members.${par.uid}`]: 'owner',
-        [`members.${OWNER.uid}`]: 'editor',
-      });
-    await assertFails(prendre(EDITOR));
-    await assertFails(prendre(VIEWER));
-  });
-
-  it('un owner hors liste blanche ne donne pas la collection', async () => {
+  it('un editor, un viewer ou un owner hors liste blanche ne renomme pas', async () => {
+    await assertFails(renommer(EDITOR, 'Autre'));
+    await assertFails(renommer(VIEWER, 'Autre'));
     await env.withSecurityRulesDisabled(async (ctx) => {
       await deleteDoc(doc(ctx.firestore(), 'allowedUsers', OWNER.email));
     });
-    await assertFails(transferer(OWNER, EDITOR.uid));
+    await assertFails(renommer(OWNER, 'Autre'));
+  });
+});
+
+describe('départ d’un membre (ADR 0045)', () => {
+  const quitter = (par: Personne, uid = par.uid, extra: DocumentData = {}) =>
+    updateDoc(doc(db(par), 'collections', COLLECTION), {
+      [`members.${uid}`]: deleteField(),
+      [`memberNames.${uid}`]: deleteField(),
+      ...extra,
+    });
+
+  it('un editor ou un viewer quitte la collection et ne la voit plus', async () => {
+    await assertSucceeds(quitter(EDITOR));
+    await assertFails(getDoc(doc(db(EDITOR), 'collections', COLLECTION)));
+    await assertSucceeds(quitter(VIEWER));
+  });
+
+  it('quitte une collection où il n’a pas de nom', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await updateDoc(doc(ctx.firestore(), 'collections', COLLECTION), {
+        [`memberNames.${VIEWER.uid}`]: deleteField(),
+      });
+    });
+    await assertSucceeds(
+      updateDoc(doc(db(VIEWER), 'collections', COLLECTION), {
+        [`members.${VIEWER.uid}`]: deleteField(),
+      }),
+    );
+  });
+
+  it('le owner ne quitte pas sa collection', async () => {
+    await assertFails(quitter(OWNER));
+  });
+
+  it('un membre ne retire que lui-même, sans rien toucher d’autre', async () => {
+    await assertFails(quitter(EDITOR, VIEWER.uid));
+    await assertFails(quitter(VIEWER, OWNER.uid));
+    await assertFails(quitter(EDITOR, EDITOR.uid, { name: 'Autre' }));
+    await assertFails(quitter(EDITOR, EDITOR.uid, { [`members.${VIEWER.uid}`]: 'editor' }));
+    await assertFails(quitter(EDITOR, EDITOR.uid, { [`memberNames.${VIEWER.uid}`]: 'X' }));
+  });
+
+  it('refuse un départ incomplet (nom laissé)', async () => {
+    await assertFails(
+      updateDoc(doc(db(EDITOR), 'collections', COLLECTION), {
+        [`members.${EDITOR.uid}`]: deleteField(),
+      }),
+    );
+  });
+
+  it('un membre hors liste blanche ne quitte pas (il n’a plus accès à rien)', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await deleteDoc(doc(ctx.firestore(), 'allowedUsers', EDITOR.email));
+    });
+    await assertFails(quitter(EDITOR));
+  });
+});
+
+describe('suppression par le owner (ADR 0045)', () => {
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const fs = ctx.firestore();
+      await setDoc(doc(fs, `collections/${COLLECTION}/cards/c1`), { name: 'Pikachu' });
+      await setDoc(doc(fs, `collections/${COLLECTION}/cards/c2`), { name: 'Évoli' });
+    });
+  });
+
+  it('le owner efface les cartes et la collection dans le même lot', async () => {
+    const fs = db(OWNER);
+    const lot = writeBatch(fs);
+    lot.delete(doc(fs, `collections/${COLLECTION}/cards/c1`));
+    lot.delete(doc(fs, `collections/${COLLECTION}/cards/c2`));
+    lot.delete(doc(fs, 'collections', COLLECTION));
+    await assertSucceeds(lot.commit());
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const cartes = await getDocs(collection(ctx.firestore(), `collections/${COLLECTION}/cards`));
+      expect(cartes.size).toBe(0);
+    });
+  });
+
+  it('le owner révoque ses invitations en attente dans le même lot', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await updateDoc(doc(ctx.firestore(), 'invitations', J_MEMBRE), { createdBy: OWNER.uid });
+    });
+    const fs = db(OWNER);
+    const lot = writeBatch(fs);
+    lot.delete(doc(fs, 'invitations', J_MEMBRE));
+    lot.delete(doc(fs, `collections/${COLLECTION}/cards/c1`));
+    lot.delete(doc(fs, `collections/${COLLECTION}/cards/c2`));
+    lot.delete(doc(fs, 'collections', COLLECTION));
+    await assertSucceeds(lot.commit());
+  });
+
+  it('une invitation « member » ne sert plus après la suppression', async () => {
+    await assertSucceeds(deleteDoc(doc(db(OWNER), 'collections', COLLECTION)));
+    await assertFails(accepterMembre(INVITE, J_MEMBRE, 'editor'));
+  });
+
+  it('un editor, un viewer ou un owner hors liste blanche ne supprime pas', async () => {
+    await assertFails(deleteDoc(doc(db(EDITOR), 'collections', COLLECTION)));
+    await assertFails(deleteDoc(doc(db(VIEWER), 'collections', COLLECTION)));
+    await assertFails(deleteDoc(doc(db(AUTORISE), 'collections', COLLECTION)));
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await deleteDoc(doc(ctx.firestore(), 'allowedUsers', OWNER.email));
+    });
+    await assertFails(deleteDoc(doc(db(OWNER), 'collections', COLLECTION)));
   });
 });

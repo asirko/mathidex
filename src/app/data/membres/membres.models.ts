@@ -69,14 +69,6 @@ export function peutChangerRole(membre: Membre): membre is Membre & { role: Role
   return !membre.moi && (membre.role === 'editor' || membre.role === 'viewer');
 }
 
-/**
- * Le propriétaire peut donner la collection à ce membre (ADR 0043) : tout autre membre,
- * éditeur ou lecteur.
- */
-export function peutRecevoirPropriete(membre: Membre): boolean {
-  return peutChangerRole(membre);
-}
-
 /** Invitations « member » encore utilisables pour la collection `collectionId`. */
 export function invitationsMembresEnAttente(
   invitations: readonly Invitation[],

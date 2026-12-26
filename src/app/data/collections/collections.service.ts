@@ -2,6 +2,9 @@ import { Injectable, InjectionToken, inject } from '@angular/core';
 import { FirebaseService } from '../../core/firebase/firebase.service';
 import {
   CollectionPartagee,
+  LotSuppression,
+  nomCollectionValide,
+  planSuppression,
   trierCollections,
   versCollectionPartagee,
 } from './collections.models';
@@ -22,6 +25,16 @@ export interface CollectionsFirestore {
    * remonte en erreur (`permission-denied`, `unavailable`).
    */
   lireMesCollections(uid: string): Promise<DocumentBrut[]>;
+  /** Change `name` (owner seulement, d'après les règles). */
+  renommer(collectionId: string, nom: string): Promise<void>;
+  /** Retire `members.<uid>` et `memberNames.<uid>` (editor ou viewer qui part). */
+  quitter(collectionId: string, uid: string): Promise<void>;
+  /** Id des cartes de la collection, lus sur le serveur. */
+  lireIdCartes(collectionId: string): Promise<string[]>;
+  /** Jetons des invitations en attente de la collection créées par `uid`, lus sur le serveur. */
+  lireInvitationsEnAttente(collectionId: string, uid: string): Promise<string[]>;
+  /** Applique un lot de suppression en un seul `writeBatch`. */
+  supprimerLot(collectionId: string, lot: LotSuppression): Promise<void>;
 }
 
 export const COLLECTIONS_FIRESTORE = new InjectionToken<CollectionsFirestore>(
@@ -35,12 +48,29 @@ export const COLLECTIONS_FIRESTORE = new InjectionToken<CollectionsFirestore>(
       );
       return {
         lireMesCollections: async (uid) => (await api()).lireMesCollections(uid),
+        renommer: async (id, nom) => (await api()).renommer(id, nom),
+        quitter: async (id, uid) => (await api()).quitter(id, uid),
+        lireIdCartes: async (id) => (await api()).lireIdCartes(id),
+        lireInvitationsEnAttente: async (id, uid) =>
+          (await api()).lireInvitationsEnAttente(id, uid),
+        supprimerLot: async (id, lot) => (await api()).supprimerLot(id, lot),
       };
     },
   },
 );
 
-/** Collections partagées dont l'utilisateur est membre (ADR 0017). */
+/** Nom refusé avant d'écrire : vide ou trop long. */
+export class NomInvalide extends Error {
+  constructor() {
+    super('Le nom doit faire entre 1 et 100 caractères.');
+    this.name = 'NomInvalide';
+  }
+}
+
+/**
+ * Collections partagées dont l'utilisateur est membre (ADR 0017), et leur gestion
+ * (ADR 0045) : renommer, quitter, supprimer. Les règles Firestore font la sécurité.
+ */
 @Injectable({ providedIn: 'root' })
 export class CollectionsService {
   private readonly firestore = inject(COLLECTIONS_FIRESTORE);
@@ -59,6 +89,33 @@ export class CollectionsService {
       this.enCours.set(uid, lecture);
     }
     return lecture;
+  }
+
+  /** Renomme une collection dont on est propriétaire ; renvoie le nom retenu. */
+  async renommer(collectionId: string, saisie: string): Promise<string> {
+    const nom = nomCollectionValide(saisie);
+    if (nom === null) throw new NomInvalide();
+    await this.firestore.renommer(collectionId, nom);
+    return nom;
+  }
+
+  /** Quitte une collection où l'on est éditeur ou lecteur. */
+  quitter(collectionId: string, uid: string): Promise<void> {
+    return this.firestore.quitter(collectionId, uid);
+  }
+
+  /**
+   * Supprime une collection dont `uid` est propriétaire : ses invitations en attente et ses
+   * cartes, puis la collection, par lots successifs (ADR 0045).
+   */
+  async supprimer(collectionId: string, uid: string): Promise<void> {
+    const [cartes, invitations] = await Promise.all([
+      this.firestore.lireIdCartes(collectionId),
+      this.firestore.lireInvitationsEnAttente(collectionId, uid),
+    ]);
+    for (const lot of planSuppression(cartes, invitations)) {
+      await this.firestore.supprimerLot(collectionId, lot);
+    }
   }
 
   private async lire(uid: string): Promise<CollectionPartagee[]> {

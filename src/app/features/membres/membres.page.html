@@ -57,37 +57,8 @@
                 @if (erreurRetrait(); as erreur) {
                   <p class="l-admin__erreur" role="alert">{{ erreur }}</p>
                 }
-              } @else if (transfertAConfirmer() === membre.uid) {
-                <div class="l-admin__actions" role="group" aria-label="Confirmer le transfert">
-                  <span>{{ texteTransfert(membre.nom) }}</span>
-                  <button
-                    class="bouton"
-                    type="button"
-                    [disabled]="transfert()"
-                    [attr.aria-busy]="transfert()"
-                    (click)="transferer(membre)"
-                  >
-                    Donner
-                  </button>
-                  <button class="bouton bouton--second" type="button" (click)="annulerTransfert()">
-                    Garder
-                  </button>
-                </div>
-                @if (erreurTransfert(); as erreur) {
-                  <p class="l-admin__erreur" role="alert">{{ erreur }}</p>
-                }
               } @else {
                 <div class="l-admin__actions">
-                  @if (peutRecevoirPropriete(membre)) {
-                    <button
-                      class="lien"
-                      type="button"
-                      [attr.aria-label]="'Donner la collection à ' + membre.nom"
-                      (click)="demanderTransfert(membre.uid)"
-                    >
-                      Donner la collection…
-                    </button>
-                  }
                   <button
                     class="lien"
                     type="button"

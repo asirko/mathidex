@@ -22,10 +22,10 @@ export const routes: Routes = [
     canActivate: [deconnecteGuard],
     loadComponent: () => import('./features/connexion/connexion.page').then((m) => m.ConnexionPage),
   },
-  // Choix de la collection (E4-06), hors coquille : réservé aux utilisateurs connectés.
+  // « Mes collections » (E4-06, ADR 0045), hors coquille : réservé aux utilisateurs connectés.
   {
     path: 'collections',
-    title: 'Choisir une collection — Mathidex',
+    title: 'Mes collections — Mathidex',
     canActivate: [connecteGuard],
     loadComponent: () =>
       import('./features/collections/collections.page').then((m) => m.CollectionsPage),

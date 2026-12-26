@@ -1,6 +1,7 @@
 /**
  * Collections partagées (ADR 0017) : `collections/{id}` porte un nom et une table
- * `members` qui associe un uid à un rôle. Créées et modifiées à la main dans la console.
+ * `members` qui associe un uid à un rôle. Créées par invitation du super-admin (ADR 0024),
+ * renommées, quittées ou supprimées depuis « Mes collections » (ADR 0045).
  */
 
 /** Rôle d'un membre, en anglais dans les données (l'interface affiche le libellé français). */
@@ -83,4 +84,57 @@ export function texteBandeau(collection: CollectionPartagee | null): string | nu
   if (!collection || collection.role === 'owner') return null;
   const verbe = collection.role === 'editor' ? 'modifies' : 'regardes';
   return `Tu ${verbe} la collection de ${collection.name}`;
+}
+
+/** Longueur maximale d'un nom de collection (règle `isShortString`). */
+export const LONGUEUR_MAX_NOM = 100;
+
+/** Nom saisi, sans espaces autour ; `null` s'il est vide ou trop long. */
+export function nomCollectionValide(saisie: string): string | null {
+  const nom = saisie.trim();
+  return nom.length > 0 && nom.length <= LONGUEUR_MAX_NOM ? nom : null;
+}
+
+/** Vrai si la saisie de confirmation reprend le nom de la collection (casse et espaces ignorés). */
+export function confirmeNom(saisie: string, nom: string): boolean {
+  const normaliser = (texte: string) =>
+    texte.trim().replace(/\s+/g, ' ').toLocaleLowerCase('fr');
+  return normaliser(saisie) !== '' && normaliser(saisie) === normaliser(nom);
+}
+
+/** Écritures d'un lot de suppression : des cartes, des invitations, et la collection à la fin. */
+export interface LotSuppression {
+  cartes: string[];
+  invitations: string[];
+  collection: boolean;
+}
+
+/** Écritures au plus par lot Firestore. */
+export const TAILLE_LOT = 500;
+
+/**
+ * Découpe la suppression d'une collection (ADR 0045) en lots d'au plus `taille` écritures :
+ * invitations en attente et cartes d'abord, la collection dans le dernier lot. Une
+ * suppression interrompue laisse ainsi une collection plus petite mais valide.
+ */
+export function planSuppression(
+  cartes: readonly string[],
+  invitations: readonly string[],
+  taille = TAILLE_LOT,
+): LotSuppression[] {
+  const ecritures = [
+    ...invitations.map((id) => ({ type: 'invitation' as const, id })),
+    ...cartes.map((id) => ({ type: 'carte' as const, id })),
+  ];
+  const lots: LotSuppression[] = [];
+  // La collection compte pour une écriture du dernier lot.
+  for (let debut = 0; debut < ecritures.length + 1; debut += taille) {
+    const tranche = ecritures.slice(debut, debut + taille);
+    lots.push({
+      cartes: tranche.filter((e) => e.type === 'carte').map((e) => e.id),
+      invitations: tranche.filter((e) => e.type === 'invitation').map((e) => e.id),
+      collection: debut + taille > ecritures.length,
+    });
+  }
+  return lots;
 }

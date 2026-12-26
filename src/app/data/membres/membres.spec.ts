@@ -6,7 +6,6 @@ import {
   NOM_INCONNU,
   invitationsMembresEnAttente,
   peutChangerRole,
-  peutRecevoirPropriete,
   peutRetirer,
   versMembres,
 } from './membres.models';
@@ -107,23 +106,6 @@ describe('peutChangerRole', () => {
   });
 });
 
-describe('peutRecevoirPropriete', () => {
-  const membre = (champs: Partial<Membre>): Membre => ({
-    uid: 'u',
-    nom: 'N',
-    role: 'editor',
-    moi: false,
-    ...champs,
-  });
-
-  it('un éditeur ou un lecteur peut recevoir la collection, ni soi ni un owner', () => {
-    expect(peutRecevoirPropriete(membre({ role: 'editor' }))).toBe(true);
-    expect(peutRecevoirPropriete(membre({ role: 'viewer' }))).toBe(true);
-    expect(peutRecevoirPropriete(membre({ role: 'owner' }))).toBe(false);
-    expect(peutRecevoirPropriete(membre({ role: 'owner', moi: true }))).toBe(false);
-  });
-});
-
 describe('invitationsMembresEnAttente', () => {
   it('garde les invitations « member » valides de cette collection', () => {
     const valide = invitation({ jeton: 'v'.repeat(43) });
@@ -139,7 +121,7 @@ describe('invitationsMembresEnAttente', () => {
 });
 
 describe('MembresService', () => {
-  it('lit la collection, retire un membre, change un rôle et transfère', async () => {
+  it('lit la collection, retire un membre et change un rôle', async () => {
     const firestore = {
       lireCollection: vi.fn(async () => ({
         members: { papa: 'owner', mamie: 'viewer' },
@@ -147,7 +129,6 @@ describe('MembresService', () => {
       })),
       retirer: vi.fn(async () => undefined),
       changerRole: vi.fn(async () => undefined),
-      transferer: vi.fn(async () => undefined),
     };
     TestBed.configureTestingModule({
       providers: [{ provide: MEMBRES_FIRESTORE, useValue: firestore }],
@@ -162,9 +143,6 @@ describe('MembresService', () => {
 
     await service.changerRole('mathis', 'mamie', 'editor');
     expect(firestore.changerRole).toHaveBeenCalledWith('mathis', 'mamie', 'editor');
-
-    await service.transferer('mathis', 'papa', 'mamie');
-    expect(firestore.transferer).toHaveBeenCalledWith('mathis', 'papa', 'mamie');
   });
 
   it('donne une liste vide pour une collection absente', async () => {
@@ -176,7 +154,6 @@ describe('MembresService', () => {
             lireCollection: async () => null,
             retirer: async () => undefined,
             changerRole: async () => undefined,
-            transferer: async () => undefined,
           },
         },
       ],
