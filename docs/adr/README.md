@@ -53,3 +53,4 @@ Modèle : [`template.md`](template.md).
 | [0044](0044-badge-prix-verifie.md) | Pastille ✓ à droite du prix vérifié (bulle avec la date au toucher, orange après 3 mois) ; exemplaires en pleine largeur sur tablette, sur deux lignes sur téléphone | Acceptée |
 | [0045](0045-gestion-des-collections.md) | Gestion des collections : création réservée au super-admin, transfert retiré, renommer, quitter, supprimer, écran « Mes collections » | Acceptée |
 | [0046](0046-alerte-ecart-prix.md) | Alerte sur la fiche quand l'estimation Cardmarket s'écarte du prix vérifié d'au moins 50 % et 2 €, une ligne de texte sous le tableau | Acceptée |
+| [0047](0047-ecran-tresor.md) | Écran « Trésor » : 4ᵉ onglet (Collection \| Scanner \| Séries · Trésor), valeur, top, variations et graphiques SVG faits maison calculés en une passe dans un Web Worker, sans lecture Firestore de plus (budget : 50 000 lignes) | Acceptée |
