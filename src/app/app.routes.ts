@@ -87,6 +87,13 @@ export const routes: Routes = [
         loadComponent: () => import('./features/series/serie.page').then((m) => m.SeriePage),
         data: { titre: 'Séries' },
       },
+      // Trésor (E9-03, ADR 0047) : valeur et statistiques de prix de la collection active.
+      {
+        path: 'tresor',
+        title: 'Trésor — Mathidex',
+        loadComponent: () => import('./features/tresor/tresor.page').then((m) => m.TresorPage),
+        data: { titre: 'Trésor' },
+      },
       // Membres de la collection active (E4-11, ADR 0024) : réservée à son propriétaire.
       {
         path: 'membres',

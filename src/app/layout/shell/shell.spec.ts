@@ -50,6 +50,7 @@ describe('Shell', () => {
             children: [
               { path: 'collection', component: PageVide },
               { path: 'series', component: PageVide, data: { titre: 'Séries' } },
+              { path: 'tresor', component: PageVide, data: { titre: 'Trésor' } },
               { path: 'collection/:id', component: PageVide, data: { retour: '/collection' } },
             ],
           },
@@ -117,16 +118,23 @@ describe('Shell', () => {
 
   afterEach(() => vi.unstubAllGlobals());
 
-  it('propose les 3 entrées de navigation, Scanner au milieu', async () => {
+  it('propose les 4 entrées de navigation, Scanner au milieu', async () => {
     const { el } = await demarrer('/collection');
     const liens = [...el.querySelectorAll('nav a')].map((a) => a.textContent?.trim());
-    expect(liens).toEqual(['Collection', 'Scanner', 'Séries']);
+    expect(liens).toEqual(['Collection', 'Scanner', 'Séries', 'Trésor']);
   });
 
   it('marque la page courante', async () => {
     const { el } = await demarrer('/series');
     const courant = el.querySelector('nav a[aria-current="page"]');
     expect(courant?.textContent?.trim()).toBe('Séries');
+  });
+
+  it('marque Trésor, rangé avec Séries dans la cellule de droite', async () => {
+    const { el } = await demarrer('/tresor');
+    const courant = el.querySelector('nav a[aria-current="page"]');
+    expect(courant?.textContent?.trim()).toBe('Trésor');
+    expect(courant?.parentElement?.classList).toContain('nav__groupe');
   });
 
   it("affiche le titre de la page, ou le logo s'il n'y en a pas", async () => {
@@ -329,6 +337,6 @@ describe('Shell', () => {
     collections.peutModifier.set(false);
     const { el } = await demarrer('/collection');
     const liens = [...el.querySelectorAll('nav a')].map((a) => a.textContent?.trim());
-    expect(liens).toEqual(['Collection', 'Séries']);
+    expect(liens).toEqual(['Collection', 'Séries', 'Trésor']);
   });
 });

@@ -1,0 +1,103 @@
+<div class="l-tresor">
+  @let t = tresor();
+  @if (!t) {
+    @if (etat().statut === 'erreur') {
+      <div class="panneau" role="alert">
+        <strong>Impossible de calculer le trésor</strong>
+        <p class="discret">Réessaie dans un instant.</p>
+        <button class="bouton" type="button" (click)="reessayer()">Réessayer</button>
+      </div>
+    } @else {
+      <p class="discret" role="status">Calcul du trésor…</p>
+    }
+  } @else if (t.lignes === 0) {
+    <div class="panneau" role="status">
+      <strong>Ton trésor est vide</strong>
+      @if (collections.peutModifier()) {
+        <p class="discret">Scanne une carte : sa valeur apparaîtra ici.</p>
+        <a class="bouton" routerLink="/scanner">Scanner une carte</a>
+      } @else {
+        <p class="discret">La valeur apparaîtra ici dès que des cartes seront ajoutées.</p>
+      }
+    </div>
+  } @else {
+    @if (etat().statut === 'erreur') {
+      <p class="l-tresor__alerte" role="alert">
+        Le trésor n'a pas pu être mis à jour.
+        <button class="bouton bouton--second" type="button" (click)="reessayer()">Réessayer</button>
+      </p>
+    }
+
+    @if (resume(); as r) {
+      <section class="panneau panneau--fort l-tresor__resume" aria-labelledby="tresor-valeur">
+        <p class="discret" id="tresor-valeur">Ton trésor vaut</p>
+        <p class="l-tresor__valeur chiffre euros">{{ r.valeur }}</p>
+        @if (r.variation; as v) {
+          <p class="l-tresor__variation" [class.l-tresor__variation--baisse]="v.sens === 'baisse'">
+            <span aria-hidden="true">{{ v.sens === 'hausse' ? '↗' : '↘' }}</span>
+            {{ v.texte }}
+          </p>
+        }
+        @if (etat().statut === 'calcul') {
+          <p class="discret" role="status">Mise à jour…</p>
+        }
+        <dl class="l-tresor__tuiles">
+          <div class="l-tresor__tuile">
+            <dt class="discret">Cartes</dt>
+            <dd>
+              <span class="chiffre">{{ r.cartes }}</span>
+              <span class="discret"> · {{ r.exemplaires }}</span>
+            </dd>
+          </div>
+          <div class="l-tresor__tuile">
+            <dt class="discret">Prix moyen</dt>
+            <dd class="chiffre">{{ r.prixMoyen ?? '—' }}</dd>
+          </div>
+        </dl>
+        @if (r.sansPrix; as sansPrix) {
+          <p class="discret">{{ sansPrix }}</p>
+        }
+      </section>
+    }
+
+    @if (podium().length > 0) {
+      <section class="panneau" aria-labelledby="tresor-precieuses">
+        <h2 class="panneau__titre" id="tresor-precieuses">Tes cartes les plus précieuses</h2>
+        <ol class="l-tresor__podium">
+          @for (m of podium(); track m.rang) {
+            <li>
+              <a class="carte" [routerLink]="m.lien" [attr.aria-label]="m.libelle">
+                <div class="carte__visuel">
+                  @if (m.image; as image) {
+                    <img [src]="image" alt="" crossorigin="anonymous" loading="lazy" decoding="async" />
+                  } @else {
+                    <span class="l-tresor__sans-image">{{ m.nom }}</span>
+                  }
+                  <span class="l-tresor__rang chiffre" aria-hidden="true">{{ m.rang }}</span>
+                  @if (m.variante; as variante) {
+                    <span class="carte__variante">{{ variante }}</span>
+                  }
+                </div>
+                <div class="carte__nom" [title]="m.nom">{{ m.nom }}</div>
+                <div class="chiffre euros">{{ m.prix }}</div>
+              </a>
+            </li>
+          }
+        </ol>
+        @if (partTop10(); as part) {
+          <p class="discret l-tresor__part">{{ part.texte }}</p>
+          <div
+            class="barre barre--complete"
+            role="progressbar"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            [attr.aria-valuenow]="part.pourcentage"
+            [attr.aria-label]="part.texte"
+          >
+            <span [style.width.%]="part.pourcentage"></span>
+          </div>
+        }
+      </section>
+    }
+  }
+</div>

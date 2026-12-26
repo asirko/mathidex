@@ -1,5 +1,6 @@
-// Module nav : navigation principale à 3 entrées, « Scanner » toujours mis en avant.
-// Barre horizontale en bas ; colonne sur le côté en tablette paysage.
+// Module nav : navigation principale à 4 entrées, « Scanner » toujours mis en avant et au
+// centre (Collection | Scanner | Séries · Trésor, ADR 0047). Barre horizontale en bas ;
+// colonne sur le côté en tablette paysage.
 
 .nav {
   display: grid;
@@ -22,6 +23,13 @@
   text-decoration: none;
   font-size: var(--t-petit);
   font-weight: 600;
+}
+
+// Cellule de droite : Séries et Trésor côte à côte.
+.nav__groupe {
+  display: flex;
+  justify-content: space-around;
+  gap: var(--esp);
 }
 
 .nav__lien[aria-current='page'] {
@@ -72,6 +80,11 @@
     padding: calc(var(--esp) * 2) 10px;
     border-top: 0;
     border-right: 1px solid var(--trait);
+  }
+
+  // En colonne, Séries et Trésor se rangent avec les autres entrées.
+  .nav__groupe {
+    display: contents;
   }
 
   .nav__lien--scanner {
