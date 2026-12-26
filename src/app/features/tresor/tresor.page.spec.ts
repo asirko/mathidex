@@ -141,4 +141,27 @@ describe('TresorPage', () => {
       'Valeur par série : Écarlate et Violet 5,00 €',
     );
   });
+
+  it('montre ce qui bouge cette semaine, vers la fiche', async () => {
+    const jour = 24 * 3600 * 1000;
+    const monte = {
+      ...carte('1', 5),
+      priceHistory: [
+        { eur: 2, date: new Date(maintenant.getTime() - 10 * jour) },
+        { eur: 5, date: new Date(maintenant.getTime() - 2 * jour) },
+      ],
+    };
+    const el = await afficher({ statut: 'pret', tresor: tresor([monte, carte('2', 3)]), ms: 1 });
+    const lien = el.querySelector<HTMLAnchorElement>('.l-tresor__mouvement')!;
+    expect(lien.getAttribute('href')).toBe('/collection/sv01-1');
+    expect(lien.getAttribute('aria-label')?.replace(/\s/g, ' ')).toBe(
+      'Carte 1 monte de 3,00 €, 5,00 € maintenant',
+    );
+    expect(lien.querySelector('.l-tresor__ecart')?.textContent).toContain('↗');
+  });
+
+  it("dit quand aucun prix n'a bougé depuis 7 jours", async () => {
+    const el = await afficher({ statut: 'pret', tresor: tresor([carte('1', 5)]), ms: 1 });
+    expect(el.textContent).toContain("Aucun prix n'a bougé depuis 7 jours.");
+  });
 });

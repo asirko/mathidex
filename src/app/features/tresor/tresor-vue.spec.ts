@@ -1,7 +1,7 @@
 import { CollectionCard } from '../../data/cartes/collection-card.models';
 import { calculerTresor } from './calculs/calcul-tresor';
 import { versEntreeTresor } from './calculs/entree-tresor';
-import { euroSigne, partTop10Vue, podiumVue, resumeVue, sens } from './tresor-vue';
+import { ceQuiBougeVue, euroSigne, partTop10Vue, podiumVue, resumeVue, sens } from './tresor-vue';
 
 const maintenant = new Date(2026, 11, 26, 12);
 const jour = 24 * 60 * 60 * 1000;
@@ -106,5 +106,43 @@ describe('partTop10Vue', () => {
     expect(
       partTop10Vue(tresor(Array.from({ length: 12 }, (_, i) => carte(String(i), null)))),
     ).toBeNull();
+  });
+});
+
+describe('ceQuiBougeVue', () => {
+  /** Une carte ajoutée il y a 60 jours, à `avant` € il y a 10 jours, `apres` € il y a 2 jours. */
+  function bouge(id: string, avant: number, apres: number, champs: Partial<CollectionCard> = {}) {
+    return carte(id, apres, {
+      priceHistory: [
+        { eur: avant, date: new Date(maintenant.getTime() - 10 * jour) },
+        { eur: apres, date: new Date(maintenant.getTime() - 2 * jour) },
+      ],
+      ...champs,
+    });
+  }
+
+  it('montre les hausses et les baisses de la semaine, vers la fiche', () => {
+    const t = tresor([
+      bouge('1', 2, 5),
+      bouge('2', 10, 7.5, { variant: 'reverse' }),
+      bouge('3', 1, 1.2),
+      carte('4', 3),
+    ]);
+    const vue = ceQuiBougeVue(t.variation7)!;
+    expect(vue.hausses.map((m) => [m.nom, nbsp(m.ecart), m.sens])).toEqual([
+      ['Carte 1', '+3,00 €', 'hausse'],
+      ['Carte 3', '+0,20 €', 'hausse'],
+    ]);
+    const [baisse] = vue.baisses;
+    expect(baisse.lien).toEqual(['/collection', 'sv01-2']);
+    expect(baisse.variante).toBe('Reverse');
+    expect(nbsp(baisse.prix)).toBe('7,50 €');
+    expect(nbsp(baisse.ecart)).toBe('−2,50 €');
+    expect(nbsp(baisse.libelle)).toBe('Carte 2 Reverse baisse de 2,50 €, 7,50 € maintenant');
+    expect(baisse.image).toContain('/low.webp');
+  });
+
+  it("ne dit rien quand aucun prix n'a bougé depuis 7 jours", () => {
+    expect(ceQuiBougeVue(tresor([carte('1', 3), carte('2', 8)]).variation7)).toBeNull();
   });
 });

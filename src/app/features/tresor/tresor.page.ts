@@ -22,7 +22,7 @@ import {
   titreRepartition,
   tranchesVue,
 } from './graphiques-vue';
-import { partTop10Vue, podiumVue, resumeVue } from './tresor-vue';
+import { ceQuiBougeVue, partTop10Vue, podiumVue, resumeVue } from './tresor-vue';
 
 /**
  * Écran « Trésor » (E9-03, ADR 0047) : ce que vaut la collection active et ses cartes les
@@ -53,6 +53,10 @@ export class TresorPage {
     return t ? resumeVue(t) : null;
   });
   protected readonly podium = computed(() => podiumVue(this.tresor()?.podium ?? []));
+  protected readonly ceQuiBouge = computed(() => {
+    const t = this.tresor();
+    return t ? ceQuiBougeVue(t.variation7) : null;
+  });
   protected readonly partTop10 = computed(() => {
     const t = this.tresor();
     return t ? partTop10Vue(t) : null;

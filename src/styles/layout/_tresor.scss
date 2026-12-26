@@ -128,3 +128,63 @@
 .l-tresor__puces .puce {
   min-height: var(--cible);
 }
+
+// « Ce qui bouge cette semaine » (E9-06) : hausses puis baisses, une ligne par carte.
+.l-tresor__mouvements {
+  display: grid;
+  gap: var(--esp);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.l-tresor__mouvements + .l-tresor__mouvements {
+  margin-top: calc(var(--esp) * 1.5);
+  padding-top: calc(var(--esp) * 1.5);
+  border-top: 1px solid var(--trait);
+}
+
+.l-tresor__mouvement {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: calc(var(--esp) * 1.5);
+  min-height: var(--cible);
+  color: inherit;
+  text-decoration: none;
+}
+
+.l-tresor__vignette {
+  aspect-ratio: 63 / 88;
+  overflow: hidden;
+  background: var(--panneau-2);
+}
+
+.l-tresor__vignette img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.l-tresor__mouvement-nom,
+.l-tresor__mouvement-prix {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.l-tresor__mouvement-prix {
+  justify-items: end;
+}
+
+.l-tresor__ecart {
+  color: var(--succes);
+  font-size: var(--t-petit);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.l-tresor__ecart--baisse {
+  color: var(--erreur);
+}

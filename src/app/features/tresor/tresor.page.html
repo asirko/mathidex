@@ -109,6 +109,57 @@
           }
         </section>
       }
+
+      <section class="panneau" aria-labelledby="tresor-bouge">
+        <h2 class="panneau__titre" id="tresor-bouge">Ce qui bouge cette semaine</h2>
+        @if (ceQuiBouge(); as b) {
+          @for (groupe of [b.hausses, b.baisses]; track $index) {
+            @if (groupe.length > 0) {
+              <ul class="l-tresor__mouvements">
+                @for (m of groupe; track m.id) {
+                  <li>
+                    <a
+                      class="l-tresor__mouvement"
+                      [routerLink]="m.lien"
+                      [attr.aria-label]="m.libelle"
+                    >
+                      <span class="l-tresor__vignette">
+                        @if (m.image; as image) {
+                          <img
+                            [src]="image"
+                            alt=""
+                            crossorigin="anonymous"
+                            loading="lazy"
+                            decoding="async"
+                          />
+                        }
+                      </span>
+                      <span class="l-tresor__mouvement-nom">
+                        <span class="carte__nom">{{ m.nom }}</span>
+                        @if (m.variante; as variante) {
+                          <span class="discret">{{ variante }}</span>
+                        }
+                      </span>
+                      <span class="l-tresor__mouvement-prix">
+                        <span class="chiffre euros">{{ m.prix }}</span>
+                        <span
+                          class="l-tresor__ecart"
+                          [class.l-tresor__ecart--baisse]="m.sens === 'baisse'"
+                        >
+                          <span aria-hidden="true">{{ m.sens === 'hausse' ? '↗' : '↘' }}</span>
+                          {{ m.ecart }}
+                        </span>
+                      </span>
+                    </a>
+                  </li>
+                }
+              </ul>
+            }
+          }
+        } @else {
+          <p class="discret">Aucun prix n'a bougé depuis 7 jours.</p>
+        }
+      </section>
     </div>
 
     <div class="l-tresor__colonne">

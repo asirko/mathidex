@@ -1,12 +1,12 @@
 /**
- * Textes et vignettes de l'écran Trésor (ADR 0047, E9-03), tirés du résultat du calcul.
+ * Textes et vignettes de l'écran Trésor (ADR 0047, E9-03, E9-06), tirés du résultat du calcul.
  * Fonctions pures : l'écran ne fait que les afficher.
  */
 
 import { LIBELLES_VARIANT } from '../../data/cartes/collection-card.models';
 import { cardImageUrl } from '../../data/tcgdex/tcgdex-assets';
 import { compter, formaterEuros } from '../collection/collection-vue';
-import { CarteTop, Tresor } from './calculs/calcul-tresor';
+import { CarteTop, Mouvement, Tresor, Variation } from './calculs/calcul-tresor';
 
 /** Sens d'une variation : couleur et flèche, jamais la couleur seule. */
 export type Sens = 'hausse' | 'baisse' | 'stable';
@@ -100,4 +100,60 @@ export function partTop10Vue(t: Tresor): PartTop10Vue | null {
     pourcentage,
     texte: `Tes ${t.top10.length} meilleures cartes font ${pourcentage} % du trésor`,
   };
+}
+
+/** Une ligne de « Ce qui bouge cette semaine », prête à afficher. */
+export interface MouvementVue {
+  /** Identifiant de la ligne, pour le suivi de la liste. */
+  id: string;
+  /** Fiche de la carte : `/collection/<tcgdexId>`. */
+  lien: string[];
+  nom: string;
+  /** « Reverse », « Holo »… ; `null` pour la version normale. */
+  variante: string | null;
+  image: string | null;
+  /** Prix actuel d'un exemplaire. */
+  prix: string;
+  /** « +2,10 € », « −0,90 € ». */
+  ecart: string;
+  sens: Exclude<Sens, 'stable'>;
+  /** Libellé lu par un lecteur d'écran : le sens dit en mots, pas seulement par la couleur. */
+  libelle: string;
+}
+
+export interface CeQuiBougeVue {
+  hausses: MouvementVue[];
+  baisses: MouvementVue[];
+}
+
+function mouvementVue(m: Mouvement): MouvementVue | null {
+  const s = sens(m.ecartEur);
+  if (s === 'stable') return null;
+  const variante = m.variant === 'normal' ? null : LIBELLES_VARIANT[m.variant];
+  const prix = formaterEuros(m.prixEur);
+  const ecart = euroSigne(m.ecartEur);
+  const verbe = s === 'hausse' ? 'monte' : 'baisse';
+  return {
+    id: m.id,
+    lien: ['/collection', m.tcgdexId],
+    nom: m.nom,
+    variante,
+    image: cardImageUrl(m.imageUrl, 'low') ?? null,
+    prix,
+    ecart,
+    sens: s,
+    libelle: `${m.nom}${variante ? ` ${variante}` : ''} ${verbe} de ${formaterEuros(Math.abs(m.ecartEur))}, ${prix} maintenant`,
+  };
+}
+
+/**
+ * Les plus fortes hausses et baisses du prix d'un exemplaire sur la période (7 jours) ;
+ * `null` quand aucun prix n'a bougé, au centime près.
+ */
+export function ceQuiBougeVue(v: Pick<Variation, 'hausses' | 'baisses'>): CeQuiBougeVue | null {
+  const garder = (ms: readonly Mouvement[]) =>
+    ms.map(mouvementVue).filter((m): m is MouvementVue => m !== null);
+  const hausses = garder(v.hausses);
+  const baisses = garder(v.baisses);
+  return hausses.length || baisses.length ? { hausses, baisses } : null;
 }
