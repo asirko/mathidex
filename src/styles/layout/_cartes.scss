@@ -7,12 +7,22 @@
   gap: calc(var(--esp) * 1.5);
 }
 
+// Lien vers le Trésor (E9-08, ADR 0047) : le total se touche, sans avoir l'air d'un lien.
 .l-cartes__resume {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0 var(--esp);
+  justify-self: start;
+  min-height: var(--cible);
   margin: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.l-cartes__vers-tresor {
+  font-size: var(--t-grand);
+  line-height: 1;
 }
 
 .l-cartes__total {

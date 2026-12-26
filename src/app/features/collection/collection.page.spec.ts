@@ -96,6 +96,9 @@ describe('CollectionPage', () => {
   it('affiche le total, le prix vérifié primant sur l’estimation', async () => {
     await recevoir(cartes);
     expect(sans(el().querySelector('.l-cartes__total')?.textContent?.trim())).toBe('304,50 €');
+    // Raccourci vers le Trésor (E9-08).
+    const lien = el().querySelector('.l-cartes__total')?.closest('a');
+    expect(lien?.getAttribute('href')).toBe('/tresor');
     expect(texte()).toContain('3 cartes différentes, 5 en tout');
     expect(texte()).toContain('1 carte sans prix connu, pas comptée.');
   });

@@ -66,6 +66,14 @@ async function rendre<T>(composant: Type<T>, cartes: CollectionCard[]) {
 
 const texte = (el: Element | null) => el?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
 
+describe('SeriePage, raccourci vers le Trésor (E9-08)', () => {
+  it('mène de la valeur de la série au Trésor, découpé par série', async () => {
+    const page = await rendre(SeriePage, [carte('001')]);
+    const lien = page.querySelector('a.l-serie__valeur');
+    expect(lien?.getAttribute('href')).toBe('/tresor?par=serie');
+  });
+});
+
 describe('SeriePage, cartes spéciales (ADR 0041)', () => {
   it('montre toutes les spéciales, manquantes comprises, avec leur compteur', async () => {
     const page = await rendre(SeriePage, [carte('001'), carte('005')]);

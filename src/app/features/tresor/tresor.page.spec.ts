@@ -37,8 +37,9 @@ describe('TresorPage', () => {
   let etats: Subject<EtatTresor>;
   let abonnements: number;
 
-  async function afficher(etat?: EtatTresor) {
+  async function afficher(etat?: EtatTresor, par?: string) {
     const fixture = TestBed.createComponent(TresorPage);
+    if (par) fixture.componentRef.setInput('par', par);
     // La page s'abonne au premier rendu ; l'état arrive ensuite, comme du worker.
     await fixture.whenStable();
     if (etat) etats.next(etat);
@@ -175,5 +176,18 @@ describe('TresorPage', () => {
       ms: 1,
     });
     expect(el.querySelector('a[href="/tresor/top-10"]')).toBeNull();
+  });
+
+  it('arrive sur la répartition demandée par un raccourci (?par=serie)', async () => {
+    const el = await afficher({ statut: 'pret', tresor: tresor([carte('1', 5)]), ms: 1 }, 'serie');
+    expect(el.querySelector('.puce[aria-pressed="true"]')?.textContent?.trim()).toBe('Série');
+  });
+
+  it('ignore un découpage inconnu', async () => {
+    const el = await afficher(
+      { statut: 'pret', tresor: tresor([carte('1', 5)]), ms: 1 },
+      'n-importe',
+    );
+    expect(el.querySelector('.puce[aria-pressed="true"]')?.textContent?.trim()).toBe('Rareté');
   });
 });

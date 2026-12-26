@@ -12,6 +12,11 @@ export type Decoupage = 'rarete' | 'type' | 'serie' | 'mois';
 
 export const DECOUPAGES: readonly Decoupage[] = ['rarete', 'type', 'serie', 'mois'];
 
+/** Découpage demandé par un raccourci (`/tresor?par=serie`, E9-08) ; `null` s'il est inconnu. */
+export function decoupageDepuis(par: string | null | undefined): Decoupage | null {
+  return DECOUPAGES.find((d) => d === par) ?? null;
+}
+
 export const LIBELLES_DECOUPAGE: Readonly<Record<Decoupage, string>> = {
   rarete: 'Rareté',
   type: 'Type',

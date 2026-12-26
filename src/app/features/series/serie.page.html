@@ -55,10 +55,11 @@
                 <span class="l-serie__manque discret">{{ ligne.manque }}</span>
               </div>
             }
-            <div class="l-serie__valeur">
+            <a class="l-serie__valeur" routerLink="/tresor" [queryParams]="{ par: 'serie' }">
               <span class="discret">Valeur de tes cartes de cette série</span>
-              <span class="chiffre euros">{{ resume.valeur }}</span>
-            </div>
+              <span class="chiffre euros">{{ resume.valeur }} <span aria-hidden="true">›</span></span>
+              <span class="is-visuellement-cache">: voir la valeur de toutes tes séries dans le Trésor</span>
+            </a>
           </section>
 
           <div class="l-serie__outils">

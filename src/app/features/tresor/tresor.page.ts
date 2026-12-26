@@ -1,4 +1,17 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  input,
+  linkedSignal,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { from, switchMap } from 'rxjs';
@@ -15,6 +28,7 @@ import { formaterNombre } from './graphiques/graphiques-libelles';
 import {
   COURBE_TROP_COURTE,
   DECOUPAGES,
+  decoupageDepuis,
   Decoupage,
   LIBELLES_DECOUPAGE,
   courbeVue,
@@ -81,7 +95,13 @@ export class TresorPage {
   protected readonly libellesDecoupage = LIBELLES_DECOUPAGE;
   protected readonly courbeTropCourte = COURBE_TROP_COURTE;
   protected readonly formaterNombre = formaterNombre;
-  protected readonly decoupage = signal<Decoupage>('rarete');
+  /** `?par=serie` (raccourci de la fiche d'une série, E9-08) : puce choisie à l'arrivée. */
+  readonly par = input<string>();
+  protected readonly decoupage = linkedSignal<Decoupage>(
+    () => decoupageDepuis(this.par()) ?? 'rarete',
+  );
+  private readonly valeurPar = viewChild<ElementRef<HTMLElement>>('valeurPar');
+  private readonly injector = inject(Injector);
 
   protected readonly courbe = computed(() => {
     const t = this.tresor();
@@ -97,6 +117,19 @@ export class TresorPage {
     const d = this.decoupage();
     return t ? repartitionVue(d, t.repartitions[d], this.nomsSeries()) : [];
   });
+
+  constructor() {
+    // Arrivé par un raccourci : une fois le graphique affiché, on défile jusqu'à lui.
+    let defile = false;
+    effect(() => {
+      const section = this.valeurPar();
+      if (defile || !section || !decoupageDepuis(this.par())) return;
+      defile = true;
+      afterNextRender(() => section.nativeElement.scrollIntoView?.({ block: 'start' }), {
+        injector: this.injector,
+      });
+    });
+  }
 
   protected choisir(d: Decoupage): void {
     this.decoupage.set(d);

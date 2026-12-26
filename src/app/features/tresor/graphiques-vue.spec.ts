@@ -4,6 +4,7 @@ import {
   COURBE_TROP_COURTE,
   POINTS_COURBE_MIN,
   couleurRarete,
+  decoupageDepuis,
   courbeVue,
   libelleCategorie,
   libelleMois,
@@ -138,5 +139,14 @@ describe('repartitionVue', () => {
       new Map([['sv01', 'Écarlate et Violet']]),
     );
     expect(barres).toEqual([{ libelle: 'Écarlate et Violet', valeur: 5 }]);
+  });
+});
+
+describe('decoupageDepuis', () => {
+  it('reconnaît les découpages des raccourcis, ignore le reste', () => {
+    expect(decoupageDepuis('serie')).toBe('serie');
+    expect(decoupageDepuis('mois')).toBe('mois');
+    expect(decoupageDepuis('nimporte')).toBeNull();
+    expect(decoupageDepuis(undefined)).toBeNull();
   });
 });

@@ -1,8 +1,10 @@
 <div class="l-cartes">
-  <p class="l-cartes__resume">
+  <a class="l-cartes__resume" routerLink="/tresor">
     <span class="discret">Ta collection vaut</span>
     <span class="l-cartes__total chiffre euros">{{ total() }}</span>
-  </p>
+    <span class="l-cartes__vers-tresor discret" aria-hidden="true">›</span>
+    <span class="is-visuellement-cache">: voir le Trésor</span>
+  </a>
 
   @switch (statut()) {
     @case ('erreur') {
