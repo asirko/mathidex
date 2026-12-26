@@ -1,0 +1,62 @@
+// Module graphique : courbe et barres en SVG faits maison (E9-04, ADR 0047).
+// Le SVG s'étire sur la largeur de son conteneur ; la taille du texte est en unités du
+// viewBox, la même que TAILLE_TEXTE dans graphiques-geometrie.ts.
+
+.graphique {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  font-family: var(--police-texte);
+  font-size: 14px;
+}
+
+.graphique__grille {
+  stroke: var(--trait);
+  stroke-width: 1;
+}
+
+.graphique__base {
+  stroke: var(--trait);
+  stroke-width: 2;
+}
+
+.graphique__texte,
+.graphique__vide {
+  fill: var(--texte-2);
+}
+
+.graphique__valeur {
+  fill: var(--texte);
+  font-weight: 700;
+}
+
+.graphique__valeur--en-avant {
+  fill: var(--or);
+}
+
+.graphique__ligne {
+  fill: none;
+  stroke: var(--or);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.graphique__aire {
+  fill: var(--or-doux);
+}
+
+.graphique__point {
+  fill: var(--or);
+  stroke: var(--panneau);
+  stroke-width: 3;
+}
+
+.graphique__barre {
+  fill: var(--action);
+}
+
+.graphique__barre--en-avant {
+  fill: var(--or);
+}
