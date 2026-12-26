@@ -72,7 +72,8 @@ mesure, sur une tablette simulée (processeur ralenti ×4) :
   toute la collection (N lectures facturées, 50 000 par jour sur Spark). Une
   synchronisation par différence (champ `majLe` sur chaque ligne, requête des seules
   lignes changées) ferait l'objet d'un ADR à part, si les lectures deviennent le goulot
-  après ces changements.
+  après ces changements. **Décidé dans l'[ADR 0049](0049-synchronisation-par-difference.md)** (champs
+  `updatedAt` et `deletedAt`, cache sans plafond).
 
 ## Conséquences
 
