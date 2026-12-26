@@ -31,9 +31,9 @@ export interface LigneTresor {
   /** Date du prix vérifié, en millisecondes. */
   verifieLe: number | null;
   /** Dates de `priceHistory`, en millisecondes, croissantes. */
-  datesHistorique: number[];
+  datesHistorique: ArrayLike<number>;
   /** Prix de `priceHistory`, en centimes, alignés sur `datesHistorique`. */
-  prixHistorique: number[];
+  prixHistorique: ArrayLike<number>;
   /** Rareté TCGdex ; `null` si inconnue. */
   rarete: string | null;
   /** Premier type, sinon la catégorie (Dresseur, Énergie) ; `null` si inconnu. */

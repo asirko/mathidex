@@ -113,6 +113,13 @@ export const routes: Routes = [
     loadComponent: () => import('./features/ocr-bench/ocr-bench.page').then((m) => m.OcrBenchPage),
   },
   {
+    path: 'banc-tresor',
+    title: 'Banc du Trésor — Mathidex',
+    canActivate: [adminEnProductionGuard],
+    loadComponent: () =>
+      import('./features/tresor/banc/banc-tresor.page').then((m) => m.BancTresorPage),
+  },
+  {
     path: 'recherche',
     title: 'Chercher une carte — Mathidex',
     canActivate: [connecteEnProductionGuard],

@@ -32,6 +32,7 @@
     "emulators:ports": "node scripts/emulateurs.mjs ports",
     "deps": "node scripts/deps-worktree.mjs",
     "banc": "node scripts/banc.mjs",
+    "banc:tresor": "vitest run --config vitest.banc.config.mts",
     "perf": "vitest run --config vitest.perf.config.mts",
     "perf:remplir": "node scripts/volumetrie/remplir.mjs"
   },

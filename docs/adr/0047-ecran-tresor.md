@@ -92,8 +92,12 @@ référence pour les mesures), soit jusqu'à 2,5 millions de points d'historique
     tableau de différences ; un cumul final donne les 52 points. Coût proportionnel au
     nombre de points d'historique, jamais à « lignes × semaines ».
 - **Calcul dans un Web Worker**, comme le guidage du scan : le fil de l'interface ne fige
-  jamais. L'app ne lui envoie que les champs utiles, en tableaux simples (pas les objets
-  Firestore), et il renvoie les agrégats, petits (au plus 52 points, 8 barres, 10 cartes).
+  jamais. L'app ne lui envoie que les champs utiles, et il renvoie les agrégats, petits (au
+  plus 52 points, 8 barres, 10 cartes). *Précisé par E9-02* : copier 50 000 objets vers le
+  worker prenait 1,4 s sur le fil de l'interface (clonage structuré). L'entrée part donc **en
+  colonnes** : les nombres dans des tableaux typés transférés sans copie, chaque champ texte
+  en une seule chaîne, et le worker passe au calcul des vues sur ces colonnes. La conversion
+  des cartes en colonnes **rend la main à l'interface toutes les 1 000 lignes**.
 - **Pas de recalcul inutile** : le calcul ne démarre qu'à l'ouverture de l'écran (route
   chargée à la demande). Son résultat est gardé pour la collection et la version de la
   liste de cartes ; une nouvelle liste (par exemple pendant le passage quotidien des prix,
@@ -102,8 +106,9 @@ référence pour les mesures), soit jusqu'à 2,5 millions de points d'historique
 - **Affichage léger** : l'écran ne dessine jamais une carte par ligne. Les graphiques ont
   au plus 52 points ou 8 barres, et les images (13 au plus) se chargent à la demande.
 - **Mesure** : un banc (`npm run banc:tresor`) génère 50 000 lignes avec un historique
-  plein et mesure le calcul. Budget : 150 ms sur la tablette, hors transfert vers le
-  worker. Les tests unitaires vérifient l'exactitude, pas le chronomètre, qui varierait d'une
+  plein et mesure le calcul sur le PC ; la page `/banc-tresor` (réservée au super-admin en
+  production, lien depuis le banc d'essai) fait la même mesure sur la tablette. Budget :
+  150 ms sur la tablette pour le travail du worker, et l'écran jamais figé plus de 50 ms. Les tests unitaires vérifient l'exactitude, pas le chronomètre, qui varierait d'une
   machine de CI à l'autre.
 - **Écartée** : enregistrer chaque jour la valeur de la collection dans Firestore. La
   courbe serait exacte et immédiate, mais il faudrait de nouvelles écritures et de

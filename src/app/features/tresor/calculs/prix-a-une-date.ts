@@ -11,7 +11,7 @@
 import { LigneTresor } from './entree-tresor';
 
 /** Indice du dernier élément ≤ `t` dans un tableau croissant, -1 s'il n'y en a pas. */
-export function dernierIndiceAuPlus(dates: readonly number[], t: number): number {
+export function dernierIndiceAuPlus(dates: ArrayLike<number>, t: number): number {
   let bas = 0;
   let haut = dates.length - 1;
   let trouve = -1;

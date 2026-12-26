@@ -101,7 +101,7 @@ function prixNaif(l: LigneTresor, t: number): number | null {
   if (l.prixVerifie !== null && l.verifieLe !== null && l.verifieLe <= t) return l.prixVerifie;
   if (l.datesHistorique.length === 0) return l.estimation;
   let prix = l.prixHistorique[0];
-  l.datesHistorique.forEach((d, i) => {
+  Array.from(l.datesHistorique).forEach((d, i) => {
     if (d <= t) prix = l.prixHistorique[i];
   });
   return prix;
