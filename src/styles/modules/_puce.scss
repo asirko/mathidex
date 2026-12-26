@@ -59,3 +59,20 @@
 .puce--retirer svg {
   color: var(--texte-2);
 }
+
+// Puces de même largeur sur téléphone : elles se partagent la ligne au lieu de dépasser,
+// et un libellé trop long passe sur deux lignes (filtres d'une série).
+@media (max-width: 599px) {
+  .puces--egales {
+    overflow: visible;
+  }
+
+  .puces--egales .puce {
+    flex: 1 1 0;
+    min-width: 0;
+    justify-content: center;
+    padding: 4px 8px;
+    text-align: center;
+    line-height: 1.2;
+  }
+}
