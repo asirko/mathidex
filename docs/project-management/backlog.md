@@ -249,7 +249,7 @@ graphiques ([ADR 0047](../adr/0047-ecran-tresor.md)).
 | E9-02 | Calcul du Trésor dans un Web Worker : envoi des seuls champs utiles, résultat gardé par collection et version de la liste, relance après 500 ms de pause, seul le dernier calcul affiché ; banc `npm run banc:tresor` (50 000 lignes, budget 150 ms sur la tablette) | E9-01 | ✅ |
 | E9-03 | Écran `/tresor` et 4ᵉ entrée de navigation (Collection \| Scanner \| Séries · Trésor, colonne en paysage) ; blocs « Résumé » et « Les plus précieuses » (podium, part du top 10) ; écran vide sans carte | E9-02 | ✅ |
 | E9-04 | Composants SVG faits maison : courbe, barres verticales, barres horizontales ; géométrie en fonctions pures testées, thème clair et sombre, `role="img"` et libellé des valeurs | — | ✅ |
-| E9-05 | Bloc « Graphiques » : courbe du trésor, tranches de prix, « Valeur par… » avec ses puces ; deux colonnes en tablette paysage ; message tant que l'historique est trop court | E9-03, E9-04 | ⬜ |
+| E9-05 | Bloc « Graphiques » : courbe du trésor, tranches de prix, « Valeur par… » avec ses puces ; deux colonnes en tablette paysage ; message tant que l'historique est trop court | E9-03, E9-04 | ✅ |
 | E9-06 | Bloc « Ce qui bouge cette semaine » : 3 plus fortes hausses et baisses, flèche et couleur, touché → fiche | E9-03 | ⬜ |
 | E9-07 | Page « Top 10 » ouverte depuis « Voir le top 10 » | E9-03 | ⬜ |
 | E9-08 | Raccourcis : total de l'écran Collection → Trésor ; valeur d'une série → Trésor, répartition par série | E9-05 | ⬜ |

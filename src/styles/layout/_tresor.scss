@@ -1,4 +1,4 @@
-// SMACSS — Layout : écran « Trésor » (E9-03, ADR 0047, maquette du 2026-12-26).
+// SMACSS — Layout : écran « Trésor » (E9-03, E9-05, ADR 0047, maquette du 2026-12-26).
 
 .l-tresor {
   display: grid;
@@ -6,7 +6,15 @@
   gap: calc(var(--esp) * 2);
 }
 
-// Tablette paysage : deux colonnes, le résumé à gauche, les cartes à droite.
+// Une colonne : résumé et cartes, puis graphiques. Chaque colonne empile ses panneaux.
+.l-tresor__colonne {
+  display: grid;
+  align-content: start;
+  gap: calc(var(--esp) * 2);
+  min-width: 0;
+}
+
+// Tablette paysage : deux colonnes, résumé et cartes à gauche, graphiques à droite.
 @media (min-width: 900px) and (orientation: landscape) {
   .l-tresor {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -14,7 +22,8 @@
   }
 
   .l-tresor > [role='status'],
-  .l-tresor > [role='alert'] {
+  .l-tresor > [role='alert'],
+  .l-tresor > .l-tresor__alerte {
     grid-column: 1 / -1;
   }
 }
@@ -106,4 +115,16 @@
 
 .l-tresor__part {
   margin: calc(var(--esp) * 2) 0 var(--esp);
+}
+
+// Toutes visibles, sur deux lignes au besoin (téléphone), plutôt qu'un défilement caché.
+.l-tresor__puces {
+  flex-wrap: wrap;
+  overflow: visible;
+  margin-bottom: calc(var(--esp) * 1.5);
+}
+
+// Puces à portée de doigt d'enfant, comme les volets de la collection.
+.l-tresor__puces .puce {
+  min-height: var(--cible);
 }

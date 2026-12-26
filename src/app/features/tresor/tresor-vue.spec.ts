@@ -7,7 +7,11 @@ const maintenant = new Date(2026, 11, 26, 12);
 const jour = 24 * 60 * 60 * 1000;
 const nbsp = (s: string) => s.replace(/[\u00a0\u202f]/g, ' ');
 
-function carte(id: string, eur: number | null, champs: Partial<CollectionCard> = {}): CollectionCard {
+function carte(
+  id: string,
+  eur: number | null,
+  champs: Partial<CollectionCard> = {},
+): CollectionCard {
   const ajout = new Date(maintenant.getTime() - 60 * jour);
   return {
     id,
@@ -53,7 +57,10 @@ describe('resumeVue', () => {
       ]),
     );
     expect(nbsp(r.valeur)).toBe('19,00 €');
-    expect(r.variation).toEqual({ texte: expect.stringMatching(/^\+4,00.€ ce mois-ci$/), sens: 'hausse' });
+    expect(r.variation).toEqual({
+      texte: expect.stringMatching(/^\+4,00.€ ce mois-ci$/),
+      sens: 'hausse',
+    });
     expect(r.cartes).toBe('4');
     expect(r.exemplaires).toBe('5 exemplaires');
     expect(nbsp(r.prixMoyen!)).toBe('4,75 €');
@@ -71,7 +78,8 @@ describe('resumeVue', () => {
 describe('podiumVue', () => {
   it('donne le rang, le lien vers la fiche, une petite image et la variante', () => {
     const p = podiumVue(
-      tresor([carte('1', 5), carte('2', 30, { variant: 'reverse' }), carte('3', 12), carte('4', 1)]).podium,
+      tresor([carte('1', 5), carte('2', 30, { variant: 'reverse' }), carte('3', 12), carte('4', 1)])
+        .podium,
     );
     expect(p.map((m) => m.nom)).toEqual(['Carte 2', 'Carte 3', 'Carte 1']);
     expect(p[0]).toMatchObject({
@@ -93,8 +101,10 @@ describe('partTop10Vue', () => {
     expect(v).toEqual({ pourcentage: 90, texte: 'Tes 10 meilleures cartes font 90 % du trésor' });
   });
 
-  it("se tait avec 10 lignes au plus ou un trésor nul", () => {
+  it('se tait avec 10 lignes au plus ou un trésor nul', () => {
     expect(partTop10Vue(tresor([carte('1', 5), carte('2', 3)]))).toBeNull();
-    expect(partTop10Vue(tresor(Array.from({ length: 12 }, (_, i) => carte(String(i), null))))).toBeNull();
+    expect(
+      partTop10Vue(tresor(Array.from({ length: 12 }, (_, i) => carte(String(i), null)))),
+    ).toBeNull();
   });
 });

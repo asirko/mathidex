@@ -1,28 +1,45 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { switchMap } from 'rxjs';
+import { from, switchMap } from 'rxjs';
+
+import { TcgdexService } from '../../data/tcgdex/tcgdex.service';
 
 import { CollectionActiveService } from '../../core/collection-active.service';
 import { CalculTresorService } from './calcul/calcul-tresor.service';
 import { EtatTresor } from './calcul/planification';
+import { BarresHorizontalesComponent } from './graphiques/barres-horizontales.component';
+import { BarresVerticalesComponent } from './graphiques/barres-verticales.component';
+import { CourbeComponent } from './graphiques/courbe.component';
+import { formaterNombre } from './graphiques/graphiques-libelles';
+import {
+  COURBE_TROP_COURTE,
+  DECOUPAGES,
+  Decoupage,
+  LIBELLES_DECOUPAGE,
+  courbeVue,
+  repartitionVue,
+  titreRepartition,
+  tranchesVue,
+} from './graphiques-vue';
 import { partTop10Vue, podiumVue, resumeVue } from './tresor-vue';
 
 /**
  * Écran « Trésor » (E9-03, ADR 0047) : ce que vaut la collection active et ses cartes les
- * plus précieuses. Le calcul tourne dans un Web Worker (`CalculTresorService`, E9-02) ;
+ * plus précieuses, puis ses graphiques (E9-05). Le calcul tourne dans un Web Worker (`CalculTresorService`, E9-02) ;
  * l'écran garde l'ancien résultat pendant un recalcul. Textes dans `tresor-vue.ts` ;
  * style global : layout `l-tresor` (ADR 0015).
  */
 @Component({
   selector: 'app-tresor-page',
-  imports: [RouterLink],
+  imports: [RouterLink, CourbeComponent, BarresVerticalesComponent, BarresHorizontalesComponent],
   templateUrl: './tresor.page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TresorPage {
   private readonly calcul = inject(CalculTresorService);
   protected readonly collections = inject(CollectionActiveService);
+  private readonly tcgdex = inject(TcgdexService);
   private readonly relance = signal(0);
 
   protected readonly etat = toSignal(
@@ -40,6 +57,42 @@ export class TresorPage {
     const t = this.tresor();
     return t ? partTop10Vue(t) : null;
   });
+
+  /** Noms des séries, pour « Valeur par série » : cache TCGdex, l'identifiant à défaut. */
+  private readonly nomsSeries = toSignal(
+    from(
+      this.tcgdex
+        .getSets()
+        .then((sets) => new Map(sets.map(({ id, name }) => [id, name])))
+        .catch(() => new Map<string, string>()),
+    ),
+    { initialValue: new Map<string, string>() },
+  );
+
+  protected readonly decoupages = DECOUPAGES;
+  protected readonly libellesDecoupage = LIBELLES_DECOUPAGE;
+  protected readonly courbeTropCourte = COURBE_TROP_COURTE;
+  protected readonly formaterNombre = formaterNombre;
+  protected readonly decoupage = signal<Decoupage>('rarete');
+
+  protected readonly courbe = computed(() => {
+    const t = this.tresor();
+    return t ? courbeVue(t) : null;
+  });
+  protected readonly tranches = computed(() => {
+    const t = this.tresor();
+    return t ? tranchesVue(t) : null;
+  });
+  protected readonly titreRepartition = computed(() => titreRepartition(this.decoupage()));
+  protected readonly repartition = computed(() => {
+    const t = this.tresor();
+    const d = this.decoupage();
+    return t ? repartitionVue(d, t.repartitions[d], this.nomsSeries()) : [];
+  });
+
+  protected choisir(d: Decoupage): void {
+    this.decoupage.set(d);
+  }
 
   protected reessayer(): void {
     this.relance.update((n) => n + 1);

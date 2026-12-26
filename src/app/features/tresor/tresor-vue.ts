@@ -47,7 +47,9 @@ export function resumeVue(t: Tresor): ResumeVue {
     exemplaires: compter(t.exemplaires, 'exemplaire'),
     prixMoyen: t.prixMoyenEur === null ? null : formaterEuros(t.prixMoyenEur),
     sansPrix:
-      t.exemplairesSansPrix > 0 ? `${compter(t.exemplairesSansPrix, 'exemplaire')} sans prix` : null,
+      t.exemplairesSansPrix > 0
+        ? `${compter(t.exemplairesSansPrix, 'exemplaire')} sans prix`
+        : null,
   };
 }
 
