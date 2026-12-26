@@ -1,7 +1,15 @@
 import { CollectionCard } from '../../data/cartes/collection-card.models';
 import { calculerTresor } from './calculs/calcul-tresor';
 import { versEntreeTresor } from './calculs/entree-tresor';
-import { ceQuiBougeVue, euroSigne, partTop10Vue, podiumVue, resumeVue, sens } from './tresor-vue';
+import {
+  ceQuiBougeVue,
+  euroSigne,
+  partTop10Vue,
+  podiumVue,
+  resumeVue,
+  sens,
+  top10Vue,
+} from './tresor-vue';
 
 const maintenant = new Date(2026, 11, 26, 12);
 const jour = 24 * 60 * 60 * 1000;
@@ -144,5 +152,26 @@ describe('ceQuiBougeVue', () => {
 
   it("ne dit rien quand aucun prix n'a bougé depuis 7 jours", () => {
     expect(ceQuiBougeVue(tresor([carte('1', 3), carte('2', 8)]).variation7)).toBeNull();
+  });
+});
+
+describe('top10Vue', () => {
+  it('range les 10 plus précieuses, avec quantité et valeur quand il y en a plusieurs', () => {
+    const cartes = Array.from({ length: 12 }, (_, i) =>
+      carte(String(i), i + 1, i === 11 ? { quantity: 3 } : {}),
+    );
+    const lignes = top10Vue(tresor(cartes).top10);
+    expect(lignes).toHaveLength(10);
+    expect(lignes.map((l) => l.rang)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    const [premiere, deuxieme] = lignes;
+    expect(premiere.lien).toEqual(['/collection', 'sv01-11']);
+    expect(premiere.quantite).toBe('×3');
+    expect(nbsp(premiere.valeur!)).toBe('36,00 € en tout');
+    expect(nbsp(premiere.libelle)).toBe(
+      "1re : Carte 11, 12,00 € l'une, 3 exemplaires, 36,00 € en tout",
+    );
+    expect(deuxieme.quantite).toBeNull();
+    expect(deuxieme.valeur).toBeNull();
+    expect(nbsp(deuxieme.libelle)).toBe('2e : Carte 10, 11,00 €');
   });
 });

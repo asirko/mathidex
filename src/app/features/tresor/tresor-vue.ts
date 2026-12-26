@@ -1,5 +1,5 @@
 /**
- * Textes et vignettes de l'écran Trésor (ADR 0047, E9-03, E9-06), tirés du résultat du calcul.
+ * Textes et vignettes de l'écran Trésor (ADR 0047, E9-03, E9-06, E9-07), tirés du résultat du calcul.
  * Fonctions pures : l'écran ne fait que les afficher.
  */
 
@@ -79,6 +79,29 @@ export function podiumVue(podium: readonly CarteTop[]): MarcheVue[] {
       prix,
       variante,
       libelle: `${i + 1}${i === 0 ? 're' : 'e'} : ${c.nom}${variante ? ` ${variante}` : ''}, ${prix}`,
+    };
+  });
+}
+
+/** Une ligne de la page « Top 10 » : le podium, plus la quantité et la valeur. */
+export interface LigneTopVue extends MarcheVue {
+  /** « ×3 » ; `null` pour un seul exemplaire. */
+  quantite: string | null;
+  /** « 12,00 € en tout » ; `null` pour un seul exemplaire. */
+  valeur: string | null;
+}
+
+/** Les 10 lignes les plus précieuses, dans l'ordre du calcul. */
+export function top10Vue(top: readonly CarteTop[]): LigneTopVue[] {
+  return podiumVue(top).map((m, i) => {
+    const c = top[i];
+    if (c.quantite <= 1) return { ...m, quantite: null, valeur: null };
+    const valeur = `${formaterEuros(c.valeurEur)} en tout`;
+    return {
+      ...m,
+      quantite: `×${c.quantite}`,
+      valeur,
+      libelle: `${m.libelle} l'une, ${c.quantite} exemplaires, ${valeur}`,
     };
   });
 }

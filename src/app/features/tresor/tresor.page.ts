@@ -57,6 +57,10 @@ export class TresorPage {
     const t = this.tresor();
     return t ? ceQuiBougeVue(t.variation7) : null;
   });
+  /** « Voir le top 10 » : seulement s'il montre plus que le podium. */
+  protected readonly voirTop10 = computed(
+    () => (this.tresor()?.top10.length ?? 0) > (this.tresor()?.podium.length ?? 0),
+  );
   protected readonly partTop10 = computed(() => {
     const t = this.tresor();
     return t ? partTop10Vue(t) : null;

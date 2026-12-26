@@ -92,6 +92,9 @@ describe('TresorPage', () => {
     );
     expect(liens).toEqual(['/collection/sv01-11', '/collection/sv01-10', '/collection/sv01-9']);
     expect(el.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow')).toBe('96');
+    expect(el.querySelector('a[href="/tresor/top-10"]')?.textContent?.trim()).toBe(
+      'Voir le top 10',
+    );
   });
 
   it("garde l'ancien résultat pendant un recalcul", async () => {
@@ -163,5 +166,14 @@ describe('TresorPage', () => {
   it("dit quand aucun prix n'a bougé depuis 7 jours", async () => {
     const el = await afficher({ statut: 'pret', tresor: tresor([carte('1', 5)]), ms: 1 });
     expect(el.textContent).toContain("Aucun prix n'a bougé depuis 7 jours.");
+  });
+
+  it('ne propose pas le top 10 quand le podium montre déjà tout', async () => {
+    const el = await afficher({
+      statut: 'pret',
+      tresor: tresor([carte('1', 5), carte('2', 3)]),
+      ms: 1,
+    });
+    expect(el.querySelector('a[href="/tresor/top-10"]')).toBeNull();
   });
 });

@@ -107,6 +107,11 @@
               <span [style.width.%]="part.pourcentage"></span>
             </div>
           }
+          @if (voirTop10()) {
+            <a class="bouton bouton--second l-tresor__voir-top" routerLink="/tresor/top-10"
+              >Voir le top 10</a
+            >
+          }
         </section>
       }
 

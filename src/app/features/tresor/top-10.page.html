@@ -1,0 +1,64 @@
+<div class="l-tresor l-tresor--liste">
+  @let t = tresor();
+  @if (!t) {
+    @if (etat().statut === 'erreur') {
+      <div class="panneau" role="alert">
+        <strong>Impossible de calculer le top 10</strong>
+        <p class="discret">Réessaie dans un instant.</p>
+        <button class="bouton" type="button" (click)="reessayer()">Réessayer</button>
+      </div>
+    } @else {
+      <p class="discret" role="status">Calcul du top 10…</p>
+    }
+  } @else if (lignes().length === 0) {
+    <div class="panneau" role="status">
+      <strong>Pas encore de top 10</strong>
+      <p class="discret">Il apparaîtra dès que tes cartes auront un prix.</p>
+    </div>
+  } @else {
+    <section class="panneau" aria-labelledby="top-10-titre">
+      <h2 class="panneau__titre" id="top-10-titre">
+        Tes {{ lignes().length }} cartes les plus précieuses
+      </h2>
+      @if (part(); as p) {
+        <p class="discret">{{ p.texte }}</p>
+      }
+      <ol class="l-tresor__mouvements l-tresor__top">
+        @for (l of lignes(); track l.rang) {
+          <li>
+            <a
+              class="l-tresor__mouvement l-tresor__mouvement--rang"
+              [routerLink]="l.lien"
+              [attr.aria-label]="l.libelle"
+            >
+              <span class="l-tresor__rang-ligne chiffre" aria-hidden="true">{{ l.rang }}</span>
+              <span class="l-tresor__vignette">
+                @if (l.image; as image) {
+                  <img
+                    [src]="image"
+                    alt=""
+                    crossorigin="anonymous"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                }
+              </span>
+              <span class="l-tresor__mouvement-nom">
+                <span class="carte__nom">{{ l.nom }}</span>
+                @if (l.variante; as variante) {
+                  <span class="discret">{{ variante }}</span>
+                }
+              </span>
+              <span class="l-tresor__mouvement-prix">
+                <span class="chiffre euros">{{ l.prix }}</span>
+                @if (l.quantite; as quantite) {
+                  <span class="discret">{{ quantite }} · {{ l.valeur }}</span>
+                }
+              </span>
+            </a>
+          </li>
+        }
+      </ol>
+    </section>
+  }
+</div>

@@ -94,6 +94,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/tresor/tresor.page').then((m) => m.TresorPage),
         data: { titre: 'Trésor' },
       },
+      {
+        path: 'tresor/top-10',
+        title: 'Top 10 — Mathidex',
+        loadComponent: () => import('./features/tresor/top-10.page').then((m) => m.Top10Page),
+        data: { titre: 'Top 10', retour: '/tresor' },
+      },
       // Membres de la collection active (E4-11, ADR 0024) : réservée à son propriétaire.
       {
         path: 'membres',
@@ -115,7 +121,7 @@ export const routes: Routes = [
   },
   {
     path: 'ocr-bench',
-    title: 'Banc d\'essai OCR — Mathidex',
+    title: "Banc d'essai OCR — Mathidex",
     canActivate: [adminEnProductionGuard],
     loadComponent: () => import('./features/ocr-bench/ocr-bench.page').then((m) => m.OcrBenchPage),
   },

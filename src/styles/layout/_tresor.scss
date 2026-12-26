@@ -188,3 +188,34 @@
 .l-tresor__ecart--baisse {
   color: var(--erreur);
 }
+
+// Page « Top 10 » (E9-07) : une seule colonne, même en paysage, une ligne par carte.
+@media (min-width: 900px) and (orientation: landscape) {
+  .l-tresor--liste {
+    grid-template-columns: minmax(0, 720px);
+    justify-content: center;
+  }
+}
+
+.l-tresor__top > li + li {
+  padding-top: var(--esp);
+  border-top: 1px solid var(--trait);
+}
+
+.l-tresor__mouvement--rang {
+  grid-template-columns: 32px 48px minmax(0, 1fr) auto;
+}
+
+.l-tresor__rang-ligne {
+  justify-self: center;
+  min-width: 28px;
+  padding: 0 6px;
+  background: var(--or);
+  color: var(--fond);
+  text-align: center;
+}
+
+.l-tresor__voir-top {
+  justify-self: start;
+  margin-top: calc(var(--esp) * 1.5);
+}
