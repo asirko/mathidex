@@ -9,6 +9,7 @@ import {
   LIBELLES_VARIANT,
   VARIANTS,
   Variant,
+  VerifiedPrice,
 } from '../../../data/cartes/collection-card.models';
 import { TcgdexVariants } from '../../../data/tcgdex/tcgdex.models';
 import {
@@ -237,6 +238,38 @@ export function texteSuppression(
     texte: `${exemplaires} Les cartes en papier, elles, ne bougent pas !`,
     confirmer: 'Oui, la retirer',
     annuler: 'Non, la garder',
+  };
+}
+
+/** Un prix vérifié devient « ancien » au-delà de ce nombre de mois de calendrier (E8-06). */
+export const MOIS_AVANT_ANCIEN = 3;
+
+/** Badge « vérifié » d'une ligne : orange s'il est ancien, date dans sa bulle (ADR 0044). */
+export interface BadgePrix {
+  ancien: boolean;
+  /** Texte de la bulle : « Prix vérifié le 3 mars 2026. » (+ conseil s'il est ancien). */
+  bulle: string;
+}
+
+/**
+ * Le prix vérifié le `jour` J est ancien à partir du lendemain de J + 3 mois de calendrier
+ * (vérifié le 10 mars → orange dès le 11 juin). Un 31 sans équivalent devient le dernier
+ * jour du mois (30 novembre → 28 ou 29 février). Jours du calendrier local.
+ */
+export function prixVerifieAncien(verifieLe: Date, maintenant: Date): boolean {
+  const mois = verifieLe.getMonth() + MOIS_AVANT_ANCIEN;
+  const dernierJour = new Date(verifieLe.getFullYear(), mois + 1, 0).getDate();
+  const limite = new Date(verifieLe.getFullYear(), mois, Math.min(verifieLe.getDate(), dernierJour));
+  const aujourdHui = new Date(maintenant.getFullYear(), maintenant.getMonth(), maintenant.getDate());
+  return aujourdHui > limite;
+}
+
+export function badgePrix(prix: VerifiedPrice, maintenant: Date): BadgePrix {
+  const ancien = prixVerifieAncien(prix.verifiedAt, maintenant);
+  const date = `Prix vérifié le ${formaterDateLongue(prix.verifiedAt)}.`;
+  return {
+    ancien,
+    bulle: ancien ? `${date} Il a plus de ${MOIS_AVANT_ANCIEN} mois : regarde s’il a changé.` : date,
   };
 }
 

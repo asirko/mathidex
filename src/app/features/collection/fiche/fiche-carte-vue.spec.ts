@@ -2,12 +2,14 @@ import { CollectionCard } from '../../../data/cartes/collection-card.models';
 import { regrouperParCarte } from '../collection-vue';
 import {
   LIGNES_HISTORIQUE,
+  badgePrix,
   formaterDate,
   formaterDateLongue,
   historiqueFiche,
   historiquesParVersion,
   lirePrixSaisi,
   numeroImprime,
+  prixVerifieAncien,
   prixFiche,
   prixVersion,
   rangPrix,
@@ -276,5 +278,41 @@ describe('saisie du prix vérifié (E8-04)', () => {
       /^Reprendre le prix de Cardmarket \(0,11\s€\)$/,
     );
     expect(texteRepriseCardmarket(carte('a'))).toBe('Reprendre le prix de Cardmarket (inconnu)');
+  });
+});
+
+describe('prixVerifieAncien (E8-06)', () => {
+  const j = (a: number, m: number, d: number, h = 12) => new Date(a, m - 1, d, h);
+
+  it('devient ancien le lendemain des 3 mois de calendrier', () => {
+    expect(prixVerifieAncien(j(2026, 3, 10), j(2026, 6, 10, 23))).toBe(false);
+    expect(prixVerifieAncien(j(2026, 3, 10), j(2026, 6, 11, 0))).toBe(true);
+  });
+
+  it('prend le dernier jour du mois quand le jour n’existe pas', () => {
+    expect(prixVerifieAncien(j(2026, 11, 30), j(2027, 2, 28))).toBe(false);
+    expect(prixVerifieAncien(j(2026, 11, 30), j(2027, 3, 1))).toBe(true);
+    expect(prixVerifieAncien(j(2027, 11, 30), j(2028, 2, 29))).toBe(false);
+  });
+
+  it('passe d’une année à l’autre', () => {
+    expect(prixVerifieAncien(j(2026, 12, 15), j(2027, 3, 15))).toBe(false);
+    expect(prixVerifieAncien(j(2026, 12, 15), j(2027, 3, 16))).toBe(true);
+  });
+});
+
+describe('badgePrix (E8-06)', () => {
+  it('donne la date du prix vérifié dans la bulle', () => {
+    expect(badgePrix({ eur: 4, verifiedAt: new Date(2026, 11, 1) }, new Date(2026, 11, 26))).toEqual({
+      ancien: false,
+      bulle: 'Prix vérifié le 1er décembre 2026.',
+    });
+  });
+
+  it('conseille de revoir un prix vérifié ancien', () => {
+    expect(badgePrix({ eur: 4, verifiedAt: new Date(2026, 7, 3) }, new Date(2026, 11, 26))).toEqual({
+      ancien: true,
+      bulle: 'Prix vérifié le 3 août 2026. Il a plus de 3 mois : regarde s’il a changé.',
+    });
   });
 });

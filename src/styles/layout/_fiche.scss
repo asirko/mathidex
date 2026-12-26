@@ -1,6 +1,6 @@
 // SMACSS — Layout : fiche d'une carte (E6-05, maquette D-02 carte.html).
-// Téléphone : image puis panneaux. Tablette : image à gauche, collée en haut.
-// Tablette paysage : les panneaux sur deux colonnes.
+// Téléphone : image puis panneaux. Tablette : image à gauche, panneaux à droite, et le
+// tableau des exemplaires en pleine largeur dessous (E8-06).
 
 .l-fiche {
   display: grid;
@@ -89,8 +89,16 @@
 
   .l-fiche__visuel {
     width: 100%;
-    position: sticky;
-    top: 0;
+  }
+
+  // Les infos descendent au moins jusqu'au bas de la carte : le dernier panneau s'allonge.
+  .l-fiche__colonne {
+    align-self: stretch;
+    grid-template-rows: auto auto 1fr;
+  }
+
+  .l-fiche__exemplaires {
+    grid-column: 1 / -1;
   }
 }
 
@@ -98,13 +106,5 @@
   .l-fiche {
     grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
     gap: calc(var(--esp) * 4);
-  }
-
-  .l-fiche__colonne {
-    grid-template-columns: 1.4fr 1fr;
-  }
-
-  .l-fiche__large {
-    grid-column: 1 / -1;
   }
 }

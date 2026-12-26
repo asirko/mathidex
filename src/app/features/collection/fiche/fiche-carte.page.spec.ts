@@ -10,6 +10,7 @@ import { PrixEstimeService } from '../../../data/prix/prix-estime.service';
 import { TcgdexService } from '../../../data/tcgdex/tcgdex.service';
 import { TitreEnteteService } from '../../../layout/shell/titre-entete.service';
 import { FicheCartePage } from './fiche-carte.page';
+import { formaterDateLongue } from './fiche-carte-vue';
 
 const ajout = new Date(2026, 11, 15);
 
@@ -140,6 +141,8 @@ describe('FicheCartePage', () => {
     const textes: string[] = [];
     const marche = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
     while (marche.nextNode()) {
+      // Le texte d'une bulle fermée (popover) n'est pas à l'écran.
+      if (marche.currentNode.parentElement?.closest('[popover]')) continue;
       const t = marche.currentNode.textContent?.trim();
       if (t) textes.push(t);
     }
@@ -171,7 +174,7 @@ describe('FicheCartePage', () => {
   it('montre le tableau à un lecteur, sans rien de modifiable', async () => {
     peutModifier.set(false);
     await recevoir([carte({ quantity: 2, condition: 'nearMint' })]);
-    expect(lignesDuTableau()).toEqual([['Holo 312,43 € l’une', 'Quasi neuve', '×2']]);
+    expect(lignesDuTableau()).toEqual([['Holo', '312,43 € l’une', 'Quasi neuve', '×2']]);
     expect(el().querySelector('.exemplaires button')).toBeNull();
     expect(texte()).not.toContain('Ajouter une version');
   });
@@ -187,9 +190,9 @@ describe('FicheCartePage', () => {
     const holoAbimee = carte({ id: 'h2', condition: 'poor', addedAt: new Date(2026, 11, 20) });
     await recevoir([holoAbimee, carte(), reverse]);
     expect(lignesDuTableau()).toEqual([
-      ['Reverse 20,00 € l’une', 'À indiquer', '×2'],
-      ['Holo 312,43 € l’une', 'À indiquer', '×1'],
-      ['Holo 312,43 € l’une', 'Abîmée', '×1'],
+      ['Reverse', '20,00 € l’une', 'À indiquer', '×2'],
+      ['Holo', '312,43 € l’une', 'À indiquer', '×1'],
+      ['Holo', '312,43 € l’une', 'Abîmée', '×1'],
     ]);
     expect(texte().replace(/\s/g, ' ')).toContain('664,86 €');
     expect(texte()).toContain('Pour tes 4 exemplaires');
@@ -197,7 +200,7 @@ describe('FicheCartePage', () => {
 
   it('ouvre le bloc d’édition d’une case, et le referme en la touchant de nouveau', async () => {
     await recevoir([carte()]);
-    const etat = cases(1)[0];
+    const etat = cases(2)[0];
     toucher(etat);
     expect(etat.getAttribute('aria-expanded')).toBe('true');
     expect(el().querySelector('.exemplaires__bloc')).not.toBeNull();
@@ -207,7 +210,7 @@ describe('FicheCartePage', () => {
 
   it('referme le bloc avec Échap', async () => {
     await recevoir([carte()]);
-    toucher(cases(1)[0]);
+    toucher(cases(2)[0]);
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     fixture.detectChanges();
     expect(el().querySelector('.exemplaires__bloc')).toBeNull();
@@ -215,7 +218,7 @@ describe('FicheCartePage', () => {
 
   it('change la quantité dans son bloc, sans descendre sous 1', async () => {
     await recevoir([carte()]);
-    toucher(cases(2)[0]);
+    toucher(cases(3)[0]);
     expect(bouton('En retirer un en Holo')?.disabled).toBe(true);
     bouton('En ajouter un en Holo')?.click();
     expect(repository.modifier).toHaveBeenCalledWith('sv03.5-199_holo', { quantity: 2 });
@@ -229,14 +232,14 @@ describe('FicheCartePage', () => {
 
   it('choisit l’état dans la grille complète, ou le retire avec « Je ne sais pas »', async () => {
     await recevoir([carte()]);
-    toucher(cases(1)[0]);
+    toucher(cases(2)[0]);
     expect(el().querySelectorAll('.exemplaires__bloc .puce')).toHaveLength(8);
     toucher(choix('Excellente'));
     expect(repository.modifier).toHaveBeenCalledWith('sv03.5-199_holo', { condition: 'excellent' });
     expect(el().querySelector('.exemplaires__bloc')).toBeNull();
 
     await recevoir([carte({ condition: 'excellent' })]);
-    toucher(cases(1)[0]);
+    toucher(cases(2)[0]);
     expect(choix('Excellente')?.getAttribute('aria-pressed')).toBe('true');
     toucher(choix('Je ne sais pas'));
     expect(repository.modifier).toHaveBeenLastCalledWith('sv03.5-199_holo', { condition: null });
@@ -430,7 +433,7 @@ describe('FicheCartePage', () => {
     it('montre le prix vérifié sur sa ligne, et permet de reprendre celui de Cardmarket', async () => {
       const verifiee = carte({ verifiedPrice: { eur: 400, verifiedAt: ajout } });
       await recevoir([verifiee]);
-      expect(lignesDuTableau()).toEqual([['Holo 400,00 € l’une vérifié', 'À indiquer', '×1']]);
+      expect(lignesDuTableau()).toEqual([['Holo', '400,00 € l’une', 'À indiquer', '×1']]);
       toucher(casePrix());
       expect(champPrix().value).toBe('400,00');
       const reprise = [...el().querySelectorAll<HTMLButtonElement>('.exemplaires__bloc button')].find(
@@ -453,8 +456,39 @@ describe('FicheCartePage', () => {
     it('montre le prix vérifié à un lecteur, sans saisie', async () => {
       peutModifier.set(false);
       await recevoir([carte({ verifiedPrice: { eur: 400, verifiedAt: ajout } })]);
-      expect(lignesDuTableau()).toEqual([['Holo 400,00 € l’une vérifié', 'Non indiqué', '×1']]);
-      expect(el().querySelector('.exemplaires button')).toBeNull();
+      expect(lignesDuTableau()).toEqual([['Holo', '400,00 € l’une', 'Non indiqué', '×1']]);
+      expect(el().querySelector('.exemplaires .exemplaires__case')).toBeNull();
+      expect(el().querySelector('.exemplaires .badge-prix')).not.toBeNull();
+    });
+  });
+
+  describe('badge « vérifié » (E8-06)', () => {
+    const badge = () => el().querySelector<HTMLButtonElement>('.exemplaires__ligne .badge-prix');
+    const bulle = () => document.getElementById(badge()?.getAttribute('popovertarget') ?? '');
+    function ilYa(mois: number): Date {
+      const d = new Date();
+      return new Date(d.getFullYear(), d.getMonth() - mois, d.getDate());
+    }
+
+    it('n’apparaît que sur une ligne à prix vérifié', async () => {
+      await recevoir([carte()]);
+      expect(badge()).toBeNull();
+    });
+
+    it('ouvre une bulle avec la date du prix vérifié', async () => {
+      const verifieLe = ilYa(1);
+      await recevoir([carte({ verifiedPrice: { eur: 400, verifiedAt: verifieLe } })]);
+      expect(badge()?.classList).not.toContain('badge-prix--ancien');
+      expect(badge()?.getAttribute('aria-label')).toBe('Prix vérifié, voir la date');
+      expect(bulle()?.hasAttribute('popover')).toBe(true);
+      expect(bulle()?.textContent?.trim()).toBe(`Prix vérifié le ${formaterDateLongue(verifieLe)}.`);
+    });
+
+    it('passe à l’orange quand le prix vérifié a plus de 3 mois', async () => {
+      await recevoir([carte({ verifiedPrice: { eur: 400, verifiedAt: ilYa(4) } })]);
+      expect(badge()?.classList).toContain('badge-prix--ancien');
+      expect(badge()?.getAttribute('aria-label')).toBe('Prix vérifié il y a longtemps, voir la date');
+      expect(bulle()?.textContent).toContain('Il a plus de 3 mois : regarde s’il a changé.');
     });
   });
 
@@ -462,7 +496,7 @@ describe('FicheCartePage', () => {
 
     repository.modifier.mockRejectedValueOnce(new EcritureRefusee('Aucune collection ouverte.'));
     await recevoir([carte()]);
-    toucher(cases(2)[0]);
+    toucher(cases(3)[0]);
     bouton('En ajouter un en Holo')?.click();
     await fixture.whenStable();
     fixture.detectChanges();

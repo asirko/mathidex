@@ -79,10 +79,79 @@
   opacity: 0.6;
 }
 
-// Prix d'une ligne, sous sa version : sa propre cible, plus discrète (E8-04).
+// Prix d'une ligne (E8-04), suivi de la pastille du prix vérifié (E8-06).
+.exemplaires__prix-ligne {
+  display: flex;
+  align-items: center;
+}
+
+// Le prix ne s'étire pas : la pastille reste collée à lui.
 .exemplaires__case--prix {
-  font-size: var(--t-petit);
-  color: var(--texte-2);
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 0;
+}
+
+// Téléphone : plus de colonnes, chaque exemplaire tient sur deux lignes (E8-06, ADR 0044).
+// Les en-têtes disparaissent ; chaque case garde son nom pour les lecteurs d'écran.
+@media (max-width: 599.98px) {
+  .exemplaires,
+  .exemplaires tbody,
+  .exemplaires tr,
+  .exemplaires td {
+    display: block;
+  }
+
+  .exemplaires thead {
+    display: none;
+  }
+
+  // Ligne 1 : version, quantité, corbeille. Ligne 2 : prix et pastille, état.
+  .exemplaires .exemplaires__ligne {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto var(--cible);
+    grid-template-areas:
+      'version nombre action'
+      'prix etat etat';
+    align-items: center;
+    border-top: 1px solid var(--trait);
+  }
+
+  .exemplaires__ligne td {
+    border-top: 0;
+    padding: 0;
+  }
+
+  .exemplaires__ligne .exemplaires__nombre,
+  .exemplaires__ligne .exemplaires__action {
+    width: auto;
+  }
+
+  .exemplaires__version {
+    grid-area: version;
+  }
+
+  .exemplaires__colonne-prix {
+    grid-area: prix;
+  }
+
+  .exemplaires__etat {
+    grid-area: etat;
+  }
+
+  .exemplaires__ligne .exemplaires__nombre {
+    grid-area: nombre;
+  }
+
+  .exemplaires__ligne .exemplaires__action {
+    grid-area: action;
+  }
+
+  .exemplaires__etat .exemplaires__case,
+  .exemplaires__etat .exemplaires__texte {
+    align-items: flex-end;
+    text-align: right;
+  }
 }
 
 .exemplaires__case .discret {

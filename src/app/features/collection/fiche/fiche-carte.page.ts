@@ -38,6 +38,7 @@ import { TcgdexService } from '../../../data/tcgdex/tcgdex.service';
 import { TitreEnteteService } from '../../../layout/shell/titre-entete.service';
 import { regrouperParCarte } from '../collection-vue';
 import {
+  badgePrix,
   formaterDateLongue,
   historiquesParVersion,
   lirePrixSaisi,
@@ -165,6 +166,7 @@ export class FicheCartePage {
       libelle: LIBELLES_VARIANT[ligne.variant],
       prix: prixVersion(ligne),
       verifie: ligne.verifiedPrice !== undefined,
+      badge: ligne.verifiedPrice ? badgePrix(ligne.verifiedPrice, this.maintenant) : null,
       etat: ligne.condition ? LIBELLES_CONDITION[ligne.condition] : null,
     }));
   });

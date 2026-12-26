@@ -1,6 +1,6 @@
 # 0042 — Prix vérifié saisi par ligne, sous la version dans le tableau
 
-- **Statut** : Acceptée
+- **Statut** : Acceptée (place du prix dans le tableau revue par [0044](0044-badge-prix-verifie.md))
 - **Date** : 2026-12-25
 
 ## Contexte

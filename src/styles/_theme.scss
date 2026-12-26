@@ -17,6 +17,8 @@
   --action-doux: rgb(63 208 224 / 0.14);
   --erreur: #ff6b7a;
   --succes: #4fd18b;
+  // Prix vérifié trop ancien (E8-06) : à revoir, sans être une erreur.
+  --attention: #ff9f43;
   // Liserés de rareté
   --rarete-commune: #6e7397;
   --rarete-rare: #4c8dff;
@@ -42,6 +44,7 @@
   --action-doux: rgb(0 119 138 / 0.1);
   --erreur: #b00020;
   --succes: #1b7f3b;
+  --attention: #b45309;
   --rarete-commune: #a3a8c3;
   --rarete-rare: #2f6fe0;
   --rarete-ultra: #7b45e0;

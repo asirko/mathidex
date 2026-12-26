@@ -50,4 +50,5 @@ Modèle : [`template.md`](template.md).
 | [0041](0041-cartes-speciales-comptees-a-part.md) | Cartes spéciales des séries (après le total imprimé) toutes affichées et comptées à part de la progression principale | Acceptée |
 | [0042](0042-saisie-prix-verifie.md) | Prix vérifié saisi par ligne : bouton du prix sous la version dans le tableau, retour au prix Cardmarket | Acceptée |
 | [0043](0043-transfert-de-propriete.md) | Transfert de propriété par le propriétaire seul, en une écriture, confirmation en deux temps | Remplacée par 0045 |
+| [0044](0044-badge-prix-verifie.md) | Pastille ✓ à droite du prix vérifié (bulle avec la date au toucher, orange après 3 mois) ; exemplaires en pleine largeur sur tablette, sur deux lignes sur téléphone | Acceptée |
 | [0045](0045-gestion-des-collections.md) | Gestion des collections : création réservée au super-admin, transfert retiré, renommer, quitter, supprimer, écran « Mes collections » | Acceptée |

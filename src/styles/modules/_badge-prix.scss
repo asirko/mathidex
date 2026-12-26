@@ -1,0 +1,48 @@
+// Module badge-prix : pastille ✓ à droite du prix d'une ligne d'exemplaires (E8-06, ADR 0044).
+// La toucher ouvre une bulle (popover natif) avec la date ; toucher ailleurs la ferme.
+// Verte, orange quand le prix vérifié a plus de 3 mois.
+
+// Toute la hauteur de la ligne du prix est à toucher ; l'icône reste petite.
+.badge-prix {
+  flex: none;
+  width: 40px;
+  min-height: var(--cible);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--succes);
+  cursor: pointer;
+}
+
+.badge-prix--ancien {
+  color: var(--attention);
+}
+
+.badge-prix:hover,
+.badge-prix:focus-visible {
+  background: var(--panneau-2);
+}
+
+// Sans positionnement par ancre, le navigateur centre la bulle : elle reste lisible.
+.badge-prix__bulle {
+  max-width: min(20rem, calc(100vw - 2 * var(--esp)));
+  margin: 0;
+  padding: var(--esp) calc(var(--esp) * 1.5);
+  background: var(--panneau);
+  border: 1px solid var(--trait);
+  box-shadow: var(--ombre-carte);
+  color: var(--texte);
+  font-size: var(--t-petit);
+}
+
+@supports (position-area: top) {
+  .badge-prix__bulle {
+    inset: auto;
+    margin: 4px 0;
+    position-area: bottom span-left;
+    position-try-fallbacks: flip-block, flip-inline;
+  }
+}
