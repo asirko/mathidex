@@ -462,6 +462,23 @@ describe('FicheCartePage', () => {
     });
   });
 
+  describe('prix à revoir (E8-07)', () => {
+    const alertes = () =>
+      [...el().querySelectorAll('.exemplaires__alertes li')].map((li) => li.textContent?.replace(/\s+/g, ' ').trim());
+
+    it('prévient sous le tableau quand Cardmarket estime bien plus que le prix vérifié', async () => {
+      await recevoir([carte({ condition: 'nearMint', verifiedPrice: { eur: 150, verifiedAt: ajout } })]);
+      expect(alertes()).toEqual([
+        'Holo (Quasi neuve) : Cardmarket l’estime à 312,43 €, bien plus que ton prix (150,00 €). Regarde s’il a changé.',
+      ]);
+    });
+
+    it('ne dit rien quand l’écart reste petit', async () => {
+      await recevoir([carte({ verifiedPrice: { eur: 400, verifiedAt: ajout } })]);
+      expect(el().querySelector('.exemplaires__alertes')).toBeNull();
+    });
+  });
+
   describe('badge « vérifié » (E8-06)', () => {
     const badge = () => el().querySelector<HTMLButtonElement>('.exemplaires__ligne .badge-prix');
     const bulle = () => document.getElementById(badge()?.getAttribute('popovertarget') ?? '');

@@ -213,3 +213,24 @@
   gap: var(--esp);
   max-width: 28rem;
 }
+
+// Prix à revoir (E8-07, ADR 0046) : estimation loin du prix vérifié, un message par ligne.
+.exemplaires__alertes {
+  display: grid;
+  gap: var(--esp);
+  margin: calc(var(--esp) * 1.5) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--t-petit);
+}
+
+.exemplaires__alertes li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--esp);
+}
+
+.exemplaires__alertes svg {
+  flex: none;
+  color: var(--attention);
+}

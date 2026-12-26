@@ -39,6 +39,7 @@ import { TitreEnteteService } from '../../../layout/shell/titre-entete.service';
 import { regrouperParCarte } from '../collection-vue';
 import {
   badgePrix,
+  ecartPrix,
   formaterDateLongue,
   historiquesParVersion,
   lirePrixSaisi,
@@ -48,6 +49,7 @@ import {
   saisieInitiale,
   tcgdexIdDeLUrl,
   texteRang,
+  texteEcartPrix,
   texteRepriseCardmarket,
   texteSuppression,
   urlImageFiche,
@@ -170,6 +172,16 @@ export class FicheCartePage {
       etat: ligne.condition ? LIBELLES_CONDITION[ligne.condition] : null,
     }));
   });
+
+  /** Lignes dont l'estimation s'écarte fortement du prix vérifié (E8-07) : un message chacune. */
+  protected readonly alertesPrix = computed(() =>
+    this.lignes().flatMap((l) => {
+      const ecart = ecartPrix(l.carte);
+      if (!ecart) return [];
+      const ligne = l.etat ? `${l.libelle} (${l.etat})` : l.libelle;
+      return [{ id: l.carte.id, texte: texteEcartPrix(ligne, ecart) }];
+    }),
+  );
 
   /** Historiques de prix à montrer : un par version dont le prix a changé. */
   protected readonly historiques = computed(() => {

@@ -82,11 +82,16 @@ tu as entré ce prix. Chaque ligne a son propre prix : une carte abîmée ne vau
 Les prix bougent avec le temps. Quand ton prix vérifié a plus de **3 mois**, le rond
 devient **orange** : c'est le moment de regarder de nouveau sur Cardmarket.
 
+Et si Cardmarket donne un prix **très différent** du tien (au moins moitié plus, ou moitié
+moins, et au moins 2 € d'écart), un message avec un triangle orange apparaît sous le
+tableau. Ton prix est peut-être dépassé, ou tu as fait une faute de frappe : vérifie !
+
 Tu t'es trompé ? Touche de nouveau le prix, puis **Reprendre le prix de Cardmarket**.
 
 ## Pour aller plus loin
 
 - Les décisions techniques : [ADR 0022](adr/0022-prix-estime-cardmarket.md) (prix estimé),
   [ADR 0042](adr/0042-saisie-prix-verifie.md) (prix vérifié),
-  [ADR 0044](adr/0044-badge-prix-verifie.md) (pastille du prix vérifié).
+  [ADR 0044](adr/0044-badge-prix-verifie.md) (pastille du prix vérifié),
+  [ADR 0046](adr/0046-alerte-ecart-prix.md) (alerte quand les prix sont très différents).
 - Le code : [`prix-estime.ts`](../src/app/data/prix/prix-estime.ts).

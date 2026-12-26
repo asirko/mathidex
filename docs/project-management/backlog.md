@@ -236,7 +236,7 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 | E8-04 | Saisie manuelle du `verifiedPrice` | E6-05 | ✅ |
 | E8-05 | Règle d'affichage : prix vérifié prioritaire, sinon estimation | E8-01, E8-04 | ✅ |
 | E8-06 | Badge « prix vérifié » : date en tooltip, orange au-delà de 3 mois | E8-05 | ✅ |
-| E8-07 | Alerte si l'estimation s'écarte fortement du prix vérifié (seuil à définir) | E8-05 | ⬜ |
+| E8-07 | Alerte si l'estimation s'écarte fortement du prix vérifié (seuil à définir) | E8-05 | ✅ |
 
 ## Plus tard (non planifié)
 

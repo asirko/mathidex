@@ -3,6 +3,7 @@ import { regrouperParCarte } from '../collection-vue';
 import {
   LIGNES_HISTORIQUE,
   badgePrix,
+  ecartPrix,
   formaterDate,
   formaterDateLongue,
   historiqueFiche,
@@ -16,6 +17,7 @@ import {
   saisieInitiale,
   tcgdexIdDeLUrl,
   texteRang,
+  texteEcartPrix,
   texteRepriseCardmarket,
   texteSuppression,
   urlImageFiche,
@@ -314,5 +316,39 @@ describe('badgePrix (E8-06)', () => {
       ancien: true,
       bulle: 'Prix vérifié le 3 août 2026. Il a plus de 3 mois : regarde s’il a changé.',
     });
+  });
+});
+
+describe('ecartPrix (E8-07)', () => {
+  const prix = (estime: number | null, verifie: number | null) => ({
+    estimatedPrice: estime === null ? null : { eur: estime, source: 'cardmarket' as const, fetchedAt: new Date(2026, 11, 1) },
+    verifiedPrice: verifie === null ? undefined : { eur: verifie, verifiedAt: new Date(2026, 11, 1) },
+  });
+
+  it('alerte quand l’estimation dépasse de 50 % et de 2 € le prix vérifié', () => {
+    expect(ecartPrix(prix(16, 10))).toEqual({ sens: 'plus', estimation: 16, verifie: 10 });
+    expect(ecartPrix(prix(15, 10))).toEqual({ sens: 'plus', estimation: 15, verifie: 10 });
+    expect(ecartPrix(prix(14.99, 10))).toBeNull();
+  });
+
+  it('alerte aussi quand l’estimation est bien en dessous', () => {
+    expect(ecartPrix(prix(4, 10))).toEqual({ sens: 'moins', estimation: 4, verifie: 10 });
+    expect(ecartPrix(prix(5.01, 10))).toBeNull();
+  });
+
+  it('ignore un écart de moins de 2 €, même énorme en pourcentage', () => {
+    expect(ecartPrix(prix(1.2, 0.5))).toBeNull();
+    expect(ecartPrix(prix(2.5, 0.5))).toEqual({ sens: 'plus', estimation: 2.5, verifie: 0.5 });
+  });
+
+  it('ne dit rien sans estimation ou sans prix vérifié', () => {
+    expect(ecartPrix(prix(null, 10))).toBeNull();
+    expect(ecartPrix(prix(16, null))).toBeNull();
+  });
+
+  it('rédige le message de la ligne', () => {
+    expect(texteEcartPrix('Holo (Quasi neuve)', { sens: 'plus', estimation: 16, verifie: 10 }).replace(/\s/g, ' ')).toBe(
+      'Holo (Quasi neuve) : Cardmarket l’estime à 16,00 €, bien plus que ton prix (10,00 €). Regarde s’il a changé.',
+    );
   });
 });

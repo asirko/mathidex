@@ -52,3 +52,4 @@ Modèle : [`template.md`](template.md).
 | [0043](0043-transfert-de-propriete.md) | Transfert de propriété par le propriétaire seul, en une écriture, confirmation en deux temps | Remplacée par 0045 |
 | [0044](0044-badge-prix-verifie.md) | Pastille ✓ à droite du prix vérifié (bulle avec la date au toucher, orange après 3 mois) ; exemplaires en pleine largeur sur tablette, sur deux lignes sur téléphone | Acceptée |
 | [0045](0045-gestion-des-collections.md) | Gestion des collections : création réservée au super-admin, transfert retiré, renommer, quitter, supprimer, écran « Mes collections » | Acceptée |
+| [0046](0046-alerte-ecart-prix.md) | Alerte sur la fiche quand l'estimation Cardmarket s'écarte du prix vérifié d'au moins 50 % et 2 €, une ligne de texte sous le tableau | Acceptée |

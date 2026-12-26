@@ -342,6 +342,17 @@
             </tbody>
           </table>
 
+          @if (alertesPrix().length) {
+            <ul class="exemplaires__alertes" aria-label="Prix à revoir">
+              @for (a of alertesPrix(); track a.id) {
+                <li>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 21h20L12 3z" /><path d="M12 10v5M12 18h.01" /></svg>
+                  <span>{{ a.texte }}</span>
+                </li>
+              }
+            </ul>
+          }
+
           @if (erreur(); as erreur) {
             <p class="l-fiche__erreur" role="alert">{{ erreur }}</p>
           }

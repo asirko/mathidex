@@ -124,6 +124,45 @@ export function texteRepriseCardmarket(carte: Pick<CollectionCard, 'estimatedPri
   return `Reprendre le prix de Cardmarket (${prix})`;
 }
 
+/** Écart, rapporté au prix vérifié, à partir duquel l'estimation alerte (E8-07, ADR 0046). */
+export const ECART_RELATIF_ALERTE = 0.5;
+/** Écart minimal en euros : pas d'alerte pour quelques centimes. */
+export const ECART_EUROS_ALERTE = 2;
+
+/** Estimation Cardmarket loin du prix vérifié d'une ligne. */
+export interface EcartPrix {
+  sens: 'plus' | 'moins';
+  estimation: number;
+  verifie: number;
+}
+
+/**
+ * Écart entre l'estimation et le prix vérifié d'une ligne : alerte quand l'écart atteint à
+ * la fois 50 % du prix vérifié et 2 €, dans un sens ou dans l'autre. `null` sans l'un des
+ * deux prix, ou sous l'un des seuils. Calcul au centime, pour qu'un écart pile au seuil
+ * alerte malgré les arrondis des nombres à virgule.
+ */
+export function ecartPrix(carte: Pick<CollectionCard, 'estimatedPrice' | 'verifiedPrice'>): EcartPrix | null {
+  if (!carte.estimatedPrice || !carte.verifiedPrice) return null;
+  const estimation = carte.estimatedPrice.eur;
+  const verifie = carte.verifiedPrice.eur;
+  const ecartCentimes = Math.round(Math.abs(estimation - verifie) * 100);
+  const seuilRelatif = Math.round(verifie * ECART_RELATIF_ALERTE * 100);
+  if (ecartCentimes < seuilRelatif || ecartCentimes < ECART_EUROS_ALERTE * 100) return null;
+  return { sens: estimation > verifie ? 'plus' : 'moins', estimation, verifie };
+}
+
+/**
+ * Message sous le tableau : « Holo (Quasi neuve) : Cardmarket l'estime à 16,00 €, bien
+ * plus que ton prix (10,00 €). Regarde s'il a changé. »
+ */
+export function texteEcartPrix(ligne: string, ecart: EcartPrix): string {
+  return (
+    `${ligne} : Cardmarket l’estime à ${formaterEuros(ecart.estimation)}, ` +
+    `bien ${ecart.sens} que ton prix (${formaterEuros(ecart.verifie)}). Regarde s’il a changé.`
+  );
+}
+
 /** Ligne de l'historique des prix. */
 export interface LignePrix {
   date: string;
