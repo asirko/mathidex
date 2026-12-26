@@ -271,7 +271,7 @@ Le Trésor (E9) tient seul son budget de performances ([ADR 0047](../adr/0047-ec
 | E10-06 | Plafond de 5 000 écritures par jour et par appareil, passage non retenu au-delà | E10-02 | ✅ |
 | E10-07 | Grille Collection en défilement virtuel : rangées selon le nombre de colonnes (portrait, paysage, téléphone), retour à la position après la fiche | — | ✅ |
 | E10-08 | Retirer `Math.max(...prix)` de l'écran Collection ; la taille du cache Firestore est décidée par l'ADR 0049 (`CACHE_SIZE_UNLIMITED`, posée par E11-09) | — | ✅ |
-| E10-09 | Relancer le banc de volumétrie et noter les résultats ; objectif tablette ×4 à 9 000 lignes : grille visible en moins de 3 s, aucune tâche de plus de 200 ms pendant le passage | E10-01 à E10-08 | ⬜ |
+| E10-09 | Relancer le banc de volumétrie et noter les résultats ; objectif tablette ×4 à 9 000 lignes : grille visible en moins de 3 s, aucune tâche de plus de 200 ms pendant le passage ; mesuré : grille en 6 s, plus longue tâche du passage 0,58 s, objectifs non atteints (reste dans le SDK Firestore, voir perf/README.md) | E10-01 à E10-08 | ✅ |
 
 ## E11 — Grosses collections, suite
 

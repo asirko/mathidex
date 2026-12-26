@@ -133,3 +133,39 @@ l'appli était fermée arrive à la réouverture, après l'affichage du cache.
 L'émulateur limite un canal à 10 000 messages en attente : un passage des prix inachevé, dont
 les milliers d'écritures restent en file dans le cache du navigateur, peut le saturer et
 couper l'écoute. C'est une limite de l'émulateur, pas de la production.
+
+## E10-09 : bilan sur tablette simulée (26/12/2026, 9 000 lignes, processeur ×4)
+
+Émulateur, serveur de dev, toutes les tâches E10 et E11 en place. Objectifs de l'ADR 0048 :
+grille visible en moins de 3 s, aucune tâche de plus de 200 ms pendant le passage des prix.
+
+| | Avant E10 | Après E10 et E11 | Objectif |
+| --- | ---: | ---: | ---: |
+| Grille visible, depuis le cache | 20 à 23 s | **6,0 s** | < 3 s |
+| Plus long blocage à l'ouverture | 10 à 16 s | 1,6 s | — |
+| Éléments dans la page | 42 000 | 393 | — |
+| Passage des prix, pire cas (5 000 lignes réécrites) | ≈ 1 h 40 | **≈ 75 s** d'écritures locales | — |
+| Plus longue tâche pendant le passage | 3,2 s | **0,58 s** | < 200 ms |
+| Tâches de plus de 200 ms pendant le passage | — | 122 | 0 |
+
+Objectifs **non atteints**, mais ce qui reste est dans le SDK Firestore, plus dans l'appli :
+
+- **Ouverture** (trace) : environ 1,5 s de démarrage de l'appli, 1,8 s de démarrage de
+  Firebase et du SDK, puis 1,4 s de lecture des 9 000 documents dans IndexedDB, 0,7 s de
+  tri par le SDK et 0,5 s de conversion des dates (`d.data()`, historiques compris). Le code
+  de l'appli pèse environ 0,5 s. Après la grille, le SDK reparcourt tout le cache une
+  seconde fois (1,5 s) pour calculer localement la requête par différence, nouvelle à
+  chaque ouverture puisque le repère change.
+- **Passage des prix** : pendant les accusés du serveur, tout le temps est dans le SDK
+  (file d'écritures, IndexedDB). Les lots de 50 gardent un coût k² côté SDK (ADR 0048).
+  L'émulateur, à environ 2 s par écriture, étire beaucoup cette phase.
+
+Pistes, non engagées :
+
+1. Afficher d'abord une copie compacte de la liste gardée par l'appli (IndexedDB), avant
+   que le SDK n'ait relu son cache : la seule qui vise vraiment les 3 s ; décision
+   d'architecture (ADR).
+2. Index locaux du SDK (`enablePersistentCacheIndexAutoCreation`) contre le second
+   parcours : ils ne se remplissent que par 50 documents par minute, effet lent à venir.
+3. Lots plus petits que 50 dans le passage des prix : moins de coût par tâche, plus de
+   tâches ; à mesurer sur un émulateur et un navigateur propres.
