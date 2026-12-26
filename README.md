@@ -150,32 +150,64 @@ elle ne quitte jamais la machine et ce dossier peut être supprimé sans risque.
 
 ## Donner accès à quelqu'un (liste blanche)
 
-Seuls les comptes Google listés peuvent lire ou écrire des données
-(voir [ADR 0003](docs/adr/0003-liste-blanche-allowedusers.md)). Pour en ajouter un :
+Seuls les comptes Google en liste blanche peuvent lire ou écrire des données
+(voir [ADR 0003](docs/adr/0003-liste-blanche-allowedusers.md)). On n'y ajoute plus personne
+à la main : **accepter une invitation** écrit soi-même son document
+`allowedUsers/<e-mail en minuscules>` ([ADR 0024](docs/adr/0024-invitations-par-lien.md),
+voir [Collections et membres](#collections-et-membres)).
 
-1. [Console Firebase](https://console.firebase.google.com/project/mathidex-5c8e4/firestore) → Firestore.
-2. Collection `allowedUsers` → **Ajouter un document**.
-3. ID du document : l'adresse e-mail Google, **en minuscules**. Aucun champ n'est nécessaire.
+La [console Firebase](https://console.firebase.google.com/project/mathidex-5c8e4/firestore)
+ne sert plus que dans deux cas :
+
+- **Amorcer le super-admin** (une seule fois) : créer `allowedUsers/<son e-mail en
+  minuscules>` (aucun champ), puis, après sa première connexion, `admins/<son UID>`
+  (aucun champ ; l'UID se lit dans **Authentication**).
+- **Couper l'accès à l'app** : supprimer le document `allowedUsers/<e-mail>`. Retirer
+  quelqu'un d'une collection ne suffit pas : il garde l'accès à l'app, sans plus voir la
+  collection.
 
 Aucun redéploiement n'est nécessaire. Les e-mails ne figurent jamais dans le dépôt.
 
 ## Collections et membres
 
 Les cartes sont rangées dans des collections partagées
-(voir [ADR 0017](docs/adr/0017-collections-et-membres.md)), créées elles aussi à la main :
+([ADR 0017](docs/adr/0017-collections-et-membres.md)) ; chaque membre y est `owner` (le
+collectionneur, un seul), `editor` (consulte et modifie) ou `viewer` (consulte). Tout se
+fait depuis l'app, par des **liens d'invitation** à usage unique, valables 7 jours, à
+envoyer par n'importe quelle messagerie ([ADR 0024](docs/adr/0024-invitations-par-lien.md)).
 
-1. La personne se connecte une première fois à l'app (sans collection, elle ne voit rien).
-2. Console Firebase → **Authentication** : copier son **UID utilisateur**.
-3. Firestore → collection `collections` → **Ajouter un document** (ID libre, ex. `mathis`) :
-   - `name` (string) : le nom affiché, ex. `Mathis` ;
-   - `members` (map) : une entrée par membre, clé = UID, valeur (string) = `owner`
-     (le collectionneur, un seul), `editor` (consulte et modifie) ou `viewer` (consulte).
-4. Pour ajouter un membre plus tard : nouvelle entrée dans `members`. Pour le retirer :
-   supprimer son entrée. Les cartes vont dans la sous-collection `collections/<id>/cards`,
-   écrite par l'app.
+### Créer une collection (super-admin)
 
-Les clients ne peuvent ni créer ni modifier une collection ; l'app les retrouve par la
-requête « mes collections » (filtre `members.<uid>` parmi les trois rôles).
+1. Menu du compte → **Administration**.
+2. Invitation « nouvelle collection » : saisir le nom, puis copier ou partager le lien.
+3. La personne ouvre le lien, se connecte avec Google et accepte : la collection est créée
+   et elle en devient `owner`. Elle entre du même coup dans la liste blanche.
+
+La page liste les invitations en attente ; une invitation pas encore utilisée peut être
+révoquée.
+
+### Gérer les membres (propriétaire)
+
+Menu du compte → **Membres** (visible du seul `owner` de la collection active) :
+
+- **inviter** en éditeur ou en lecteur (même principe de lien) ; révoquer une invitation en
+  attente ;
+- **changer le rôle** d'un membre, éditeur ↔ lecteur, sans le réinviter
+  ([ADR 0039](docs/adr/0039-changer-role-membre.md)) ;
+- **retirer** un membre ;
+- **transférer la propriété** à un membre existant, qui devient `owner` ; l'ancien
+  propriétaire devient `editor` ([ADR 0043](docs/adr/0043-transfert-de-propriete.md)).
+
+Les règles Firestore n'autorisent que ces écritures. Les cartes vont dans la
+sous-collection `collections/<id>/cards`, écrite par l'app.
+
+### À la main (émulateurs ou secours)
+
+Dans l'interface de l'émulateur, ou dans la console en dernier recours, une collection est
+un document `collections/<id libre>` avec `name` (string), `members` (map : clé = UID,
+valeur = `owner`, `editor` ou `viewer`) et `memberNames` (map : clé = UID, valeur = nom
+affiché, pour la page « Membres »). La personne doit aussi avoir son document
+`allowedUsers/<e-mail en minuscules>`.
 
 ## Déploiement
 
