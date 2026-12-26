@@ -97,6 +97,14 @@ ont changé »). Elle remplace l'écoute de toute la collection :
    fond, par lots de la même taille que ceux du passage des prix (50), sous le plafond de
    l'ADR 0048. Supprimer toute une collection
    ([ADR 0045](0045-gestion-des-collections.md)) reste une vraie suppression.
+   Fait (E11-08) : `supprimer` écrit `deletedAt` et `updatedAt` (heure du serveur). Le repository
+   écarte toute ligne qui porte `deletedAt`, même encore `null` avant l'accord du serveur :
+   l'écoute en profite pour tous les écrans, `chercher` les filtre à part. Les règles
+   refusent une ligne créée supprimée, une date choisie par l'appareil, et une suppression
+   annulée ou redatée ; effacer un document est réservé au owner (purge, suppression de
+   la collection). La purge (`PurgeSuppressionsService`) tourne chez le owner une fois par
+   jour et par appareil ; son plafond d'écritures est le même compteur que le passage des
+   prix.
 3. **Lecture à l'ouverture** :
    - les lignes viennent du cache local (`getDocsFromCache`), sans lecture facturée ;
    - puis une écoute des seules lignes `updatedAt > repère`, où le repère est le plus grand

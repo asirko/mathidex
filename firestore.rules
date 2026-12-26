@@ -48,6 +48,16 @@ service cloud.firestore {
       return roleIn(collectionData) in ['owner', 'editor'];
     }
 
+    // Suppression logique d'une ligne (ADR 0049) : `deletedAt` est posé à l'heure du
+    // serveur, puis ne change plus et ne s'enlève pas.
+    function suppressionValide() {
+      let avant = resource.data;
+      let apres = request.resource.data;
+      return 'deletedAt' in avant
+        ? apres.get('deletedAt', null) == avant.deletedAt
+        : !('deletedAt' in apres) || apres.deletedAt == request.time;
+    }
+
     function collectionPath(collectionId) {
       return /databases/$(database)/documents/collections/$(collectionId);
     }
@@ -289,14 +299,22 @@ service cloud.firestore {
       // part dans le dernier lot (get() y voit encore la collection pour les cartes du lot).
       allow delete: if isAllowed() && roleIn(resource.data) == 'owner';
 
-      // Cartes : lecture par tout membre, écriture par owner et editor.
+      // Cartes : lecture par tout membre, écriture par owner et editor, effacement par le
+      // owner seul (ADR 0049).
       match /cards/{cardId} {
         allow read: if isAllowed() && isMember(collectionData(collectionId));
         // Chaque création ou modification porte l'horodatage du serveur : la
         // synchronisation par différence ne relit que les lignes changées (ADR 0049).
-        allow create, update: if isAllowed() && canEdit(collectionData(collectionId))
-          && request.resource.data.updatedAt == request.time;
-        allow delete: if isAllowed() && canEdit(collectionData(collectionId));
+        // Une ligne naît sans marque de suppression.
+        allow create: if isAllowed() && canEdit(collectionData(collectionId))
+          && request.resource.data.updatedAt == request.time
+          && !('deletedAt' in request.resource.data);
+        allow update: if isAllowed() && canEdit(collectionData(collectionId))
+          && request.resource.data.updatedAt == request.time
+          && suppressionValide();
+        // Effacer pour de bon : purge des lignes supprimées depuis 30 jours, ou suppression
+        // de toute la collection (ADR 0045), deux gestes du owner.
+        allow delete: if isAllowed() && roleIn(collectionData(collectionId)) == 'owner';
       }
     }
 

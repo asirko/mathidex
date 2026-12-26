@@ -15,6 +15,7 @@ import {
   Condition,
   Variant,
   estCondition,
+  estSupprimee,
   estVariant,
   versCollectionCard,
 } from './collection-card.models';
@@ -246,14 +247,15 @@ export interface InstantaneCartes {
 /**
  * Applique un instantané aux lignes déjà converties (`null` : document mal formé, écarté)
  * et renvoie la liste complète, dans l'ordre de `ids`. Seuls les documents changés sont
- * reconvertis ; les autres lignes restent les mêmes objets d'une liste à l'autre.
+ * reconvertis ; les autres lignes restent les mêmes objets d'une liste à l'autre. Une
+ * ligne marquée supprimée (ADR 0049) est écartée comme un document retiré.
  */
 export function appliquerChangements(
   lignes: Map<string, CollectionCard | null>,
   { ids, changements }: InstantaneCartes,
 ): CollectionCard[] {
   for (const c of changements) {
-    if (c.type === 'retrait') lignes.delete(c.id);
+    if (c.type === 'retrait' || estSupprimee(c.donnees)) lignes.delete(c.id);
     else lignes.set(c.id, versCollectionCard(c.id, c.donnees));
   }
   const cartes: CollectionCard[] = [];
@@ -277,7 +279,10 @@ export interface CartesFirestore {
     suivant: (instantane: InstantaneCartes) => void,
     erreur: (e: unknown) => void,
   ): () => void;
-  /** Lignes d'une carte dans une version (même `tcgdexId`, même `variant`). */
+  /**
+   * Lignes d'une carte dans une version (même `tcgdexId`, même `variant`), lignes marquées
+   * supprimées comprises : le repository les écarte.
+   */
   chercher(collectionId: string, tcgdexId: string, variant: Variant): Promise<DocumentBrut[]>;
   /** Crée une ligne sous un id aléatoire (ADR 0036) et renvoie cet id. */
   creer(collectionId: string, donnees: CollectionCardData): Promise<string>;
@@ -299,7 +304,16 @@ export interface CartesFirestore {
   modifier(collectionId: string, carteId: string, champs: ModificationCarte): Promise<void>;
   /** Change la version d'une ligne, avec son prix ; retire son prix vérifié. */
   changerVersion(collectionId: string, carteId: string, champs: ChangementVersion): Promise<void>;
+  /**
+   * Marque une ligne supprimée (`deletedAt`, horodaté par le serveur) sans effacer le
+   * document : la synchronisation par différence ne verrait pas un document effacé
+   * (ADR 0049, A.2).
+   */
   supprimer(collectionId: string, carteId: string): Promise<void>;
+  /** Ids des lignes marquées supprimées avant `avant`. */
+  supprimeesAvant(collectionId: string, avant: Date): Promise<string[]>;
+  /** Efface pour de bon des lignes, en un seul lot (`writeBatch`). */
+  effacer(collectionId: string, carteIds: readonly string[]): Promise<void>;
 }
 
 /**
@@ -346,6 +360,9 @@ export const CARTES_FIRESTORE = new InjectionToken<CartesFirestore>('CARTES_FIRE
       changerVersion: async (collectionId, carteId, champs) =>
         (await api()).changerVersion(collectionId, carteId, champs),
       supprimer: async (collectionId, carteId) => (await api()).supprimer(collectionId, carteId),
+      supprimeesAvant: async (collectionId, avant) =>
+        (await api()).supprimeesAvant(collectionId, avant),
+      effacer: async (collectionId, carteIds) => (await api()).effacer(collectionId, carteIds),
     };
   },
 });
@@ -492,9 +509,36 @@ export class CollectionRepository {
     return this.firestore.modifier(this.collectionModifiable(), carteId, champs);
   }
 
-  /** Supprime une carte de la collection active. */
+  /** Supprime une carte de la collection active (suppression logique, ADR 0049). */
   async supprimer(carteId: string): Promise<void> {
     return this.firestore.supprimer(this.collectionModifiable(), carteId);
+  }
+
+  /**
+   * Ids des lignes supprimées avant `avant` dans la collection active, pour les effacer
+   * pour de bon ; refusé à qui n'en est pas propriétaire.
+   */
+  async supprimeesAvant(collectionId: string, avant: Date): Promise<string[]> {
+    this.verifierProprietaire(collectionId);
+    return this.firestore.supprimeesAvant(collectionId, avant);
+  }
+
+  /**
+   * Efface pour de bon des lignes déjà supprimées, au plus `LOT_MAX` en un lot ; refusé à
+   * qui n'est pas propriétaire de la collection active.
+   */
+  async effacer(collectionId: string, carteIds: readonly string[]): Promise<void> {
+    this.verifierProprietaire(collectionId);
+    if (carteIds.length > LOT_MAX) throw new EcritureRefusee('Lot trop grand.');
+    if (carteIds.length === 0) return;
+    return this.firestore.effacer(collectionId, carteIds);
+  }
+
+  private verifierProprietaire(collectionId: string): void {
+    const active = this.collectionActive.active();
+    if (active?.id !== collectionId || active.role !== 'owner') {
+      throw new EcritureRefusee('Seul le propriétaire de la collection peut effacer des cartes.');
+    }
   }
 
   /** Lignes lisibles d'une version ; une ligne illisible empêche l'ajout (rien n'est écrasé). */
@@ -503,7 +547,9 @@ export class CollectionRepository {
     tcgdexId: string,
     variant: Variant,
   ): Promise<CollectionCard[]> {
-    const documents = await this.firestore.chercher(collectionId, tcgdexId, variant);
+    const documents = (await this.firestore.chercher(collectionId, tcgdexId, variant)).filter(
+      (d) => !estSupprimee(d.donnees),
+    );
     const lignes = versCartes(documents);
     if (lignes.length < documents.length) {
       throw new EcritureRefusee('Cette carte est déjà dans la collection, mais illisible.');

@@ -8,6 +8,7 @@ import {
 import {
   collection,
   deleteDoc,
+  deleteField,
   doc,
   Firestore,
   getDoc,
@@ -208,7 +209,13 @@ describe.each(MATRICE)('$profil', ({ ctx, uid, autorise, lit, ecritCartes }) => 
     await attendu(ecritCartes)(
       updateDoc(doc(db, CARTE), { quantity: 2, updatedAt: serverTimestamp() }),
     );
-    await attendu(ecritCartes)(deleteDoc(doc(db, CARTE)));
+    await attendu(ecritCartes)(
+      updateDoc(doc(db, CARTE), { deletedAt: serverTimestamp(), updatedAt: serverTimestamp() }),
+    );
+  });
+
+  it(`${autorise && uid === OWNER.uid ? 'efface' : 'n’efface pas'} une carte pour de bon`, async () => {
+    await attendu(autorise && uid === OWNER.uid)(deleteDoc(doc(ctx(), CARTE)));
   });
 
   it("n'accède pas à allowedUsers", async () => {
@@ -252,8 +259,54 @@ describe('horodatage des cartes (ADR 0049)', () => {
     await assertFails(mauvais.commit());
   });
 
-  it('supprime sans updatedAt', async () => {
+  it('efface sans updatedAt', async () => {
     await assertSucceeds(deleteDoc(doc(db(), CARTE)));
+  });
+});
+
+describe('suppression logique des cartes (ADR 0049)', () => {
+  const db = () => connecte(EDITOR)();
+  const horodate = () => ({ updatedAt: serverTimestamp() });
+  const supprimer = () =>
+    updateDoc(doc(db(), CARTE), { deletedAt: serverTimestamp(), ...horodate() });
+
+  it('marque une ligne supprimée à l’heure du serveur', async () => {
+    await assertSucceeds(supprimer());
+  });
+
+  it('refuse une date de suppression choisie par l’appareil', async () => {
+    await assertFails(updateDoc(doc(db(), CARTE), { deletedAt: new Date(), ...horodate() }));
+  });
+
+  it('refuse une ligne créée déjà supprimée', async () => {
+    await assertFails(
+      setDoc(doc(db(), NOUVELLE_CARTE), {
+        name: 'Bulbizarre',
+        deletedAt: serverTimestamp(),
+        ...horodate(),
+      }),
+    );
+  });
+
+  it('ne laisse ni annuler ni redater une suppression', async () => {
+    await assertSucceeds(supprimer());
+    await assertFails(updateDoc(doc(db(), CARTE), { deletedAt: deleteField(), ...horodate() }));
+    await assertFails(updateDoc(doc(db(), CARTE), { deletedAt: serverTimestamp(), ...horodate() }));
+    await assertSucceeds(updateDoc(doc(db(), CARTE), { quantity: 3, ...horodate() }));
+  });
+
+  it('cherche les lignes supprimées avant une date', async () => {
+    await assertSucceeds(supprimer());
+    const owner = connecte(OWNER)();
+    const snap = await assertSucceeds(
+      getDocs(
+        query(
+          collection(owner, `collections/${COLLECTION}/cards`),
+          where('deletedAt', '<', new Date(Date.now() + 60_000)),
+        ),
+      ),
+    );
+    expect(snap.docs.map((d) => d.id)).toEqual(['c1']);
   });
 });
 

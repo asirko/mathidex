@@ -3,15 +3,15 @@ import { firstValueFrom } from 'rxjs';
 
 import { CollectionActiveService } from '../../core/collection-active.service';
 import { CollectionRepository, EcritureRefusee, MajTcgdex } from '../cartes/collection-repository';
+import {
+  PLAFOND_ECRITURES,
+  ajouterEcrituresDuJour,
+  lireEcrituresDuJour,
+} from '../cartes/ecritures-du-jour';
 import { PrixEstimeService } from './prix-estime.service';
-import { majCarte, memeJour, parVersion, passageDu, versionARelire } from './rafraichissement-prix';
+import { majCarte, parVersion, passageDu, versionARelire } from './rafraichissement-prix';
 
-/**
- * Écritures de lignes permises par jour, par collection et par appareil (ADR 0048) :
- * garde-fou contre le quota Spark de 20 000 écritures par jour, jamais atteint en temps
- * normal puisque seuls les prix qui changent sont écrits.
- */
-export const PLAFOND_ECRITURES = 5000;
+export { PLAFOND_ECRITURES, cleEcrituresDuJour } from '../cartes/ecritures-du-jour';
 
 /**
  * Lignes par lot d'écritures (ADR 0048). Chaque lot relance un instantané de toute la
@@ -20,11 +20,6 @@ export const PLAFOND_ECRITURES = 5000;
  * lignes (processeur ×4) : 500 lignes figent l'appli 60 s d'un bloc ; 50 est le compromis.
  */
 export const TAILLE_LOT = 50;
-
-/** Clé des écritures du jour pour une collection, sur cet appareil. */
-export function cleEcrituresDuJour(collectionId: string): string {
-  return `mathidex.prixEcrits.${collectionId}`;
-}
 
 /** Clé du dernier passage complet pour une collection, sur cet appareil. */
 export function cleDernierPassage(collectionId: string): string {
@@ -111,7 +106,7 @@ export class RafraichissementPrixService {
         this.retenirPassage(collectionId, maintenant);
         return { statut: 'inutile' };
       }
-      const budget = PLAFOND_ECRITURES - this.lireEcrituresDuJour(collectionId, maintenant);
+      const budget = PLAFOND_ECRITURES - lireEcrituresDuJour(collectionId, maintenant);
       if (budget <= 0) return { statut: 'plafond', ecrites: 0, echecs: 0 };
       const cartes = await firstValueFrom(this.repository.ecouter(collectionId));
       const versions = parVersion(cartes).filter((v) => versionARelire(v, maintenant));
@@ -156,7 +151,7 @@ export class RafraichissementPrixService {
         }
       }
       if (!envoyer()) return { statut: 'interrompu' };
-      this.ajouterEcrituresDuJour(collectionId, maintenant, prevues);
+      ajouterEcrituresDuJour(collectionId, maintenant, prevues);
 
       const resultats = await Promise.allSettled(lots.map((l) => l.ecriture));
       let ecrites = 0;
@@ -194,34 +189,6 @@ export class RafraichissementPrixService {
     return (
       this.collectionActive.active()?.id === collectionId && this.collectionActive.peutModifier()
     );
-  }
-
-  /** Lignes déjà écrites aujourd'hui pour cette collection sur cet appareil. */
-  private lireEcrituresDuJour(collectionId: string, maintenant: Date): number {
-    try {
-      const { jour, n } =
-        JSON.parse(localStorage.getItem(cleEcrituresDuJour(collectionId)) ?? 'null') ?? {};
-      return typeof jour === 'string' &&
-        typeof n === 'number' &&
-        memeJour(new Date(jour), maintenant)
-        ? n
-        : 0;
-    } catch {
-      return 0;
-    }
-  }
-
-  private ajouterEcrituresDuJour(collectionId: string, maintenant: Date, n: number): void {
-    if (n === 0) return;
-    try {
-      const total = this.lireEcrituresDuJour(collectionId, maintenant) + n;
-      localStorage.setItem(
-        cleEcrituresDuJour(collectionId),
-        JSON.stringify({ jour: maintenant.toISOString(), n: total }),
-      );
-    } catch {
-      // Stockage indisponible : le plafond ne vaut que pour ce passage.
-    }
   }
 
   private lireDernierPassage(collectionId: string): Date | null {

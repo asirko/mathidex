@@ -2,7 +2,6 @@ import { inject } from '@angular/core';
 import {
   Firestore,
   collection,
-  deleteDoc,
   deleteField,
   doc,
   getDoc,
@@ -98,6 +97,21 @@ export function cartesFirestore(): CartesFirestore {
         verifiedPrice: deleteField(),
         ...horodate(),
       }),
-    supprimer: (collectionId, carteId) => deleteDoc(doc(cartes(collectionId), carteId)),
+    // Suppression logique (ADR 0049, A.2) : le document reste, marqué.
+    supprimer: (collectionId, carteId) =>
+      updateDoc(doc(cartes(collectionId), carteId), {
+        deletedAt: serverTimestamp(),
+        ...horodate(),
+      }),
+    // Une seule inégalité : l'index automatique suffit.
+    supprimeesAvant: async (collectionId, avant) => {
+      const snap = await getDocs(query(cartes(collectionId), where('deletedAt', '<', avant)));
+      return snap.docs.map((d) => d.id);
+    },
+    effacer: (collectionId, carteIds) => {
+      const lot = writeBatch(firestore);
+      for (const id of carteIds) lot.delete(doc(cartes(collectionId), id));
+      return lot.commit();
+    },
   };
 }

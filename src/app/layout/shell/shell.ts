@@ -102,6 +102,10 @@ export class Shell {
     import('../../data/prix/rafraichissement-prix.service')
       .then((m) => injector.get(m.RafraichissementPrixService).demarrer())
       .catch(() => undefined);
+    // Lignes supprimées depuis plus de 30 jours, effacées par le propriétaire (ADR 0049).
+    import('../../data/cartes/purge-suppressions.service')
+      .then((m) => injector.get(m.PurgeSuppressionsService).demarrer())
+      .catch(() => undefined);
 
     // Un document `admins/{uid}` : une lecture par utilisateur, retentée après une erreur.
     effect(() => {

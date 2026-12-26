@@ -210,6 +210,22 @@ describe('appliquerChangements', () => {
     ).toEqual(['x', 'p1']);
   });
 
+  it('écarte une ligne marquée supprimée, même avant l’heure du serveur', () => {
+    const lignes = new Map<string, CollectionCard | null>();
+    appliquerChangements(lignes, {
+      ids: ['p1'],
+      changements: [{ type: 'ajout', id: 'p1', donnees: docPikachu.donnees }],
+    });
+    const donnees = docPikachu.donnees as object;
+    expect(
+      appliquerChangements(lignes, {
+        ids: ['p1'],
+        changements: [{ type: 'modif', id: 'p1', donnees: { ...donnees, deletedAt: null } }],
+      }),
+    ).toEqual([]);
+    expect(lignes.has('p1')).toBe(false);
+  });
+
   it('suit l’ordre des ids, même quand seul l’ordre change', () => {
     const lignes = new Map<string, CollectionCard | null>();
     appliquerChangements(lignes, {
@@ -272,6 +288,8 @@ describe('CollectionRepository', () => {
       modifier: vi.fn(async () => undefined),
       changerVersion: vi.fn(async () => undefined),
       supprimer: vi.fn(async () => undefined),
+      supprimeesAvant: vi.fn(async () => ['vieille']),
+      effacer: vi.fn(async () => undefined),
     };
     TestBed.configureTestingModule({
       providers: [
@@ -444,6 +462,13 @@ describe('CollectionRepository', () => {
     expect(firestore.incrementer).not.toHaveBeenCalled();
   });
 
+  it('ignore les lignes supprimées de la version : une nouvelle ligne est créée', async () => {
+    const repo = creer();
+    const supprimee = { ...preparerAjout(pikachu, new Date(2026, 11, 1)), deletedAt: new Date() };
+    firestore.chercher.mockResolvedValueOnce([{ id: 's', donnees: supprimee }]);
+    await expect(repo.ajouter(pikachu)).resolves.toEqual({ statut: 'ajoutee', id: 'nouvel-id' });
+  });
+
   it('n’écrase pas une carte déjà là mais illisible', async () => {
     const repo = creer();
     firestore.chercher.mockResolvedValueOnce([{ id: 'x', donnees: { name: 'Sans le reste' } }]);
@@ -503,6 +528,26 @@ describe('CollectionRepository', () => {
     await expect(repo.supprimer('p1')).rejects.toThrow(EcritureRefusee);
     expect(firestore.creer).not.toHaveBeenCalled();
     expect(firestore.supprimer).not.toHaveBeenCalled();
+  });
+
+  it('cherche et efface les lignes supprimées pour le propriétaire seulement', async () => {
+    const repo = creer();
+    const avant = new Date(2026, 10, 1);
+    await expect(repo.supprimeesAvant('m', avant)).resolves.toEqual(['vieille']);
+    await repo.effacer('m', ['vieille']);
+    expect(firestore.supprimeesAvant).toHaveBeenCalledWith('m', avant);
+    expect(firestore.effacer).toHaveBeenCalledWith('m', ['vieille']);
+
+    await repo.effacer('m', []);
+    const trop = Array.from({ length: 501 }, (_, i) => `c${i}`);
+    await expect(repo.effacer('m', trop)).rejects.toThrow(EcritureRefusee);
+    expect(firestore.effacer).toHaveBeenCalledOnce();
+
+    await expect(repo.effacer('autre', ['x'])).rejects.toThrow(EcritureRefusee);
+    active.set({ id: 'm', name: 'Mathis', role: 'editor' });
+    await expect(repo.supprimeesAvant('m', avant)).rejects.toThrow(EcritureRefusee);
+    await expect(repo.effacer('m', ['x'])).rejects.toThrow(EcritureRefusee);
+    expect(firestore.effacer).toHaveBeenCalledOnce();
   });
 
   it('refuse d’écrire pour un lecteur', async () => {

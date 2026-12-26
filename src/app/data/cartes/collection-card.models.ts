@@ -141,6 +141,15 @@ function estPrix(valeur: unknown): valeur is number {
   return typeof valeur === 'number' && Number.isFinite(valeur) && valeur >= 0;
 }
 
+/**
+ * Ligne supprimée (ADR 0049, A.2) : son document porte `deletedAt`, même encore `null`
+ * tant que le serveur n'a pas fixé l'horodatage d'une suppression faite sur cet appareil.
+ */
+export function estSupprimee(donnees: unknown): boolean {
+  const d = versObjet(donnees);
+  return d !== null && 'deletedAt' in d;
+}
+
 function versObjet(valeur: unknown): Record<string, unknown> | null {
   return typeof valeur === 'object' && valeur !== null ? (valeur as Record<string, unknown>) : null;
 }

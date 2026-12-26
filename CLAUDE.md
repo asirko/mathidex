@@ -122,5 +122,7 @@ quantité ; doublons permis, [ADR 0036](docs/adr/0036-exemplaires-en-lignes.md))
 changement d'au moins 5 % et 0,10 €), `details? { category, rarity, types }` (recopiés de TCGdex, absent = à reprendre
 par le passage quotidien, [ADR 0034](docs/adr/0034-details-tcgdex-dans-la-carte.md)),
 `updatedAt?` (horodatage serveur exigé par les règles à chaque création ou modification ; absent
-sur les lignes jamais modifiées depuis, [ADR 0049](docs/adr/0049-synchronisation-par-difference.md)).
+sur les lignes jamais modifiées depuis, [ADR 0049](docs/adr/0049-synchronisation-par-difference.md)),
+`deletedAt?` (suppression logique, horodatage serveur, définitive : la ligne est écartée partout,
+puis effacée par le propriétaire 30 jours après ; seul le `owner` efface un document de carte).
 Affichage : `verifiedPrice` prime sur `estimatedPrice`.
