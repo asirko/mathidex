@@ -114,6 +114,10 @@ ont changé »). Elle remplace l'écoute de toute la collection :
    ultérieure pose le champ. En revanche, une ancienne version de l'app écrirait sans
    `updatedAt`, ce que les nouvelles règles refusent : la mise en ligne s'appuie sur la
    modale de mise à jour ([ADR 0037](0037-mise-a-jour-et-nouveautes.md)).
+   Fait (E11-07) : l'adaptateur ajoute `updatedAt: serverTimestamp()` à chaque création,
+   modification, incrément et lot ; une suppression n'en a pas besoin. Entre le déploiement
+   et le rechargement par la modale, un onglet resté sur l'ancienne version voit ses
+   écritures refusées : le passage des prix les reprend le lendemain.
 6. **Contrat inchangé** : `CollectionRepository.ecouter()` émet toujours **la liste complète**
    des `CollectionCard` de la collection, sans les lignes supprimées. Le Trésor (ADR 0047)
    et les écrans n'ont rien à changer. Tout se passe dans l'adaptateur et le repository.

@@ -120,5 +120,7 @@ quantité ; doublons permis, [ADR 0036](docs/adr/0036-exemplaires-en-lignes.md))
 `estimatedPrice { eur, source: "cardmarket", fetchedAt } | null` (`fetchedAt` : relevé qui a fixé ce prix),
 `verifiedPrice? { eur, verifiedAt }`, `priceHistory: { eur, date }[]` (≤ 50, ajout si
 changement d'au moins 5 % et 0,10 €), `details? { category, rarity, types }` (recopiés de TCGdex, absent = à reprendre
-par le passage quotidien, [ADR 0034](docs/adr/0034-details-tcgdex-dans-la-carte.md)).
+par le passage quotidien, [ADR 0034](docs/adr/0034-details-tcgdex-dans-la-carte.md)),
+`updatedAt?` (horodatage serveur exigé par les règles à chaque création ou modification ; absent
+sur les lignes jamais modifiées depuis, [ADR 0049](docs/adr/0049-synchronisation-par-difference.md)).
 Affichage : `verifiedPrice` prime sur `estimatedPrice`.

@@ -489,7 +489,10 @@ describe('acceptation d’une invitation « member »', () => {
     expect(col.data()?.['members'][INVITE.uid]).toBe('editor');
     expect(col.data()?.['members'][OWNER.uid]).toBe('owner');
     await assertSucceeds(
-      setDoc(doc(fs, `collections/${COLLECTION}/cards/c1`), { name: 'Pikachu' }),
+      setDoc(doc(fs, `collections/${COLLECTION}/cards/c1`), {
+        name: 'Pikachu',
+        updatedAt: serverTimestamp(),
+      }),
     );
     await env.withSecurityRulesDisabled(async (ctx) => {
       const allowed = await getDoc(doc(ctx.firestore(), 'allowedUsers', INVITE_EMAIL));
@@ -679,7 +682,10 @@ describe('acceptation d’une invitation « collection »', () => {
     const col = await assertSucceeds(getDoc(doc(fs, 'collections', NOUVELLE)));
     expect(col.data()?.['members']).toEqual({ [INVITE.uid]: 'owner' });
     await assertSucceeds(
-      setDoc(doc(fs, `collections/${NOUVELLE}/cards/c1`), { name: 'Salamèche' }),
+      setDoc(doc(fs, `collections/${NOUVELLE}/cards/c1`), {
+        name: 'Salamèche',
+        updatedAt: serverTimestamp(),
+      }),
     );
   });
 
@@ -854,7 +860,7 @@ describe('changement de rôle par le owner (ADR 0039)', () => {
   });
 
   it('le membre devenu éditeur peut écrire des cartes, devenu lecteur ne le peut plus', async () => {
-    const carte = { name: 'Pikachu' };
+    const carte = { name: 'Pikachu', updatedAt: serverTimestamp() };
     await assertFails(setDoc(doc(db(VIEWER), 'collections', COLLECTION, 'cards', 'c1'), carte));
     await assertSucceeds(changer(OWNER, VIEWER.uid, 'editor'));
     await assertSucceeds(setDoc(doc(db(VIEWER), 'collections', COLLECTION, 'cards', 'c1'), carte));

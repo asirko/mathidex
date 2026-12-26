@@ -11,6 +11,7 @@ import {
   onSnapshot,
   orderBy,
   query,
+  serverTimestamp,
   setDoc,
   updateDoc,
   where,
@@ -19,6 +20,13 @@ import {
 
 import { versDate } from './collection-card.models';
 import type { CartesFirestore } from './collection-repository';
+
+/**
+ * Horodatage serveur posé à chaque création ou modification d'une ligne : la
+ * synchronisation par différence ne relira que les lignes changées (ADR 0049, A.1). Les
+ * règles Firestore le refusent s'il n'est pas `request.time`.
+ */
+const horodate = () => ({ updatedAt: serverTimestamp() });
 
 /** Adaptateur Firestore de `collections/{id}/cards`, importé à la demande (ADR 0026). */
 export function cartesFirestore(): CartesFirestore {
@@ -57,15 +65,15 @@ export function cartesFirestore(): CartesFirestore {
     // Id aléatoire (ADR 0036) : `doc()` sans chemin le tire.
     creer: async (collectionId, donnees) => {
       const ref = doc(cartes(collectionId));
-      await setDoc(ref, donnees);
+      await setDoc(ref, { ...donnees, ...horodate() });
       return ref.id;
     },
     incrementer: (collectionId, carteId, n) =>
-      updateDoc(doc(cartes(collectionId), carteId), { quantity: increment(n) }),
+      updateDoc(doc(cartes(collectionId), carteId), { quantity: increment(n), ...horodate() }),
     majTcgdex: (collectionId, majs) => {
       const lot = writeBatch(firestore);
       for (const { carteId, champs } of majs)
-        lot.update(doc(cartes(collectionId), carteId), { ...champs });
+        lot.update(doc(cartes(collectionId), carteId), { ...champs, ...horodate() });
       return lot.commit();
     },
     lirePrixRelusLe: async (collectionId) => {
@@ -79,6 +87,7 @@ export function cartesFirestore(): CartesFirestore {
         ...(quantity !== undefined && { quantity }),
         ...(condition !== undefined && { condition: condition ?? deleteField() }),
         ...(verifiedPrice !== undefined && { verifiedPrice: verifiedPrice ?? deleteField() }),
+        ...horodate(),
       }),
     // Le prix vérifié valait pour l'ancienne version : il est retiré.
     changerVersion: (collectionId, carteId, { variant, estimatedPrice, priceHistory }) =>
@@ -87,6 +96,7 @@ export function cartesFirestore(): CartesFirestore {
         estimatedPrice,
         priceHistory,
         verifiedPrice: deleteField(),
+        ...horodate(),
       }),
     supprimer: (collectionId, carteId) => deleteDoc(doc(cartes(collectionId), carteId)),
   };

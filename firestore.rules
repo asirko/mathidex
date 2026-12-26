@@ -292,7 +292,11 @@ service cloud.firestore {
       // Cartes : lecture par tout membre, écriture par owner et editor.
       match /cards/{cardId} {
         allow read: if isAllowed() && isMember(collectionData(collectionId));
-        allow create, update, delete: if isAllowed() && canEdit(collectionData(collectionId));
+        // Chaque création ou modification porte l'horodatage du serveur : la
+        // synchronisation par différence ne relit que les lignes changées (ADR 0049).
+        allow create, update: if isAllowed() && canEdit(collectionData(collectionId))
+          && request.resource.data.updatedAt == request.time;
+        allow delete: if isAllowed() && canEdit(collectionData(collectionId));
       }
     }
 

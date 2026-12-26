@@ -12,10 +12,13 @@ import {
   Firestore,
   getDoc,
   getDocs,
+  increment,
   query,
+  serverTimestamp,
   setDoc,
   updateDoc,
   where,
+  writeBatch,
 } from 'firebase/firestore';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
@@ -199,8 +202,12 @@ describe.each(MATRICE)('$profil', ({ ctx, uid, autorise, lit, ecritCartes }) => 
 
   it(`${ecritCartes ? 'crée, modifie et supprime' : 'ne crée, ne modifie ni ne supprime'} des cartes`, async () => {
     const db = ctx();
-    await attendu(ecritCartes)(setDoc(doc(db, NOUVELLE_CARTE), { name: 'Bulbizarre' }));
-    await attendu(ecritCartes)(updateDoc(doc(db, CARTE), { quantity: 2 }));
+    await attendu(ecritCartes)(
+      setDoc(doc(db, NOUVELLE_CARTE), { name: 'Bulbizarre', updatedAt: serverTimestamp() }),
+    );
+    await attendu(ecritCartes)(
+      updateDoc(doc(db, CARTE), { quantity: 2, updatedAt: serverTimestamp() }),
+    );
     await attendu(ecritCartes)(deleteDoc(doc(db, CARTE)));
   });
 
@@ -210,6 +217,43 @@ describe.each(MATRICE)('$profil', ({ ctx, uid, autorise, lit, ecritCartes }) => 
     await assertFails(getDocs(collection(db, 'allowedUsers')));
     await assertFails(setDoc(doc(db, 'allowedUsers', HORS_LISTE.email), {}));
     await assertFails(deleteDoc(doc(db, 'allowedUsers', OWNER.email)));
+  });
+});
+
+describe('horodatage des cartes (ADR 0049)', () => {
+  const db = () => connecte(OWNER)();
+  const horodate = () => ({ updatedAt: serverTimestamp() });
+
+  it('refuse une création ou une modification sans updatedAt', async () => {
+    await assertFails(setDoc(doc(db(), NOUVELLE_CARTE), { name: 'Bulbizarre' }));
+    await assertFails(updateDoc(doc(db(), CARTE), { quantity: 2 }));
+  });
+
+  it('refuse un updatedAt choisi par l’appareil', async () => {
+    const date = { updatedAt: new Date() };
+    await assertFails(setDoc(doc(db(), NOUVELLE_CARTE), { name: 'Bulbizarre', ...date }));
+    await assertFails(updateDoc(doc(db(), CARTE), { quantity: 2, ...date }));
+  });
+
+  it('accepte un incrément horodaté par le serveur', async () => {
+    await assertSucceeds(updateDoc(doc(db(), CARTE), { quantity: increment(1), ...horodate() }));
+  });
+
+  it('accepte un lot horodaté, refuse le lot entier si une ligne ne l’est pas', async () => {
+    const fs = db();
+    const bon = writeBatch(fs);
+    bon.update(doc(fs, CARTE), { estimatedPrice: null, ...horodate() });
+    bon.set(doc(fs, NOUVELLE_CARTE), { name: 'Bulbizarre', ...horodate() });
+    await assertSucceeds(bon.commit());
+
+    const mauvais = writeBatch(fs);
+    mauvais.update(doc(fs, CARTE), { estimatedPrice: null, ...horodate() });
+    mauvais.update(doc(fs, NOUVELLE_CARTE), { estimatedPrice: null });
+    await assertFails(mauvais.commit());
+  });
+
+  it('supprime sans updatedAt', async () => {
+    await assertSucceeds(deleteDoc(doc(db(), CARTE)));
   });
 });
 
@@ -268,9 +312,12 @@ describe('cartes', () => {
       });
     });
     const db = connecte(VIEWER)();
-    await assertFails(setDoc(doc(db, NOUVELLE_CARTE), { name: 'x' }));
+    await assertFails(setDoc(doc(db, NOUVELLE_CARTE), { name: 'x', updatedAt: serverTimestamp() }));
     await assertSucceeds(
-      setDoc(doc(db, 'collections/celle-du-viewer/cards/c1'), { name: 'Carapuce' }),
+      setDoc(doc(db, 'collections/celle-du-viewer/cards/c1'), {
+        name: 'Carapuce',
+        updatedAt: serverTimestamp(),
+      }),
     );
   });
 
@@ -298,7 +345,9 @@ describe('casse de l’e-mail', () => {
     const db = connecte({ uid: OWNER.uid, email: 'Owner@Example.COM' })();
     await assertSucceeds(getDoc(doc(db, 'collections', COLLECTION)));
     await assertSucceeds(getDocs(mesCollections(db, OWNER.uid)));
-    await assertSucceeds(setDoc(doc(db, NOUVELLE_CARTE), { name: 'Bulbizarre' }));
+    await assertSucceeds(
+      setDoc(doc(db, NOUVELLE_CARTE), { name: 'Bulbizarre', updatedAt: serverTimestamp() }),
+    );
   });
 
   it('ne retrouve pas un document allowedUsers saisi avec des majuscules', async () => {

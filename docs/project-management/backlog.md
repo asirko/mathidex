@@ -288,7 +288,7 @@ toujours la liste complète, sans les lignes supprimées.
 | E11-04 | Passage des prix : fiches TCGdex lues 4 à la fois | E10-02 | ⬜ |
 | E11-05 | Cache TCGdex : `purgeExpired` au démarrage, en arrière-plan | — | ⬜ |
 | E11-06 | Mesurer sur une semaine de relevés TCGdex (hors dépôt) la part des versions dont le prix franchit 5 % et 0,10 € ; noter le résultat dans `perf/README.md` | — | ⬜ |
-| E11-07 | `updatedAt` (horodatage serveur) sur chaque écriture de ligne, lots compris ; règles Firestore (`== request.time`) et tests ; mise en ligne avec la modale de mise à jour | E10-02 | ⬜ |
+| E11-07 | `updatedAt` (horodatage serveur) sur chaque écriture de ligne, lots compris ; règles Firestore (`== request.time`) et tests ; mise en ligne avec la modale de mise à jour | E10-02 | ✅ |
 | E11-08 | Suppression logique (`deletedAt`) : lignes écartées de la liste, de `chercher`, de la fiche, des Séries et du Trésor ; suppression définitive après 30 jours, par lots, par le propriétaire ; règles et tests | E11-07 | ⬜ |
 | E11-09 | Synchronisation par différence : cache local puis écoute `updatedAt > repère − 5 min`, repère par appareil posé après une lecture complète, relecture complète s'il manque ou date de plus de 30 jours ; cache `CACHE_SIZE_UNLIMITED` ; lectures facturées d'une ouverture comptées sur l'émulateur avant et après | E11-02, E11-08 | ⬜ |
 
