@@ -30,7 +30,19 @@
         <div #outils class="l-cartes__outils">
           <div class="outils">
             <label class="outils__recherche">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
+              <svg
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-4-4" />
+              </svg>
               <input
                 type="search"
                 placeholder="Cherche une carte"
@@ -49,7 +61,19 @@
               [attr.aria-label]="libelleFiltres()"
               (click)="basculerVolet('filtres')"
             >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z" /></svg>
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M3 5h18l-7 8v6l-4 2v-8z" />
+              </svg>
               <span class="outils__libelle">Filtres</span>
               @if (nombreFiltres(); as n) {
                 <span class="outils__nombre">{{ n }}</span>
@@ -63,7 +87,19 @@
               [attr.aria-label]="'Trier : ' + libelleTri()"
               (click)="basculerVolet('tri')"
             >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4" /></svg>
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4" />
+              </svg>
               <span class="outils__libelle">{{ libelleTri() }}</span>
             </button>
           </div>
@@ -78,7 +114,18 @@
                   (click)="retirer(filtre)"
                 >
                   {{ filtre.libelle }}
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.6"
+                    stroke-linecap="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M6 6l12 12M18 6 6 18" />
+                  </svg>
                 </button>
               }
               @if (actifs().length > 1) {
@@ -90,7 +137,12 @@
           }
 
           @if (volet() === 'filtres') {
-            <div id="volet-filtres" class="volet__contenu" role="group" aria-label="Filtrer les cartes">
+            <div
+              id="volet-filtres"
+              class="volet__contenu"
+              role="group"
+              aria-label="Filtrer les cartes"
+            >
               @for (groupe of groupesFiltres(); track groupe.cle) {
                 <fieldset class="volet__groupe">
                   <legend class="volet__titre">{{ groupe.titre }}</legend>
@@ -147,7 +199,9 @@
                     <span>{{ eurosCourts(crans()[crans().length - 1]) }}</span>
                   </div>
                   @if (filtres().prix && resume().sansPrix) {
-                    <p class="discret volet__note">Les cartes sans prix connu ne sont pas montrées.</p>
+                    <p class="discret volet__note">
+                      Les cartes sans prix connu ne sont pas montrées.
+                    </p>
                   }
                 </fieldset>
               }
@@ -155,7 +209,12 @@
                 <fieldset class="volet__groupe">
                   <legend class="volet__titre">Quantité</legend>
                   <div class="puces puces--lignes">
-                    <button class="puce" type="button" [attr.aria-pressed]="filtres().doubles" (click)="basculerDoubles()">
+                    <button
+                      class="puce"
+                      type="button"
+                      [attr.aria-pressed]="filtres().doubles"
+                      (click)="basculerDoubles()"
+                    >
                       En double
                       <span class="puce__nombre">{{ doubles() }}</span>
                     </button>
@@ -166,10 +225,17 @@
                 <p class="discret volet__note">{{ sansDetails }}</p>
               }
               <div class="volet__pied">
-                <button class="lien" type="button" [disabled]="!nombreFiltres()" (click)="effacerFiltres()">
+                <button
+                  class="lien"
+                  type="button"
+                  [disabled]="!nombreFiltres()"
+                  (click)="effacerFiltres()"
+                >
                   Tout effacer
                 </button>
-                <button class="bouton" type="button" (click)="volet.set(null)">Voir les cartes</button>
+                <button class="bouton" type="button" (click)="volet.set(null)">
+                  Voir les cartes
+                </button>
               </div>
             </div>
           }
@@ -204,35 +270,59 @@
           }
         </p>
 
-        <div class="grille" role="list" aria-label="Mes cartes">
-          @for (v of vignettes(); track v.id) {
-            <div class="l-cartes__case" role="listitem">
-              <a class="carte" [routerLink]="['/collection', v.id]">
-                <div class="carte__visuel">
-                  @if (v.image; as image) {
-                    <img [src]="image" [alt]="v.nom" crossorigin="anonymous" loading="lazy" decoding="async" />
-                  } @else {
-                    <span class="l-cartes__sans-image">{{ v.nom }}</span>
-                  }
-                  @if (v.quantite > 1) {
-                    <span class="carte__qte" [attr.aria-label]="v.quantite + ' exemplaires'">×{{ v.quantite }}</span>
-                  }
-                  @if (v.variante; as variante) {
-                    <span class="carte__variante">{{ variante }}</span>
-                  }
-                </div>
-                <div class="carte__nom" [title]="v.nom">{{ v.nom }}</div>
-                <div class="carte__pied">
-                  <span class="discret">n° {{ v.numero }}</span>
-                  @if (v.prix; as prix) {
-                    <span class="chiffre euros">{{ prix }}</span>
-                  } @else {
-                    <span class="discret">Prix inconnu</span>
-                  }
-                </div>
-              </a>
-            </div>
-          }
+        <div
+          #boiteGrille
+          class="l-cartes__defilement"
+          [style.height.px]="defilement.hauteurTotale()"
+        >
+          <div
+            class="grille"
+            role="list"
+            aria-label="Mes cartes"
+            [style.transform]="'translateY(' + defilement.decalage() + 'px)'"
+          >
+            @for (v of vignettesVisibles(); track v.id) {
+              <div
+                class="l-cartes__case"
+                role="listitem"
+                [attr.aria-posinset]="v.rang"
+                [attr.aria-setsize]="vignettes().length"
+              >
+                <a class="carte" [routerLink]="['/collection', v.id]">
+                  <div class="carte__visuel">
+                    @if (v.image; as image) {
+                      <img
+                        [src]="image"
+                        [alt]="v.nom"
+                        crossorigin="anonymous"
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    } @else {
+                      <span class="l-cartes__sans-image">{{ v.nom }}</span>
+                    }
+                    @if (v.quantite > 1) {
+                      <span class="carte__qte" [attr.aria-label]="v.quantite + ' exemplaires'"
+                        >×{{ v.quantite }}</span
+                      >
+                    }
+                    @if (v.variante; as variante) {
+                      <span class="carte__variante">{{ variante }}</span>
+                    }
+                  </div>
+                  <div class="carte__nom" [title]="v.nom">{{ v.nom }}</div>
+                  <div class="carte__pied">
+                    <span class="discret">n° {{ v.numero }}</span>
+                    @if (v.prix; as prix) {
+                      <span class="chiffre euros">{{ prix }}</span>
+                    } @else {
+                      <span class="discret">Prix inconnu</span>
+                    }
+                  </div>
+                </a>
+              </div>
+            }
+          </div>
         </div>
       }
     }

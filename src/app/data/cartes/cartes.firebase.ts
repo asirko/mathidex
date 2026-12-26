@@ -29,7 +29,11 @@ export function cartesFirestore(): CartesFirestore {
     ecouter: (collectionId, suivant, erreur) =>
       onSnapshot(
         query(cartes(collectionId), orderBy('addedAt', 'desc')),
-        (snap) => suivant(snap.docs.map((d) => ({ id: d.id, donnees: d.data() }))),
+        (snap) =>
+          suivant(
+            snap.docs.map((d) => ({ id: d.id, donnees: d.data() })),
+            snap.metadata.fromCache,
+          ),
         erreur,
       ),
     // Deux égalités : les index automatiques suffisent, pas d'index composé (ADR 0036).

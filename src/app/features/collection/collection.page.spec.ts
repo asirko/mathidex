@@ -61,7 +61,10 @@ describe('CollectionPage', () => {
       providers: [
         provideRouter([]),
         { provide: CollectionRepository, useValue: { cartes$: flux } },
-        { provide: CollectionActiveService, useValue: { peutModifier } },
+        {
+          provide: CollectionActiveService,
+          useValue: { peutModifier, active: () => ({ id: 'm', name: 'Mathis', role: 'owner' }) },
+        },
         {
           provide: TcgdexService,
           useValue: { getSets: () => Promise.resolve([{ id: 'sv03.5', name: '151' }]) },

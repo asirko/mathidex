@@ -5,8 +5,10 @@ import {
   Injector,
   afterNextRender,
   computed,
+  effect,
   inject,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -16,6 +18,7 @@ import { catchError, from, map, of, startWith, switchMap } from 'rxjs';
 import { CollectionActiveService } from '../../core/collection-active.service';
 import { CollectionCard, LIBELLES_VARIANT } from '../../data/cartes/collection-card.models';
 import { CollectionRepository } from '../../data/cartes/collection-repository';
+import { DefilementVirtuel } from './grille-virtuelle';
 import { TcgdexService } from '../../data/tcgdex/tcgdex.service';
 import {
   CRITERES_TRI,
@@ -59,9 +62,7 @@ import {
 } from './filtres-collection';
 
 type EtatCartes =
-  | { statut: 'chargement' }
-  | { statut: 'erreur' }
-  | { statut: 'pret'; cartes: CollectionCard[] };
+  { statut: 'chargement' } | { statut: 'erreur' } | { statut: 'pret'; cartes: CollectionCard[] };
 
 /** Vignette prête à afficher : une carte, toutes versions regroupées (ADR 0032). */
 interface Vignette {
@@ -135,6 +136,7 @@ export class CollectionPage {
 
   /** Barre collante : ramenée en haut à l'ouverture d'un volet, pour le voir en entier. */
   private readonly outils = viewChild<ElementRef<HTMLElement>>('outils');
+  private readonly boiteGrille = viewChild<ElementRef<HTMLElement>>('boiteGrille');
 
   protected readonly recherche = signal('');
   protected readonly tri = signal<Tri>(TRI_PAR_DEFAUT);
@@ -222,13 +224,53 @@ export class CollectionPage {
   });
 
   /** Position des deux curseurs de prix, en crans. */
-  protected readonly cransChoisis = computed(() => cransDeLaPlage(this.crans(), this.filtres().prix));
+  protected readonly cransChoisis = computed(() =>
+    cransDeLaPlage(this.crans(), this.filtres().prix),
+  );
 
   protected readonly libellePrix = computed(() => libellePlagePrix(this.filtres().prix));
 
   protected readonly vignettes = computed(() =>
     trier(this.trouvees(), this.tri()).map(versVignette),
   );
+
+  /** Défilement virtuel : seules les rangées proches de l'écran sont dessinées (E10-07). */
+  protected readonly defilement = new DefilementVirtuel(
+    this.boiteGrille,
+    computed(() => this.vignettes().length),
+    computed(() => this.collections.active()?.id ?? null),
+  );
+
+  /**
+   * Nouvelle recherche, nouveaux filtres ou nouveau tri pendant qu'on défile dans la grille :
+   * on revient au début des résultats, sinon la grille rétrécie laisse tout en bas.
+   */
+  private readonly revenirAuDebut = (() => {
+    let premiere = true;
+    return effect(() => {
+      this.recherche();
+      this.filtres();
+      this.tri();
+      untracked(() => {
+        if (premiere || !this.defilement.descendu()) {
+          premiere = false;
+          return;
+        }
+        afterNextRender(
+          () => this.defilement.revenirAuDebut(this.outils()?.nativeElement.offsetHeight ?? 0),
+          { injector: this.injector },
+        );
+      });
+    });
+  })();
+
+  /** Vignettes des rangées dessinées, avec leur rang dans toute la liste. */
+  protected readonly vignettesVisibles = computed(() => {
+    const { debut, fin } = this.defilement.tranche();
+    return this.vignettes()
+      .slice(debut, fin)
+      .map((v, i) => ({ ...v, rang: debut + i + 1 }));
+  });
 
   /** Les filtres proposés, sans ceux qui n'ont aucune valeur dans la collection. */
   protected readonly groupesFiltres = computed((): GroupeFiltre[] => {
@@ -269,7 +311,9 @@ export class CollectionPage {
 
   protected readonly sansPrix = computed(() => {
     const n = this.resume().sansPrix;
-    return n === 0 ? null : `${compter(n, 'carte')} sans prix connu, pas comptée${n > 1 ? 's' : ''}.`;
+    return n === 0
+      ? null
+      : `${compter(n, 'carte')} sans prix connu, pas comptée${n > 1 ? 's' : ''}.`;
   });
 
   /**

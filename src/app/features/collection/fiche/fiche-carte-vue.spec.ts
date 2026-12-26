@@ -132,7 +132,7 @@ describe('prix de la fiche', () => {
 });
 
 describe('rang de prix', () => {
-  const cartes = regrouperParCarte([
+  const lignes = [
     carte('a', { tcgdexId: 'a', estimatedPrice: estimation(50) }),
     carte('b', { tcgdexId: 'b', estimatedPrice: estimation(20) }),
     carte('c', { tcgdexId: 'c', estimatedPrice: estimation(20) }),
@@ -143,14 +143,19 @@ describe('rang de prix', () => {
       verifiedPrice: { eur: 80, verifiedAt: maintenant },
     }),
     carte('b_reverse', { tcgdexId: 'b', variant: 'reverse', estimatedPrice: estimation(1) }),
-  ]);
+  ];
+  const cartes = regrouperParCarte(lignes);
 
   it('classe au prix affiché, ex aequo compris, sans compter les cartes sans prix', () => {
-    expect(rangPrix(cartes[4], cartes)).toBe(1);
-    expect(rangPrix(cartes[0], cartes)).toBe(2);
-    expect(rangPrix(cartes[1], cartes)).toBe(3);
-    expect(rangPrix(cartes[2], cartes)).toBe(3);
-    expect(rangPrix(cartes[3], cartes)).toBeNull();
+    expect(rangPrix(cartes[4], lignes)).toBe(1);
+    expect(rangPrix(cartes[0], lignes)).toBe(2);
+    expect(rangPrix(cartes[1], lignes)).toBe(3);
+    expect(rangPrix(cartes[2], lignes)).toBe(3);
+    expect(rangPrix(cartes[3], lignes)).toBeNull();
+  });
+
+  it('arrête de compter au plafond', () => {
+    expect(rangPrix(cartes[2], lignes, 1)).toBe(2);
   });
 
   it('se dit en mots dans le top 10 seulement', () => {

@@ -187,18 +187,33 @@ export function historiqueFiche(carte: CollectionCard, maintenant: Date): LigneP
  * leur version la plus chère (comme le tri de la collection) : 1 pour la plus chère, à
  * égalité avec celles du même prix. `null` sans prix.
  */
-export function rangPrix(carte: GroupeCarte, cartes: readonly GroupeCarte[]): number | null {
+export function rangPrix(
+  carte: GroupeCarte,
+  lignes: readonly CollectionCard[],
+  plafond = Number.POSITIVE_INFINITY,
+): number | null {
   const prix = carte.prixMax;
   if (prix === null) return null;
-  const plusCheres = cartes.filter(
-    (c) => c.id !== carte.id && c.prixMax !== null && c.prixMax > prix,
-  ).length;
-  return plusCheres + 1;
+  // Une carte est plus chère si l'une de ses lignes l'est : pas besoin de tout regrouper
+  // (ADR 0048). Au-delà de `plafond` cartes plus chères, le rang exact n'importe plus.
+  const plusCheres = new Set<string>();
+  for (const ligne of lignes) {
+    if (ligne.tcgdexId === carte.id || plusCheres.has(ligne.tcgdexId)) continue;
+    const p = prixAffiche(ligne);
+    if (p !== null && p > prix) {
+      plusCheres.add(ligne.tcgdexId);
+      if (plusCheres.size >= plafond) break;
+    }
+  }
+  return plusCheres.size + 1;
 }
+
+/** Au-delà de ce rang, la fiche ne dit rien. */
+export const RANG_MAX = 10;
 
 /** « la plus chère », « la 2e plus chère » ; `null` au-delà du top 10 ou sans rang. */
 export function texteRang(rang: number | null): string | null {
-  if (rang === null || rang > 10) return null;
+  if (rang === null || rang > RANG_MAX) return null;
   return rang === 1 ? 'la plus chère' : `la ${rang}e plus chère`;
 }
 

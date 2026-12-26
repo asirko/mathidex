@@ -78,3 +78,21 @@ Firestore range dans IndexedDB l'objet du lot entier une fois par écriture (co�
 vu dans une trace de performance). Le reste du coût d'un lot, c'est l'instantané complet
 qu'il déclenche (conversion, écran Collection) : E10-01, E10-07 et le `docChanges()`
 incrémental (E11-02) s'y attaquent.
+
+## Après E10-01 et E10-07 (26/12/2026)
+
+Ouverture de l'écran Collection, 9 000 lignes, depuis le cache :
+
+| | Avant | Après |
+| --- | ---: | ---: |
+| Éléments dans la page | 42 000 | **385** |
+| Tas JS | 441 Mo | **150 Mo** |
+| Grille visible (PC) | 2,7 s | 2,7 s |
+| Plus long blocage (PC) | 1,0 s | 0,7 s |
+| Grille visible (tablette ×4) | 20 s | 23 s |
+
+Sur la tablette simulée, l'ouverture ne gagne rien : une trace montre que le code de
+l'appli n'y pèse plus qu'environ 0,7 s. Le reste vient du SDK Firestore, qui relit les
+9 000 documents du cache et les trie, et de l'émulateur, qui renvoie toute la collection
+au lieu des seuls changements. C'est la cible de la synchronisation par différence
+(ADR 0049, E11-09). Le défilement reste fluide : une soixantaine de vignettes dessinées.

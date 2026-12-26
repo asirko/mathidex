@@ -7,6 +7,7 @@ import { CollectionPartagee } from '../collections/collections.models';
 import { DocumentBrut } from '../collections/collections.service';
 import {
   CARTES_FIRESTORE,
+  GARDE_ECOUTE_MS,
   CartesFirestore,
   CollectionRepository,
   EcritureRefusee,
@@ -193,7 +194,7 @@ describe('CollectionRepository', () => {
   let firestore: { [K in keyof CartesFirestore]: ReturnType<typeof vi.fn> };
   let ecoutes: {
     id: string;
-    suivant: (d: DocumentBrut[]) => void;
+    suivant: (d: DocumentBrut[], depuisLeCache?: boolean) => void;
     arreter: ReturnType<typeof vi.fn>;
   }[];
 
@@ -201,7 +202,7 @@ describe('CollectionRepository', () => {
     active = signal<CollectionPartagee | null>(mathis);
     ecoutes = [];
     firestore = {
-      ecouter: vi.fn((id: string, suivant: (d: DocumentBrut[]) => void) => {
+      ecouter: vi.fn((id: string, suivant: (d: DocumentBrut[], c?: boolean) => void) => {
         const arreter = vi.fn();
         ecoutes.push({ id, suivant, arreter });
         return arreter;
@@ -234,7 +235,10 @@ describe('CollectionRepository', () => {
     return TestBed.inject(CollectionRepository);
   }
 
-  it('écoute les cartes d’une collection et arrête à la désinscription', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('écoute les cartes d’une collection et arrête un peu après la désinscription', () => {
+    vi.useFakeTimers();
     const repo = creer();
     const recues: unknown[] = [];
     const abonnement = repo.ecouter('m').subscribe((c) => recues.push(c));
@@ -244,10 +248,63 @@ describe('CollectionRepository', () => {
 
     expect(ecoutes[0].id).toBe('m');
     expect(recues).toEqual([versCartes([docPikachu])]);
+    expect(ecoutes[0].arreter).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(GARDE_ECOUTE_MS);
     expect(ecoutes[0].arreter).toHaveBeenCalled();
   });
 
+  it('partage une seule écoute entre les abonnés et donne la dernière liste aux nouveaux', () => {
+    vi.useFakeTimers();
+    const repo = creer();
+    const premier: unknown[] = [];
+    const second: unknown[] = [];
+    const a = repo.ecouter('m').subscribe((c) => premier.push(c));
+    ecoutes[0].suivant([docPikachu]);
+    const b = repo.ecouter('m').subscribe((c) => second.push(c));
+
+    expect(firestore.ecouter).toHaveBeenCalledOnce();
+    expect(second).toEqual([versCartes([docPikachu])]);
+    expect(second[0]).toBe(premier[0]);
+
+    // Retour sur un écran dans le délai de garde : la même écoute, sans relecture.
+    a.unsubscribe();
+    b.unsubscribe();
+    vi.advanceTimersByTime(GARDE_ECOUTE_MS - 1);
+    const c = repo.ecouter('m').subscribe();
+    expect(firestore.ecouter).toHaveBeenCalledOnce();
+    c.unsubscribe();
+  });
+
+  it('n’émet pas une liste vide lue dans le cache avant la réponse du serveur', () => {
+    const repo = creer();
+    const recues: unknown[] = [];
+    repo.ecouter('m').subscribe((c) => recues.push(c));
+
+    ecoutes[0].suivant([], true);
+    expect(recues).toEqual([]);
+    ecoutes[0].suivant([docPikachu], true);
+    ecoutes[0].suivant([], false);
+    expect(recues).toEqual([versCartes([docPikachu]), []]);
+  });
+
+  it('repart d’une nouvelle écoute après une erreur', () => {
+    const repo = creer();
+    const erreurs: unknown[] = [];
+    firestore.ecouter.mockImplementationOnce(
+      (_id: string, _s: unknown, erreur: (e: unknown) => void) => {
+        erreur(new Error('refus'));
+        return vi.fn();
+      },
+    );
+    repo.ecouter('m').subscribe({ error: (e) => erreurs.push(e) });
+    repo.ecouter('m').subscribe();
+
+    expect(erreurs).toHaveLength(1);
+    expect(firestore.ecouter).toHaveBeenCalledTimes(2);
+  });
+
   it('suit la collection active et change d’écoute quand elle change', async () => {
+    vi.useFakeTimers();
     const repo = creer();
     const valeurs = firstValueFrom(repo.cartes$.pipe(take(3), toArray()));
 
@@ -261,6 +318,7 @@ describe('CollectionRepository', () => {
 
     expect(await valeurs).toEqual([versCartes([docPikachu]), [], versCartes([docPikachu])]);
     expect(ecoutes.map((e) => e.id)).toEqual(['m', 'z']);
+    vi.advanceTimersByTime(GARDE_ECOUTE_MS);
     expect(ecoutes[0].arreter).toHaveBeenCalled();
   });
 

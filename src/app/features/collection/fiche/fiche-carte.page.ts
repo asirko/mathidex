@@ -36,7 +36,7 @@ import { PrixEstimeService } from '../../../data/prix/prix-estime.service';
 import { TcgdexCard } from '../../../data/tcgdex/tcgdex.models';
 import { TcgdexService } from '../../../data/tcgdex/tcgdex.service';
 import { TitreEnteteService } from '../../../layout/shell/titre-entete.service';
-import { regrouperParCarte } from '../collection-vue';
+import { GroupeCarte, regrouperParCarte } from '../collection-vue';
 import {
   badgePrix,
   ecartPrix,
@@ -47,6 +47,7 @@ import {
   prixVersion,
   rangPrix,
   saisieInitiale,
+  RANG_MAX,
   tcgdexIdDeLUrl,
   texteRang,
   texteEcartPrix,
@@ -64,6 +65,16 @@ export type Edition =
 
 type EtatCartes =
   { statut: 'chargement' } | { statut: 'erreur' } | { statut: 'pret'; cartes: CollectionCard[] };
+
+/**
+ * Même carte, mêmes lignes au contenu près : chaque liste reçue est une nouvelle conversion,
+ * on compare donc les données (quelques lignes, c'est peu coûteux).
+ */
+function memesLignes(a: GroupeCarte | null, b: GroupeCarte | null): boolean {
+  if (a === b) return true;
+  if (!a || !b || a.versions.length !== b.versions.length) return false;
+  return JSON.stringify(a.versions) === JSON.stringify(b.versions);
+}
 
 /**
  * Fiche d'une carte de la collection (E6-05, E6-08, maquette D-02 carte.html) : image,
@@ -109,15 +120,21 @@ export class FicheCartePage {
   );
 
   protected readonly statut = computed(() => this.etat().statut);
-  private readonly groupes = computed(() => {
-    const etat = this.etat();
-    return etat.statut === 'pret' ? regrouperParCarte(etat.cartes) : [];
-  });
-  /** La carte et toutes ses versions possédées. */
-  protected readonly carte = computed(() => {
-    const tcgdexId = tcgdexIdDeLUrl(this.id());
-    return this.groupes().find((g) => g.id === tcgdexId) ?? null;
-  });
+  /**
+   * La carte et toutes ses versions possédées. Seules ses lignes sont regroupées, pas
+   * toute la collection (ADR 0048) ; la carte reste la même tant que ses lignes ne changent
+   * pas, pour que la fiche ne se recalcule pas à chaque écriture d'une autre carte.
+   */
+  protected readonly carte = computed(
+    () => {
+      const etat = this.etat();
+      if (etat.statut !== 'pret') return null;
+      const tcgdexId = tcgdexIdDeLUrl(this.id());
+      const [carte] = regrouperParCarte(etat.cartes.filter((c) => c.tcgdexId === tcgdexId));
+      return carte ?? null;
+    },
+    { equal: memesLignes },
+  );
 
   /** Fiche TCGdex (extension, rareté, versions existantes), facultative. */
   private readonly infos = toSignal(
@@ -154,7 +171,9 @@ export class FicheCartePage {
   });
   protected readonly rang = computed(() => {
     const carte = this.carte();
-    return carte ? texteRang(rangPrix(carte, this.groupes())) : null;
+    const etat = this.etat();
+    if (!carte || etat.statut !== 'pret') return null;
+    return texteRang(rangPrix(carte, etat.cartes, RANG_MAX));
   });
 
   /** Une ligne par document, de la plus ancienne à la plus récente : elles ne bougent pas. */

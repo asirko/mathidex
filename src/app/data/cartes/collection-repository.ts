@@ -1,6 +1,6 @@
 import { Injectable, InjectionToken, inject } from '@angular/core';
 import { toObservable } from '@angular/core/rxjs-interop';
-import { Observable, of, switchMap } from 'rxjs';
+import { Observable, ReplaySubject, of, share, switchMap, timer } from 'rxjs';
 
 import { CollectionActiveService } from '../../core/collection-active.service';
 import { FirebaseService, abonnementDiffere } from '../../core/firebase/firebase.service';
@@ -231,12 +231,13 @@ export function versCartes(documents: readonly DocumentBrut[]): CollectionCard[]
 export interface CartesFirestore {
   /**
    * Écoute les cartes, des plus récentes aux plus anciennes. Rappelé à chaque changement
-   * (y compris ceux faits sur cet appareil, avant l'accord du serveur). Renvoie la
+   * (y compris ceux faits sur cet appareil, avant l'accord du serveur), avec
+   * `depuisLeCache` vrai tant que le serveur n'a pas confirmé la liste. Renvoie la
    * fonction qui arrête l'écoute.
    */
   ecouter(
     collectionId: string,
-    suivant: (documents: DocumentBrut[]) => void,
+    suivant: (documents: DocumentBrut[], depuisLeCache?: boolean) => void,
     erreur: (e: unknown) => void,
   ): () => void;
   /** Lignes d'une carte dans une version (même `tcgdexId`, même `variant`). */
@@ -278,6 +279,9 @@ export interface MajTcgdex {
   champs: ChampsTcgdex;
 }
 
+/** Durée pendant laquelle l'écoute d'une collection survit au départ de son dernier abonné. */
+export const GARDE_ECOUTE_MS = 10_000;
+
 /** Nombre maximal d'écritures d'un lot Firestore (`writeBatch`). */
 export const LOT_MAX = 500;
 
@@ -318,21 +322,47 @@ export const CARTES_FIRESTORE = new InjectionToken<CartesFirestore>('CARTES_FIRE
 export class CollectionRepository {
   private readonly firestore = inject(CARTES_FIRESTORE);
   private readonly collectionActive = inject(CollectionActiveService);
+  /** Une seule écoute par collection, partagée par tous les écrans (ADR 0048). */
+  private readonly ecoutes = new Map<string, Observable<CollectionCard[]>>();
 
   /** Cartes de la collection active, en direct ; vide sans collection active. */
   readonly cartes$: Observable<CollectionCard[]> = toObservable(this.collectionActive.active).pipe(
     switchMap((active) => (active ? this.ecouter(active.id) : of([]))),
   );
 
-  /** Cartes d'une collection, en direct, des plus récentes aux plus anciennes. */
+  /**
+   * Cartes d'une collection, en direct, des plus récentes aux plus anciennes : toujours la
+   * liste complète. Une seule écoute Firestore et une seule conversion par collection,
+   * partagées par tous les abonnés ; un nouvel abonné reçoit aussitôt la dernière liste.
+   * L'écoute reste ouverte `GARDE_ECOUTE_MS` après le départ du dernier abonné (passage
+   * d'un écran à l'autre), et repart de zéro après une erreur.
+   *
+   * Une liste vide lue dans le cache local, que le serveur n'a pas confirmée, n'est pas
+   * émise : l'écran reste « en chargement » au lieu d'afficher « Aucune carte ».
+   */
   ecouter(collectionId: string): Observable<CollectionCard[]> {
-    return new Observable<CollectionCard[]>((abonne) =>
-      this.firestore.ecouter(
-        collectionId,
-        (documents) => abonne.next(versCartes(documents)),
-        (e) => abonne.error(e),
-      ),
-    );
+    let ecoute = this.ecoutes.get(collectionId);
+    if (!ecoute) {
+      ecoute = new Observable<CollectionCard[]>((abonne) =>
+        this.firestore.ecouter(
+          collectionId,
+          (documents, depuisLeCache) => {
+            if (depuisLeCache && documents.length === 0) return;
+            abonne.next(versCartes(documents));
+          },
+          (e) => abonne.error(e),
+        ),
+      ).pipe(
+        share({
+          connector: () => new ReplaySubject<CollectionCard[]>(1),
+          resetOnError: true,
+          resetOnComplete: true,
+          resetOnRefCountZero: () => timer(GARDE_ECOUTE_MS),
+        }),
+      );
+      this.ecoutes.set(collectionId, ecoute);
+    }
+    return ecoute;
   }
 
   /**

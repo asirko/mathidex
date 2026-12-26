@@ -72,3 +72,13 @@
   display: grid;
   min-width: 0;
 }
+
+// Défilement virtuel (E10-07, ADR 0048) : la boîte a la hauteur de toute la grille, seules
+// les rangées proches de l'écran y sont dessinées, décalées à leur place.
+.l-cartes__defilement {
+  position: relative;
+}
+
+.l-cartes__defilement > .grille {
+  will-change: transform;
+}

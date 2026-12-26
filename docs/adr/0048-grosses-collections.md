@@ -55,13 +55,18 @@ mesure, sur une tablette simulée (processeur ralenti ×4) :
 
 ### Lecture et affichage
 
-- **Une seule écoute de la collection active**, partagée par tous les écrans
-  (`shareReplay` avec compteur de références). La fiche ne parcourt plus toute la
-  collection pour trouver ses lignes.
-- Une écoute en erreur affiche l'erreur, jamais « Aucune carte pour l'instant ».
-- **Défilement virtuel de la grille** (CDK) : seules les rangées visibles existent dans la
-  page. Les vignettes sont regroupées en rangées selon le nombre de colonnes, recalculé
-  quand la largeur change (portrait, paysage, téléphone).
+- **Une seule écoute par collection**, partagée par tous les écrans (`share` avec la
+  dernière liste rejouée), gardée 10 s après le départ du dernier abonné pour passer d'un
+  écran à l'autre sans relecture. La fiche ne regroupe plus toute la collection : seulement
+  ses lignes, et son rang de prix compte au plus 10 cartes plus chères.
+- Une écoute en erreur affiche l'erreur ; une liste vide lue dans le cache, que le serveur
+  n'a pas confirmée, n'est pas émise : jamais « Aucune carte pour l'instant » à tort.
+- **Défilement virtuel de la grille** : seules les rangées proches de l'écran existent dans
+  la page. Fait maison (`grille-virtuelle.ts`) plutôt qu'avec le CDK : la grille défile
+  dans la zone de contenu de la coquille, sous une barre collante, et garde ses colonnes
+  CSS (3 à 6) ; on lit leur nombre et on mesure une rangée. La position est retrouvée au
+  retour de la fiche ; une nouvelle recherche, de nouveaux filtres ou un nouveau tri
+  ramènent au début des résultats.
 - Le Trésor garde ses propres règles ([ADR 0047](0047-ecran-tresor.md)) : calcul en une
   passe dans un Web Worker, relancé après une pause quand la liste change, sans écriture
   Firestore. Les écritures par lots du passage lui donnent moins de listes à recalculer.
