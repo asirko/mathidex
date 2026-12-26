@@ -18,13 +18,7 @@ export const LIBELLES_VARIANT: Readonly<Record<Variant, string>> = {
 
 /** État physique de la carte : la grille de Cardmarket, de la meilleure à la pire. */
 export type Condition =
-  | 'mint'
-  | 'nearMint'
-  | 'excellent'
-  | 'good'
-  | 'lightPlayed'
-  | 'played'
-  | 'poor';
+  'mint' | 'nearMint' | 'excellent' | 'good' | 'lightPlayed' | 'played' | 'poor';
 
 export const CONDITIONS: readonly Condition[] = [
   'mint',

@@ -48,10 +48,14 @@
             @for (h of historiques(); track h.variant) {
               <ul
                 class="l-fiche__historique"
-                [attr.aria-label]="'Changements de prix' + (plusieursVersions() ? ', ' + h.libelle : '')"
+                [attr.aria-label]="
+                  'Changements de prix' + (plusieursVersions() ? ', ' + h.libelle : '')
+                "
               >
                 @if (plusieursVersions()) {
-                  <li class="l-fiche__historique-titre"><strong>{{ h.libelle }}</strong></li>
+                  <li class="l-fiche__historique-titre">
+                    <strong>{{ h.libelle }}</strong>
+                  </li>
                 }
                 @for (ligne of h.lignes; track $index) {
                   <li>
@@ -66,10 +70,14 @@
           <section class="panneau" aria-labelledby="titre-infos">
             <h2 id="titre-infos" class="l-fiche__titre">Dans ta collection</h2>
             <div class="discret">Ajoutée le</div>
-            <div><strong>{{ ajouteeLe() }}</strong></div>
+            <div>
+              <strong>{{ ajouteeLe() }}</strong>
+            </div>
             @if (rang(); as rang) {
               <div class="discret l-fiche__suite">C'est ta carte</div>
-              <div><strong class="chiffre l-fiche__rang">{{ rang }}</strong></div>
+              <div>
+                <strong class="chiffre l-fiche__rang">{{ rang }}</strong>
+              </div>
             }
           </section>
         </div>
@@ -123,7 +131,14 @@
                           type="button"
                           [attr.aria-expanded]="estOuverte(id, 'prix')"
                           [attr.aria-controls]="'edition-' + id"
-                          [attr.aria-label]="'Prix en ' + l.libelle + ' : ' + l.prix + (l.verifie ? ', vérifié' : '') + ', changer le prix'"
+                          [attr.aria-label]="
+                            'Prix en ' +
+                            l.libelle +
+                            ' : ' +
+                            l.prix +
+                            (l.verifie ? ', vérifié' : '') +
+                            ', changer le prix'
+                          "
                           (click)="basculerPrix(l.carte)"
                         >
                           {{ l.prix }}
@@ -137,11 +152,30 @@
                           [class.badge-prix--ancien]="badge.ancien"
                           type="button"
                           [attr.popovertarget]="'date-prix-' + id"
-                          [attr.aria-label]="badge.ancien ? 'Prix vérifié il y a longtemps, voir la date' : 'Prix vérifié, voir la date'"
+                          [attr.aria-label]="
+                            badge.ancien
+                              ? 'Prix vérifié il y a longtemps, voir la date'
+                              : 'Prix vérifié, voir la date'
+                          "
                         >
-                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="m8 12 3 3 5-6" /></svg>
+                          <svg
+                            width="20"
+                            height="20"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2.5"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                          >
+                            <circle cx="12" cy="12" r="9" />
+                            <path d="m8 12 3 3 5-6" />
+                          </svg>
                         </button>
-                        <span class="badge-prix__bulle" popover [id]="'date-prix-' + id">{{ badge.bulle }}</span>
+                        <span class="badge-prix__bulle" popover [id]="'date-prix-' + id">{{
+                          badge.bulle
+                        }}</span>
                       }
                     </div>
                   </td>
@@ -152,7 +186,9 @@
                         type="button"
                         [attr.aria-expanded]="estOuverte(id, 'etat')"
                         [attr.aria-controls]="'edition-' + id"
-                        [attr.aria-label]="'État en ' + l.libelle + ' : ' + (l.etat ?? 'non indiqué')"
+                        [attr.aria-label]="
+                          'État en ' + l.libelle + ' : ' + (l.etat ?? 'non indiqué')
+                        "
                         (click)="basculer({ ligne: id, champ: 'etat' })"
                       >
                         <span [class.discret]="!l.etat">{{ l.etat ?? 'À indiquer' }}</span>
@@ -170,7 +206,9 @@
                         type="button"
                         [attr.aria-expanded]="estOuverte(id, 'quantite')"
                         [attr.aria-controls]="'edition-' + id"
-                        [attr.aria-label]="l.carte.quantity + ' en ' + l.libelle + ', changer la quantité'"
+                        [attr.aria-label]="
+                          l.carte.quantity + ' en ' + l.libelle + ', changer la quantité'
+                        "
                         (click)="basculer({ ligne: id, champ: 'quantite' })"
                       >
                         ×{{ l.carte.quantity }}
@@ -189,7 +227,19 @@
                         [disabled]="occupe()"
                         (click)="demanderSuppression(l.carte)"
                       >
-                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></svg>
+                        <svg
+                          width="22"
+                          height="22"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />
+                        </svg>
                       </button>
                     </td>
                   }
@@ -201,7 +251,11 @@
                         @switch (edition()?.champ) {
                           @case ('version') {
                             <div class="discret" [id]="'titre-edition-' + id">Quelle version ?</div>
-                            <div class="puces puces--lignes" role="group" [attr.aria-labelledby]="'titre-edition-' + id">
+                            <div
+                              class="puces puces--lignes"
+                              role="group"
+                              [attr.aria-labelledby]="'titre-edition-' + id"
+                            >
                               @for (v of versionsPour(l.carte.variant); track v) {
                                 <button
                                   class="puce"
@@ -216,7 +270,11 @@
                           }
                           @case ('etat') {
                             <div class="discret" [id]="'titre-edition-' + id">Son état</div>
-                            <div class="puces puces--lignes" role="group" [attr.aria-labelledby]="'titre-edition-' + id">
+                            <div
+                              class="puces puces--lignes"
+                              role="group"
+                              [attr.aria-labelledby]="'titre-edition-' + id"
+                            >
                               @for (c of conditions; track c) {
                                 <button
                                   class="puce"
@@ -250,13 +308,17 @@
                                   enterkeyhint="done"
                                   placeholder="12,50"
                                   [attr.aria-invalid]="erreurPrix() ? true : null"
-                                  [attr.aria-describedby]="erreurPrix() ? 'erreur-prix-' + id : null"
+                                  [attr.aria-describedby]="
+                                    erreurPrix() ? 'erreur-prix-' + id : null
+                                  "
                                   [value]="saisiePrix()"
                                   (input)="saisirPrix($event)"
                                 />
                               </label>
                               @if (erreurPrix(); as message) {
-                                <p class="l-fiche__erreur" role="alert" [id]="'erreur-prix-' + id">{{ message }}</p>
+                                <p class="l-fiche__erreur" role="alert" [id]="'erreur-prix-' + id">
+                                  {{ message }}
+                                </p>
                               }
                               <div class="exemplaires__quantite">
                                 @if (l.carte.verifiedPrice) {
@@ -285,7 +347,9 @@
                                 </button>
                                 <output
                                   aria-live="polite"
-                                  [attr.aria-label]="l.carte.quantity + ' exemplaires en ' + l.libelle"
+                                  [attr.aria-label]="
+                                    l.carte.quantity + ' exemplaires en ' + l.libelle
+                                  "
                                   >{{ l.carte.quantity }}</output
                                 >
                                 <button
@@ -296,7 +360,11 @@
                                   +
                                 </button>
                               </div>
-                              <button class="bouton bouton--second" type="button" (click)="fermer()">
+                              <button
+                                class="bouton bouton--second"
+                                type="button"
+                                (click)="fermer()"
+                              >
                                 OK
                               </button>
                             </div>
@@ -327,7 +395,11 @@
                     <td [attr.colspan]="colonnes">
                       <div class="exemplaires__bloc" id="edition-nouvelle">
                         <div class="discret" id="titre-edition-nouvelle">Quelle version ?</div>
-                        <div class="puces puces--lignes" role="group" aria-labelledby="titre-edition-nouvelle">
+                        <div
+                          class="puces puces--lignes"
+                          role="group"
+                          aria-labelledby="titre-edition-nouvelle"
+                        >
                           @for (v of versionsPour(); track v) {
                             <button class="puce" type="button" (click)="ajouterVersion(v)">
                               + {{ libellesVariant[v] }}
@@ -346,7 +418,20 @@
             <ul class="exemplaires__alertes" aria-label="Prix à revoir">
               @for (a of alertesPrix(); track a.id) {
                 <li>
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 21h20L12 3z" /><path d="M12 10v5M12 18h.01" /></svg>
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 3 2 21h20L12 3z" />
+                    <path d="M12 10v5M12 18h.01" />
+                  </svg>
                   <span>{{ a.texte }}</span>
                 </li>
               }
@@ -373,7 +458,9 @@
             <button class="bouton bouton--second" type="button" (click)="fermerSuppression()">
               {{ texte.annuler }}
             </button>
-            <button class="bouton" type="button" (click)="supprimer()">{{ texte.confirmer }}</button>
+            <button class="bouton" type="button" (click)="supprimer()">
+              {{ texte.confirmer }}
+            </button>
           </div>
         }
       </dialog>

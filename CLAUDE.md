@@ -107,7 +107,8 @@ en un seul `writeBatch` avec `allowedUsers` et `collections` ([ADR 0024](docs/ad
 
 `collections/{collectionId}` : `name`, `members: { <uid>: "owner" | "editor" | "viewer" }`
 ([ADR 0017](docs/adr/0017-collections-et-membres.md)), `memberNames: { <uid>: nom affiché }`,
-`lastInvitation` (jeton de la dernière acceptation). Créée seulement par une invitation du
+`lastInvitation` (jeton de la dernière acceptation), `prixRelusLe?` (date du dernier passage
+complet des prix, [ADR 0048](docs/adr/0048-grosses-collections.md)). Créée seulement par une invitation du
 super-admin, rejointe par invitation ([ADR 0024](docs/adr/0024-invitations-par-lien.md)) ; le `owner`
 retire un membre, change son rôle, renomme ou supprime la collection (cartes comprises),
 un `editor` ou `viewer` la quitte ; pas de transfert de propriété ([ADR 0045](docs/adr/0045-gestion-des-collections.md)).
@@ -116,8 +117,8 @@ un `editor` ou `viewer` la quitte ; pas de transfert de propriété ([ADR 0045](
 quantité ; doublons permis, [ADR 0036](docs/adr/0036-exemplaires-en-lignes.md)) : `tcgdexId`, `setId`, `localId`, `name`, `imageUrl`,
 `variant` (`normal | reverse | holo | firstEdition`), `quantity`, `condition?` (grille Cardmarket,
 [ADR 0019](docs/adr/0019-modele-carte-collection.md)), `addedAt`,
-`estimatedPrice { eur, source: "cardmarket", fetchedAt } | null`,
+`estimatedPrice { eur, source: "cardmarket", fetchedAt } | null` (`fetchedAt` : relevé qui a fixé ce prix),
 `verifiedPrice? { eur, verifiedAt }`, `priceHistory: { eur, date }[]` (≤ 50, ajout si
-changement), `details? { category, rarity, types }` (recopiés de TCGdex, absent = à reprendre
+changement d'au moins 5 % et 0,10 €), `details? { category, rarity, types }` (recopiés de TCGdex, absent = à reprendre
 par le passage quotidien, [ADR 0034](docs/adr/0034-details-tcgdex-dans-la-carte.md)).
 Affichage : `verifiedPrice` prime sur `estimatedPrice`.

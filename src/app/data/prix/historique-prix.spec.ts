@@ -1,5 +1,5 @@
 import { MAX_PRICE_HISTORY, PricePoint } from '../cartes/collection-card.models';
-import { ajouterAuHistorique, enCentimes } from './historique-prix';
+import { ajouterAuHistorique, changementNotable, enCentimes } from './historique-prix';
 
 const jour = (n: number) => new Date(Date.UTC(2026, 0, 1 + n));
 const point = (eur: number, n: number): PricePoint => ({ eur, date: jour(n) });
@@ -37,7 +37,8 @@ describe('ajouterAuHistorique', () => {
   });
 
   it('enregistre un prix de 0 €, distinct de « pas de prix »', () => {
-    expect(ajouterAuHistorique([point(0.02, 0)], 0, jour(1)).at(-1)).toEqual(point(0, 1));
+    expect(ajouterAuHistorique([point(0.5, 0)], 0, jour(1)).at(-1)).toEqual(point(0, 1));
+    expect(ajouterAuHistorique([], 0, jour(1))).toEqual([point(0, 1)]);
   });
 
   it("ignore les écarts d'arrondi flottant sous le centime", () => {
@@ -46,9 +47,16 @@ describe('ajouterAuHistorique', () => {
     expect(ajouterAuHistorique([point(1.1, 0)], 1.1000000001, jour(1))).toHaveLength(1);
   });
 
-  it("détecte un changement d'un centime", () => {
-    expect(ajouterAuHistorique([point(0.3, 0)], 0.31, jour(1))).toHaveLength(2);
-    expect(ajouterAuHistorique([point(10.05, 0)], 10.04, jour(1))).toHaveLength(2);
+  it('ignore un changement sous 5 % ou sous 0,10 € (ADR 0048)', () => {
+    // 0,30 → 0,39 : +30 % mais 0,09 €.
+    expect(ajouterAuHistorique([point(0.3, 0)], 0.39, jour(1))).toHaveLength(1);
+    // 10 → 10,40 : 0,40 € mais 4 %.
+    expect(ajouterAuHistorique([point(10, 0)], 10.4, jour(1))).toHaveLength(1);
+  });
+
+  it('garde un changement d’au moins 5 % et 0,10 €, à la hausse comme à la baisse', () => {
+    expect(ajouterAuHistorique([point(0.3, 0)], 0.4, jour(1))).toHaveLength(2);
+    expect(ajouterAuHistorique([point(10, 0)], 9.5, jour(1))).toHaveLength(2);
   });
 
   it(`garde au plus ${MAX_PRICE_HISTORY} entrées en retirant les plus anciennes`, () => {
@@ -82,5 +90,20 @@ describe('enCentimes', () => {
     expect(enCentimes(0.1 + 0.2)).toBe(30);
     expect(enCentimes(19.99)).toBe(1999);
     expect(enCentimes(12.34)).toBe(1234);
+  });
+});
+
+describe('changementNotable', () => {
+  it('exige à la fois 5 % et 0,10 €', () => {
+    expect(changementNotable(2, 2.1)).toBe(true);
+    expect(changementNotable(2, 2.09)).toBe(false);
+    expect(changementNotable(100, 104.99)).toBe(false);
+    expect(changementNotable(100, 95)).toBe(true);
+    expect(changementNotable(0, 0.1)).toBe(true);
+    expect(changementNotable(0, 0.09)).toBe(false);
+  });
+
+  it('compare au centime, sans piège d’arrondi flottant', () => {
+    expect(changementNotable(0.2, 0.1 + 0.2)).toBe(true);
   });
 });

@@ -118,7 +118,7 @@ describe('FicheCartePage', () => {
 
     expect(TestBed.inject(TitreEnteteService).titre()).toBe('Dracaufeu-ex');
     expect(texte().replace(/\s/g, ' ')).toContain('312,43 €');
-    expect(texte()).toContain('Prix moyen sur Cardmarket, relevé le 15 décembre');
+    expect(texte()).toContain('Prix moyen sur Cardmarket, inchangé depuis le 15 décembre');
     const identite = [...el().querySelectorAll('.l-fiche__identite > *')].map((e) =>
       e.textContent?.trim(),
     );
@@ -163,8 +163,8 @@ describe('FicheCartePage', () => {
   const attendre = () => new Promise((fin) => setTimeout(fin, 0));
   /** Cases éditables d'une colonne (0 : version, 1 : état, 2 : quantité). */
   const cases = (colonne: number) =>
-    [...el().querySelectorAll('.exemplaires__ligne')].map(
-      (tr) => tr.querySelectorAll('td')[colonne].querySelector<HTMLButtonElement>('button')!,
+    [...el().querySelectorAll('.exemplaires__ligne')].map((tr) =>
+      tr.querySelectorAll('td')[colonne].querySelector<HTMLButtonElement>('button')!,
     );
   function toucher(b: HTMLButtonElement | undefined) {
     b?.click();
@@ -319,7 +319,10 @@ describe('FicheCartePage', () => {
   });
 
   it('ajoute une ligne d’une version déjà là, avec son prix et son historique', async () => {
-    const historique = [{ eur: 300, date: ajout }, { eur: 312.43, date: ajout }];
+    const historique = [
+      { eur: 300, date: ajout },
+      { eur: 312.43, date: ajout },
+    ];
     await recevoir([carte({ priceHistory: historique })]);
     toucher(bouton('+ Ajouter une version'));
     toucher(choix('+ Holo'));
@@ -347,7 +350,10 @@ describe('FicheCartePage', () => {
   });
 
   it('montre l’historique une seule fois par version', async () => {
-    const historique = [{ eur: 300, date: new Date(2026, 11, 1) }, { eur: 312.43, date: ajout }];
+    const historique = [
+      { eur: 300, date: new Date(2026, 11, 1) },
+      { eur: 312.43, date: ajout },
+    ];
     await recevoir([
       carte({ priceHistory: historique }),
       carte({ id: 'h2', priceHistory: historique, addedAt: new Date(2026, 11, 20) }),
@@ -391,7 +397,9 @@ describe('FicheCartePage', () => {
   describe('prix vérifié (E8-04)', () => {
     /** Bouton du prix, sous la version de la première ligne. */
     const casePrix = () =>
-      el().querySelector('.exemplaires__ligne')!.querySelector<HTMLButtonElement>('.exemplaires__case--prix')!;
+      el()
+        .querySelector('.exemplaires__ligne')!
+        .querySelector<HTMLButtonElement>('.exemplaires__case--prix')!;
     const champPrix = () => el().querySelector<HTMLInputElement>('.exemplaires__bloc input')!;
     function taper(valeur: string) {
       champPrix().value = valeur;
@@ -436,9 +444,9 @@ describe('FicheCartePage', () => {
       expect(lignesDuTableau()).toEqual([['Holo', '400,00 € l’une', 'À indiquer', '×1']]);
       toucher(casePrix());
       expect(champPrix().value).toBe('400,00');
-      const reprise = [...el().querySelectorAll<HTMLButtonElement>('.exemplaires__bloc button')].find(
-        (b) => b.textContent?.includes('Reprendre le prix de Cardmarket'),
-      );
+      const reprise = [
+        ...el().querySelectorAll<HTMLButtonElement>('.exemplaires__bloc button'),
+      ].find((b) => b.textContent?.includes('Reprendre le prix de Cardmarket'));
       expect(reprise?.textContent?.replace(/\s/g, ' ').trim()).toBe(
         'Reprendre le prix de Cardmarket (312,43 €)',
       );
@@ -464,10 +472,14 @@ describe('FicheCartePage', () => {
 
   describe('prix à revoir (E8-07)', () => {
     const alertes = () =>
-      [...el().querySelectorAll('.exemplaires__alertes li')].map((li) => li.textContent?.replace(/\s+/g, ' ').trim());
+      [...el().querySelectorAll('.exemplaires__alertes li')].map((li) =>
+        li.textContent?.replace(/\s+/g, ' ').trim(),
+      );
 
     it('prévient sous le tableau quand Cardmarket estime bien plus que le prix vérifié', async () => {
-      await recevoir([carte({ condition: 'nearMint', verifiedPrice: { eur: 150, verifiedAt: ajout } })]);
+      await recevoir([
+        carte({ condition: 'nearMint', verifiedPrice: { eur: 150, verifiedAt: ajout } }),
+      ]);
       expect(alertes()).toEqual([
         'Holo (Quasi neuve) : Cardmarket l’estime à 312,43 €, bien plus que ton prix (150,00 €). Regarde s’il a changé.',
       ]);
@@ -498,30 +510,35 @@ describe('FicheCartePage', () => {
       expect(badge()?.classList).not.toContain('badge-prix--ancien');
       expect(badge()?.getAttribute('aria-label')).toBe('Prix vérifié, voir la date');
       expect(bulle()?.hasAttribute('popover')).toBe(true);
-      expect(bulle()?.textContent?.trim()).toBe(`Prix vérifié le ${formaterDateLongue(verifieLe)}.`);
+      expect(bulle()?.textContent?.trim()).toBe(
+        `Prix vérifié le ${formaterDateLongue(verifieLe)}.`,
+      );
     });
 
     it('passe à l’orange quand le prix vérifié a plus de 3 mois', async () => {
       await recevoir([carte({ verifiedPrice: { eur: 400, verifiedAt: ilYa(4) } })]);
       expect(badge()?.classList).toContain('badge-prix--ancien');
-      expect(badge()?.getAttribute('aria-label')).toBe('Prix vérifié il y a longtemps, voir la date');
+      expect(badge()?.getAttribute('aria-label')).toBe(
+        'Prix vérifié il y a longtemps, voir la date',
+      );
       expect(bulle()?.textContent).toContain('Il a plus de 3 mois : regarde s’il a changé.');
     });
   });
 
   it('affiche l’erreur d’une écriture refusée', async () => {
-
     repository.modifier.mockRejectedValueOnce(new EcritureRefusee('Aucune collection ouverte.'));
     await recevoir([carte()]);
     toucher(cases(3)[0]);
     bouton('En ajouter un en Holo')?.click();
     await fixture.whenStable();
     fixture.detectChanges();
-    expect(el().querySelector('[role="alert"]')?.textContent).toContain('Aucune collection ouverte.');
+    expect(el().querySelector('[role="alert"]')?.textContent).toContain(
+      'Aucune collection ouverte.',
+    );
   });
 
   it('dit quand la carte n’est plus dans la collection', async () => {
     await recevoir([pikachu]);
-    expect(texte()).toContain('Cette carte n\'est plus dans ta collection');
+    expect(texte()).toContain("Cette carte n'est plus dans ta collection");
   });
 });

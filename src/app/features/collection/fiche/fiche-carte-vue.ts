@@ -69,7 +69,7 @@ export function prixFiche(carte: CollectionCard, maintenant: Date): PrixFiche {
   if (carte.estimatedPrice) {
     return {
       montant: formaterEuros(carte.estimatedPrice.eur),
-      source: `Prix moyen sur Cardmarket, relevé le ${formaterDate(carte.estimatedPrice.fetchedAt, maintenant)}`,
+      source: `Prix moyen sur Cardmarket, inchangé depuis le ${formaterDate(carte.estimatedPrice.fetchedAt, maintenant)}`,
     };
   }
   return { montant: null, source: 'Cardmarket n’a pas encore de prix pour cette carte.' };
@@ -142,7 +142,9 @@ export interface EcartPrix {
  * deux prix, ou sous l'un des seuils. Calcul au centime, pour qu'un écart pile au seuil
  * alerte malgré les arrondis des nombres à virgule.
  */
-export function ecartPrix(carte: Pick<CollectionCard, 'estimatedPrice' | 'verifiedPrice'>): EcartPrix | null {
+export function ecartPrix(
+  carte: Pick<CollectionCard, 'estimatedPrice' | 'verifiedPrice'>,
+): EcartPrix | null {
   if (!carte.estimatedPrice || !carte.verifiedPrice) return null;
   const estimation = carte.estimatedPrice.eur;
   const verifie = carte.verifiedPrice.eur;
@@ -298,8 +300,16 @@ export interface BadgePrix {
 export function prixVerifieAncien(verifieLe: Date, maintenant: Date): boolean {
   const mois = verifieLe.getMonth() + MOIS_AVANT_ANCIEN;
   const dernierJour = new Date(verifieLe.getFullYear(), mois + 1, 0).getDate();
-  const limite = new Date(verifieLe.getFullYear(), mois, Math.min(verifieLe.getDate(), dernierJour));
-  const aujourdHui = new Date(maintenant.getFullYear(), maintenant.getMonth(), maintenant.getDate());
+  const limite = new Date(
+    verifieLe.getFullYear(),
+    mois,
+    Math.min(verifieLe.getDate(), dernierJour),
+  );
+  const aujourdHui = new Date(
+    maintenant.getFullYear(),
+    maintenant.getMonth(),
+    maintenant.getDate(),
+  );
   return aujourdHui > limite;
 }
 
@@ -308,7 +318,9 @@ export function badgePrix(prix: VerifiedPrice, maintenant: Date): BadgePrix {
   const date = `Prix vérifié le ${formaterDateLongue(prix.verifiedAt)}.`;
   return {
     ancien,
-    bulle: ancien ? `${date} Il a plus de ${MOIS_AVANT_ANCIEN} mois : regarde s’il a changé.` : date,
+    bulle: ancien
+      ? `${date} Il a plus de ${MOIS_AVANT_ANCIEN} mois : regarde s’il a changé.`
+      : date,
   };
 }
 

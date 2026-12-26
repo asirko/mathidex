@@ -1,11 +1,5 @@
 import { TcgdexApiCard, TcgdexApiSet } from './tcgdex-api.types';
-import {
-  toCard,
-  toCardmarketPrices,
-  toSet,
-  toSetSummary,
-  toVariants,
-} from './tcgdex-mappers';
+import { toCard, toCardmarketPrices, toSet, toSetSummary, toVariants } from './tcgdex-mappers';
 
 /** Extraits réels de https://api.tcgdex.net/v2/fr (2026-12-20). */
 const SV01_001: TcgdexApiCard = {

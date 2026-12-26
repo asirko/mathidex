@@ -60,3 +60,21 @@ Passage quotidien des prix sur 5 000 lignes (chaque écriture relance un instant
 Le coût d'une écriture croît avec la taille de la collection : le passage croît comme N².
 Projection pour la tablette : 1 000 lignes ≈ 4 min, 10 000 ≈ 6 h, 15 000 ≈ 14 h,
 20 000 ≈ 26 h (le passage ne finit jamais dans la journée).
+
+## Après E10-02 à E10-06 (26/12/2026, tablette = processeur ×4)
+
+Même collection de 5 000 lignes, fausses fiches TCGdex dont le prix change pour presque
+toutes les cartes (pire cas : en vrai, seule une partie franchit 5 % et 0,10 €). La rotation
+laisse 3 355 lignes à écrire ce jour-là.
+
+| Lots | Durée du passage (côté tablette) | Fil principal bloqué | Plus long blocage |
+| --- | ---: | ---: | ---: |
+| 1 ligne (avant) | ≈ 1 h 40 projeté pour 5 000 lignes | 98 % | 1,2 s |
+| 500 lignes | ≈ 67 s par lot | ≈ 90 % | **≈ 60 s** |
+| 50 lignes (retenu) | **≈ 4 min 20** pour 3 355 lignes | 80 % | 3,2 s |
+
+Un lot de 500 lignes fige la tablette une minute : avec le cache persistant, le SDK
+Firestore range dans IndexedDB l'objet du lot entier une fois par écriture (coût en k²,
+vu dans une trace de performance). Le reste du coût d'un lot, c'est l'instantané complet
+qu'il déclenche (conversion, écran Collection) : E10-01, E10-07 et le `docChanges()`
+incrémental (E11-02) s'y attaquent.

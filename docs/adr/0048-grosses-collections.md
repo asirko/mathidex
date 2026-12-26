@@ -37,16 +37,21 @@ mesure, sur une tablette simulée (processeur ralenti ×4) :
   jour. Une ligne sans `details` est relue quel que soit le jour (ADR 0034).
 - **Une lecture TCGdex par version** (`tcgdexId` + `variant`), pas par ligne : toutes les
   lignes d'une version reçoivent le même prix (ADR 0036).
-- **« Relu aujourd'hui » rangé dans un seul document** `collections/{id}/suivi/prix`
-  (`relusLe`, date du dernier passage complet), écrit une fois à la fin du passage, au lieu
-  de la date de chaque ligne. Lisible par les membres, écrit par `owner` et `editor`. Il
-  remplace le test `fetchedAt` d'aujourd'hui de l'ADR 0025 ; la clé `localStorage` reste
-  pour ne pas relire le document à chaque retour sur l'app.
-- **Écritures par lots** (`writeBatch` de 500 au plus) : un instantané par lot, plus un par
-  ligne.
-- **Plafond de 5 000 écritures par passage** : au-delà, le passage s'arrête sans être
-  retenu et reprend au passage suivant. Garde-fou contre le quota, jamais atteint en temps
-  normal.
+- **« Relu aujourd'hui » rangé dans la collection** : champ `prixRelusLe` du document
+  `collections/{id}` (date du dernier passage complet), écrit une fois à la fin du passage,
+  au lieu de la date de chaque ligne. Écrit par `owner` et `editor` (règle
+  `marquePrixRelus`, ce champ seul) ; supprimé avec la collection. Il remplace le test
+  `fetchedAt` d'aujourd'hui de l'ADR 0025 ; la clé `localStorage` reste pour ne pas relire
+  la collection à chaque retour sur l'app. (Un sous-document `suivi/prix` était prévu : le
+  champ évite une règle de plus et le découpage des suppressions.)
+- **Écritures par lots de 50 lignes** (`writeBatch`) : un instantané par lot, plus un par
+  ligne. Pas plus de 50 : avec le cache persistant, le SDK Firestore range dans IndexedDB
+  l'objet du lot entier une fois par écriture, un lot de k lignes coûte donc k² (mesuré :
+  500 lignes figent la tablette 60 s d'un bloc).
+- **Plafond de 5 000 écritures par jour**, par collection et par appareil (compteur dans
+  `localStorage`) : au-delà, le passage s'arrête sans être retenu et reprend le lendemain.
+  Par jour et non par passage, car un passage se relance à chaque retour sur l'app.
+  Garde-fou contre le quota, jamais atteint en temps normal.
 
 ### Lecture et affichage
 
@@ -71,14 +76,14 @@ mesure, sur une tablette simulée (processeur ralenti ×4) :
 
 ## Conséquences
 
-- Écritures quotidiennes ramenées aux seules variations réelles, plus un document de
-  suivi : un passage de 10 000 lignes reste loin du quota.
+- Écritures quotidiennes ramenées aux seules variations réelles, plus la date du
+  passage : un passage de 10 000 lignes reste loin du quota.
 - Un passage n'est plus en N² : le nombre d'instantanés suit le nombre de lots.
 - Les cartes à moins de 1 € ont un prix qui peut avoir jusqu'à une semaine de retard, et
   un historique moins fin (seuil de 5 %). Sans effet visible sur la valeur totale.
 - `priceHistory` existant garde ses points au centime : seuls les nouveaux points suivent
   le seuil.
-- Règles Firestore et leurs tests à compléter pour `suivi/{doc}`.
+- Une règle de plus sur la collection (`marquePrixRelus`) et ses tests.
 - Le défilement virtuel complique un peu la grille (hauteur de rangée fixe, retour à la
   position après la fiche).
 - La suppression d'une collection de plus de 20 000 lignes dépasse le quota du jour : elle

@@ -121,11 +121,7 @@ describe('lignes d’une carte (ADR 0036)', () => {
   });
 
   it('donne l’exemplaire scanné à la plus ancienne ligne sans état', () => {
-    const lignes = [
-      ligne('bon', 1, { condition: 'good' }),
-      ligne('recent', 9),
-      ligne('ancien', 3),
-    ];
+    const lignes = [ligne('bon', 1, { condition: 'good' }), ligne('recent', 9), ligne('ancien', 3)];
     expect(ligneQuiRecoit(lignes)?.id).toBe('ancien');
   });
 
@@ -165,7 +161,11 @@ describe('lignes d’une carte (ADR 0036)', () => {
   });
 
   it('prépare un changement de version, avec ou sans sœur', () => {
-    const soeur = ligne('s', 1, { variant: 'holo', estimatedPrice: prix, priceHistory: historique });
+    const soeur = ligne('s', 1, {
+      variant: 'holo',
+      estimatedPrice: prix,
+      priceHistory: historique,
+    });
     expect(changementVersion('holo', soeur, null)).toEqual({
       variant: 'holo',
       estimatedPrice: prix,
@@ -181,9 +181,9 @@ describe('lignes d’une carte (ADR 0036)', () => {
   });
 
   it('écrit l’historique recopié à l’ajout', () => {
-    expect(preparerAjout({ ...pikachu, priceHistory: historique }, maintenant).priceHistory).toEqual(
-      historique,
-    );
+    expect(
+      preparerAjout({ ...pikachu, priceHistory: historique }, maintenant).priceHistory,
+    ).toEqual(historique);
   });
 });
 
@@ -210,6 +210,8 @@ describe('CollectionRepository', () => {
       creer: vi.fn(async () => 'nouvel-id'),
       incrementer: vi.fn(async () => undefined),
       majTcgdex: vi.fn(async () => undefined),
+      lirePrixRelusLe: vi.fn(async () => null),
+      noterPrixRelus: vi.fn(async () => undefined),
       modifier: vi.fn(async () => undefined),
       changerVersion: vi.fn(async () => undefined),
       supprimer: vi.fn(async () => undefined),
@@ -387,23 +389,42 @@ describe('CollectionRepository', () => {
 
     it('écrit l’estimation et l’historique dans la collection active', async () => {
       const repo = creer();
-      await repo.mettreAJourDepuisTcgdex('m', 'p1', prix);
-      expect(firestore.majTcgdex).toHaveBeenCalledWith('m', 'p1', prix);
+      await repo.mettreAJourDepuisTcgdex('m', [{ carteId: 'p1', champs: prix }]);
+      expect(firestore.majTcgdex).toHaveBeenCalledWith('m', [{ carteId: 'p1', champs: prix }]);
+    });
+
+    it('refuse un lot de plus de 500 lignes et n’envoie pas un lot vide', async () => {
+      const repo = creer();
+      const majs = Array.from({ length: 501 }, (_, i) => ({ carteId: `p${i}`, champs: prix }));
+      await expect(repo.mettreAJourDepuisTcgdex('m', majs)).rejects.toThrow(EcritureRefusee);
+      await repo.mettreAJourDepuisTcgdex('m', []);
+      expect(firestore.majTcgdex).not.toHaveBeenCalled();
     });
 
     it('n’écrit rien si la collection ouverte a changé depuis la lecture', async () => {
       const repo = creer();
       active.set({ id: 'z', name: 'Zoé', role: 'editor' });
-      await expect(repo.mettreAJourDepuisTcgdex('m', 'p1', prix)).rejects.toThrow(
-        'La collection ouverte a changé.',
-      );
+      await expect(
+        repo.mettreAJourDepuisTcgdex('m', [{ carteId: 'p1', champs: prix }]),
+      ).rejects.toThrow('La collection ouverte a changé.');
       expect(firestore.majTcgdex).not.toHaveBeenCalled();
+    });
+
+    it('note la date du passage dans la collection active seulement', async () => {
+      const repo = creer();
+      await repo.noterPrixRelus('m', maintenant);
+      expect(firestore.noterPrixRelus).toHaveBeenCalledWith('m', maintenant);
+      active.set({ id: 'z', name: 'Zoé', role: 'editor' });
+      await expect(repo.noterPrixRelus('m', maintenant)).rejects.toThrow(EcritureRefusee);
+      expect(firestore.noterPrixRelus).toHaveBeenCalledOnce();
     });
 
     it('n’écrit rien pour un lecteur', async () => {
       const repo = creer();
       active.set({ id: 'm', name: 'Mathis', role: 'viewer' });
-      await expect(repo.mettreAJourDepuisTcgdex('m', 'p1', prix)).rejects.toThrow(EcritureRefusee);
+      await expect(
+        repo.mettreAJourDepuisTcgdex('m', [{ carteId: 'p1', champs: prix }]),
+      ).rejects.toThrow(EcritureRefusee);
       expect(firestore.majTcgdex).not.toHaveBeenCalled();
     });
   });

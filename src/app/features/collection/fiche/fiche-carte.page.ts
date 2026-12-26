@@ -63,9 +63,7 @@ export type Edition =
   | { ligne: 'nouvelle'; champ: 'version' };
 
 type EtatCartes =
-  | { statut: 'chargement' }
-  | { statut: 'erreur' }
-  | { statut: 'pret'; cartes: CollectionCard[] };
+  { statut: 'chargement' } | { statut: 'erreur' } | { statut: 'pret'; cartes: CollectionCard[] };
 
 /**
  * Fiche d'une carte de la collection (E6-05, E6-08, maquette D-02 carte.html) : image,
@@ -305,7 +303,9 @@ export class FicheCartePage {
     this.erreur.set(null);
     try {
       const soeur = soeurDeVersion(carte.versions, variante, ligne.id);
-      const lu = soeur?.estimatedPrice ? null : (await this.lirePrix(carte.id, variante)).estimation;
+      const lu = soeur?.estimatedPrice
+        ? null
+        : (await this.lirePrix(carte.id, variante)).estimation;
       await this.repository.changerVersion(ligne.id, changementVersion(variante, soeur, lu));
     } catch (e) {
       this.signaler(e);

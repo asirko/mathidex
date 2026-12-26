@@ -162,7 +162,11 @@ describe('TcgdexService', () => {
 
     it('sert une série depuis le cache pendant 7 jours', async () => {
       const first = service.getSerie('sv');
-      (await expectRequest(`${TCGDEX_API_URL}/series/sv`)).flush({ id: 'sv', name: 'EV', sets: [] });
+      (await expectRequest(`${TCGDEX_API_URL}/series/sv`)).flush({
+        id: 'sv',
+        name: 'EV',
+        sets: [],
+      });
       await first;
 
       now += TCGDEX_TTL.series - 1;

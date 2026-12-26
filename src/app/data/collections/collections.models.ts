@@ -97,8 +97,7 @@ export function nomCollectionValide(saisie: string): string | null {
 
 /** Vrai si la saisie de confirmation reprend le nom de la collection (casse et espaces ignorés). */
 export function confirmeNom(saisie: string, nom: string): boolean {
-  const normaliser = (texte: string) =>
-    texte.trim().replace(/\s+/g, ' ').toLocaleLowerCase('fr');
+  const normaliser = (texte: string) => texte.trim().replace(/\s+/g, ' ').toLocaleLowerCase('fr');
   return normaliser(saisie) !== '' && normaliser(saisie) === normaliser(nom);
 }
 

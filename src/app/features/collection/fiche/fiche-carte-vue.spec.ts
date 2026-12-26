@@ -79,7 +79,7 @@ describe('prix de la fiche', () => {
   it('sinon l’estimation Cardmarket et sa date', () => {
     const prix = prixFiche(carte('a', { estimatedPrice: estimation(312.43) }), maintenant);
     expect(net(prix.montant)).toBe('312,43 €');
-    expect(prix.source).toBe('Prix moyen sur Cardmarket, relevé le 15 décembre');
+    expect(prix.source).toBe('Prix moyen sur Cardmarket, inchangé depuis le 15 décembre');
   });
 
   it('dit quand il n’y a pas de prix', () => {
@@ -137,7 +137,11 @@ describe('rang de prix', () => {
     carte('b', { tcgdexId: 'b', estimatedPrice: estimation(20) }),
     carte('c', { tcgdexId: 'c', estimatedPrice: estimation(20) }),
     carte('d', { tcgdexId: 'd' }),
-    carte('e', { tcgdexId: 'e', estimatedPrice: estimation(5), verifiedPrice: { eur: 80, verifiedAt: maintenant } }),
+    carte('e', {
+      tcgdexId: 'e',
+      estimatedPrice: estimation(5),
+      verifiedPrice: { eur: 80, verifiedAt: maintenant },
+    }),
     carte('b_reverse', { tcgdexId: 'b', variant: 'reverse', estimatedPrice: estimation(1) }),
   ]);
 
@@ -194,31 +198,35 @@ describe('historiques par version (ADR 0036)', () => {
       ['normal', 'Normale', 2],
       ['holo', 'Holo', 2],
     ]);
-    expect(historiques[1].lignes[0].montant).toBe(historiqueFiche(lignes[1], maintenant)[0].montant);
+    expect(historiques[1].lignes[0].montant).toBe(
+      historiqueFiche(lignes[1], maintenant)[0].montant,
+    );
   });
 
   it('ne montre pas un prix qui n’a jamais changé', () => {
-    expect(historiquesParVersion([carte('h', { priceHistory: [point(3, 1)] })], maintenant)).toEqual(
-      [],
-    );
+    expect(
+      historiquesParVersion([carte('h', { priceHistory: [point(3, 1)] })], maintenant),
+    ).toEqual([]);
   });
 });
 
 describe('textes de confirmation', () => {
   it('rassure l’enfant avant de retirer une carte', () => {
-    expect(texteSuppression({ name: 'Pikachu', quantity: 1, variant: 'normal' }, true)).toMatchObject({
+    expect(
+      texteSuppression({ name: 'Pikachu', quantity: 1, variant: 'normal' }, true),
+    ).toMatchObject({
       titre: 'Retirer Pikachu ?',
       texte: expect.stringContaining('Elle disparaîtra de ta collection.'),
     });
-    expect(texteSuppression({ name: 'Pikachu', quantity: 3, variant: 'normal' }, true).texte).toContain(
-      'Tes 3 exemplaires disparaîtront',
-    );
+    expect(
+      texteSuppression({ name: 'Pikachu', quantity: 3, variant: 'normal' }, true).texte,
+    ).toContain('Tes 3 exemplaires disparaîtront');
   });
 
   it('nomme la version quand la carte en a d’autres', () => {
-    expect(texteSuppression({ name: 'Pikachu', quantity: 1, variant: 'reverse' }, false).titre).toBe(
-      'Retirer Pikachu en Reverse ?',
-    );
+    expect(
+      texteSuppression({ name: 'Pikachu', quantity: 1, variant: 'reverse' }, false).titre,
+    ).toBe('Retirer Pikachu en Reverse ?');
   });
 });
 
@@ -263,15 +271,27 @@ describe('saisie du prix vérifié (E8-04)', () => {
   });
 
   it('refuse ce qui n’est pas un prix positif d’au plus deux décimales sous le plafond', () => {
-    for (const texte of ['', '   ', '0', '0,00', '-3', '12,345', '1,2,3', 'abc', '12a', ',5', '1001']) {
+    for (const texte of [
+      '',
+      '   ',
+      '0',
+      '0,00',
+      '-3',
+      '12,345',
+      '1,2,3',
+      'abc',
+      '12a',
+      ',5',
+      '1001',
+    ]) {
       expect(lirePrixSaisi(texte, 1000), texte).toBeNull();
     }
   });
 
   it('part du prix vérifié de la ligne, sinon d’une saisie vide', () => {
-    expect(saisieInitiale(carte('a', { verifiedPrice: { eur: 12.5, verifiedAt: maintenant } }))).toBe(
-      '12,50',
-    );
+    expect(
+      saisieInitiale(carte('a', { verifiedPrice: { eur: 12.5, verifiedAt: maintenant } })),
+    ).toBe('12,50');
     expect(saisieInitiale(carte('a'))).toBe('');
   });
 
@@ -305,24 +325,32 @@ describe('prixVerifieAncien (E8-06)', () => {
 
 describe('badgePrix (E8-06)', () => {
   it('donne la date du prix vérifié dans la bulle', () => {
-    expect(badgePrix({ eur: 4, verifiedAt: new Date(2026, 11, 1) }, new Date(2026, 11, 26))).toEqual({
+    expect(
+      badgePrix({ eur: 4, verifiedAt: new Date(2026, 11, 1) }, new Date(2026, 11, 26)),
+    ).toEqual({
       ancien: false,
       bulle: 'Prix vérifié le 1er décembre 2026.',
     });
   });
 
   it('conseille de revoir un prix vérifié ancien', () => {
-    expect(badgePrix({ eur: 4, verifiedAt: new Date(2026, 7, 3) }, new Date(2026, 11, 26))).toEqual({
-      ancien: true,
-      bulle: 'Prix vérifié le 3 août 2026. Il a plus de 3 mois : regarde s’il a changé.',
-    });
+    expect(badgePrix({ eur: 4, verifiedAt: new Date(2026, 7, 3) }, new Date(2026, 11, 26))).toEqual(
+      {
+        ancien: true,
+        bulle: 'Prix vérifié le 3 août 2026. Il a plus de 3 mois : regarde s’il a changé.',
+      },
+    );
   });
 });
 
 describe('ecartPrix (E8-07)', () => {
   const prix = (estime: number | null, verifie: number | null) => ({
-    estimatedPrice: estime === null ? null : { eur: estime, source: 'cardmarket' as const, fetchedAt: new Date(2026, 11, 1) },
-    verifiedPrice: verifie === null ? undefined : { eur: verifie, verifiedAt: new Date(2026, 11, 1) },
+    estimatedPrice:
+      estime === null
+        ? null
+        : { eur: estime, source: 'cardmarket' as const, fetchedAt: new Date(2026, 11, 1) },
+    verifiedPrice:
+      verifie === null ? undefined : { eur: verifie, verifiedAt: new Date(2026, 11, 1) },
   });
 
   it('alerte quand l’estimation dépasse de 50 % et de 2 € le prix vérifié', () => {
@@ -347,7 +375,12 @@ describe('ecartPrix (E8-07)', () => {
   });
 
   it('rédige le message de la ligne', () => {
-    expect(texteEcartPrix('Holo (Quasi neuve)', { sens: 'plus', estimation: 16, verifie: 10 }).replace(/\s/g, ' ')).toBe(
+    expect(
+      texteEcartPrix('Holo (Quasi neuve)', { sens: 'plus', estimation: 16, verifie: 10 }).replace(
+        /\s/g,
+        ' ',
+      ),
+    ).toBe(
       'Holo (Quasi neuve) : Cardmarket l’estime à 16,00 €, bien plus que ton prix (10,00 €). Regarde s’il a changé.',
     );
   });

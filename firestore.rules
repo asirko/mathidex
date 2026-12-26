@@ -166,6 +166,15 @@ service cloud.firestore {
         && isShortString(request.resource.data.name);
     }
 
+    // Fin du passage quotidien des prix (ADR 0048) : un owner ou un editor note la date du
+    // passage complet, rien d'autre.
+    function marquePrixRelus() {
+      return isAllowed()
+        && canEdit(resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys() == ['prixRelusLe'].toSet()
+        && request.resource.data.prixRelusLe is timestamp;
+    }
+
     // Départ d'un editor ou d'un viewer (ADR 0045) : sa propre clé retirée de `members` (et de
     // `memberNames` si elle y figure), rien d'autre. Le owner ne quitte pas : il supprime.
     function leaves() {
@@ -275,7 +284,7 @@ service cloud.firestore {
       allow get, list: if isAllowed() && isMember(resource.data);
       allow create: if createsAsOwner(collectionId);
       allow update: if joinsAsMember(collectionId) || removesOneMember() || changesOneRole()
-        || renames() || leaves();
+        || renames() || leaves() || marquePrixRelus();
       // Suppression par le owner (ADR 0045) : l'app efface d'abord les cartes, la collection
       // part dans le dernier lot (get() y voit encore la collection pour les cartes du lot).
       allow delete: if isAllowed() && roleIn(resource.data) == 'owner';

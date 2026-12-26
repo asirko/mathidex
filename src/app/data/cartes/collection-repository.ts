@@ -55,8 +55,7 @@ function texteValide(valeur: unknown): boolean {
  * version (`lignes`, des plus anciennes aux plus récentes) et rien n'est écrit.
  */
 export type ResultatAjout =
-  | { statut: 'ajoutee'; id: string }
-  | { statut: 'dejaPresente'; lignes: CollectionCard[] };
+  { statut: 'ajoutee'; id: string } | { statut: 'dejaPresente'; lignes: CollectionCard[] };
 
 /** Lignes de la plus ancienne à la plus récente (à égalité, par id : ordre stable). */
 export function parAnciennete(lignes: readonly CollectionCard[]): CollectionCard[] {
@@ -246,8 +245,15 @@ export interface CartesFirestore {
   creer(collectionId: string, donnees: CollectionCardData): Promise<string>;
   /** Ajoute `n` à la quantité, sans lire le document (`increment`). */
   incrementer(collectionId: string, carteId: string, n: number): Promise<void>;
-  /** Réécrit les champs lus sur TCGdex d'une carte existante (échoue si elle n'existe plus). */
-  majTcgdex(collectionId: string, carteId: string, champs: ChampsTcgdex): Promise<void>;
+  /**
+   * Réécrit en un seul lot (`writeBatch`) les champs lus sur TCGdex de lignes existantes
+   * (échoue en entier si l'une n'existe plus) : un seul instantané local pour tout le lot.
+   */
+  majTcgdex(collectionId: string, majs: readonly MajTcgdex[]): Promise<void>;
+  /** Date du dernier passage complet des prix (`prixRelusLe` de la collection), ou `null`. */
+  lirePrixRelusLe(collectionId: string): Promise<Date | null>;
+  /** Note la date d'un passage complet des prix dans la collection (ADR 0048). */
+  noterPrixRelus(collectionId: string, date: Date): Promise<void>;
   /**
    * Modifie la quantité, l'état ou le prix vérifié (`condition: null` et
    * `verifiedPrice: null` retirent le champ).
@@ -266,6 +272,15 @@ export type ChampsTcgdex = Partial<
   Pick<CollectionCardData, 'estimatedPrice' | 'priceHistory' | 'details'>
 >;
 
+/** Champs TCGdex à réécrire sur une ligne. */
+export interface MajTcgdex {
+  carteId: string;
+  champs: ChampsTcgdex;
+}
+
+/** Nombre maximal d'écritures d'un lot Firestore (`writeBatch`). */
+export const LOT_MAX = 500;
+
 export const CARTES_FIRESTORE = new InjectionToken<CartesFirestore>('CARTES_FIRESTORE', {
   providedIn: 'root',
   // Firestore chargé à la demande (ADR 0026) : l'adaptateur vit dans `cartes.firebase.ts`.
@@ -281,8 +296,10 @@ export const CARTES_FIRESTORE = new InjectionToken<CartesFirestore>('CARTES_FIRE
       creer: async (collectionId, donnees) => (await api()).creer(collectionId, donnees),
       incrementer: async (collectionId, carteId, n) =>
         (await api()).incrementer(collectionId, carteId, n),
-      majTcgdex: async (collectionId, carteId, champs) =>
-        (await api()).majTcgdex(collectionId, carteId, champs),
+      majTcgdex: async (collectionId, majs) => (await api()).majTcgdex(collectionId, majs),
+      lirePrixRelusLe: async (collectionId) => (await api()).lirePrixRelusLe(collectionId),
+      noterPrixRelus: async (collectionId, date) =>
+        (await api()).noterPrixRelus(collectionId, date),
       modifier: async (collectionId, carteId, champs) =>
         (await api()).modifier(collectionId, carteId, champs),
       changerVersion: async (collectionId, carteId, champs) =>
@@ -344,7 +361,10 @@ export class CollectionRepository {
   ): Promise<void> {
     const cible = ligneQuiRecoit(lignes);
     if (cible) return this.incrementerQuantite(cible.id, 1);
-    await this.creerLigne(avecPrixDeLaSoeur(carte, soeurDeVersion(lignes, carte.variant)), maintenant);
+    await this.creerLigne(
+      avecPrixDeLaSoeur(carte, soeurDeVersion(lignes, carte.variant)),
+      maintenant,
+    );
   }
 
   /** Crée une ligne, sans chercher de doublon (fiche : « Ajouter une version »). */
@@ -368,19 +388,31 @@ export class CollectionRepository {
   }
 
   /**
-   * Réécrit ce qui vient de TCGdex : prix et historique (E8-03), détails (ADR 0034).
-   * `collectionId` est la collection dont la carte a été lue : si ce n'est plus la
-   * collection active (l'enfant en a changé entre-temps), rien n'est écrit.
+   * Réécrit ce qui vient de TCGdex : prix et historique (E8-03), détails (ADR 0034), pour
+   * au plus `LOT_MAX` lignes en un seul lot (ADR 0048). `collectionId` est la collection
+   * dont les cartes ont été lues : si ce n'est plus la collection active (l'enfant en a
+   * changé entre-temps), rien n'est écrit.
    */
-  async mettreAJourDepuisTcgdex(
-    collectionId: string,
-    carteId: string,
-    champs: ChampsTcgdex,
-  ): Promise<void> {
+  async mettreAJourDepuisTcgdex(collectionId: string, majs: readonly MajTcgdex[]): Promise<void> {
     if (this.collectionModifiable() !== collectionId) {
       throw new EcritureRefusee('La collection ouverte a changé.');
     }
-    return this.firestore.majTcgdex(collectionId, carteId, champs);
+    if (majs.length > LOT_MAX) throw new EcritureRefusee(`Au plus ${LOT_MAX} cartes par lot.`);
+    if (majs.length === 0) return;
+    return this.firestore.majTcgdex(collectionId, majs);
+  }
+
+  /** Date du dernier passage complet des prix de la collection, sur n'importe quel appareil. */
+  prixRelusLe(collectionId: string): Promise<Date | null> {
+    return this.firestore.lirePrixRelusLe(collectionId);
+  }
+
+  /** Note qu'un passage complet des prix a abouti (ADR 0048) ; refusé hors collection active. */
+  async noterPrixRelus(collectionId: string, date: Date): Promise<void> {
+    if (this.collectionModifiable() !== collectionId) {
+      throw new EcritureRefusee('La collection ouverte a changé.');
+    }
+    return this.firestore.noterPrixRelus(collectionId, date);
   }
 
   /** Modifie la quantité, l'état ou le prix vérifié d'une carte de la collection active. */

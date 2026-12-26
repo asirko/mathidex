@@ -96,9 +96,8 @@ describe('CollectionsService', () => {
 
   it('partage une lecture en cours pour le même utilisateur, relit ensuite', async () => {
     let repondre!: (docs: unknown[]) => void;
-    const lireMesCollections = vi.fn(
-      (uid: string) =>
-        uid === 'moi' ? new Promise<unknown[]>((r) => (repondre = r)) : Promise.resolve([]),
+    const lireMesCollections = vi.fn((uid: string) =>
+      uid === 'moi' ? new Promise<unknown[]>((r) => (repondre = r)) : Promise.resolve([]),
     );
     TestBed.configureTestingModule({
       providers: [{ provide: COLLECTIONS_FIRESTORE, useValue: { lireMesCollections } }],

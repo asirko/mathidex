@@ -8,7 +8,14 @@ import { CollectionCard, DetailsCarte, EstimatedPrice } from '../cartes/collecti
 import { CollectionRepository, EcritureRefusee } from '../cartes/collection-repository';
 import { CollectionPartagee } from '../collections/collections.models';
 import { PrixEstimeService } from './prix-estime.service';
-import { RafraichissementPrixService, cleDernierPassage } from './rafraichissement-prix.service';
+import { versionARelire } from './rafraichissement-prix';
+import {
+  PLAFOND_ECRITURES,
+  RafraichissementPrixService,
+  TAILLE_LOT,
+  cleDernierPassage,
+  cleEcrituresDuJour,
+} from './rafraichissement-prix.service';
 
 const HIER = new Date(2026, 11, 22, 18);
 const MATIN = new Date(2026, 11, 23, 8);
@@ -54,6 +61,8 @@ describe('RafraichissementPrixService', () => {
   let cartes: CollectionCard[];
   let ecouter: ReturnType<typeof vi.fn>;
   let mettreAJourDepuisTcgdex: ReturnType<typeof vi.fn>;
+  let prixRelusLe: ReturnType<typeof vi.fn>;
+  let noterPrixRelus: ReturnType<typeof vi.fn>;
   let estimer: Mock<
     (id: string, variant: string, maintenant: Date) => Promise<EstimatedPrice | null>
   >;
@@ -63,9 +72,12 @@ describe('RafraichissementPrixService', () => {
   beforeEach(() => {
     localStorage.clear();
     active = signal<CollectionPartagee | null>(mathis);
-    cartes = [carte('base1-1', estimation(2, HIER)), carte('base1-2', estimation(5, MATIN))];
+    // base1-2 vaut déjà 3 € : la nouvelle lecture (3 €) ne change pas son prix.
+    cartes = [carte('base1-1', estimation(2, HIER)), carte('base1-2', estimation(3, MATIN))];
     ecouter = vi.fn(() => of(cartes));
     mettreAJourDepuisTcgdex = vi.fn(async () => undefined);
+    prixRelusLe = vi.fn(async (): Promise<Date | null> => null);
+    noterPrixRelus = vi.fn(async () => undefined);
     estimer = vi.fn(async (_id: string, _variant: string, maintenant: Date) =>
       estimation(3, maintenant),
     );
@@ -86,30 +98,57 @@ describe('RafraichissementPrixService', () => {
             },
           },
         },
-        { provide: CollectionRepository, useValue: { ecouter, mettreAJourDepuisTcgdex } },
+        {
+          provide: CollectionRepository,
+          useValue: { ecouter, mettreAJourDepuisTcgdex, prixRelusLe, noterPrixRelus },
+        },
         { provide: PrixEstimeService, useValue: { lire } },
       ],
     });
     service = TestBed.inject(RafraichissementPrixService);
   });
 
-  it('relit seulement les cartes pas lues aujourd’hui et écrit leur nouveau prix', async () => {
+  afterEach(() => localStorage.clear());
+
+  it('relit toutes les cartes et n’écrit que les prix qui changent', async () => {
     await expect(service.rafraichir('m', SOIR)).resolves.toEqual({
       statut: 'termine',
-      relues: 1,
+      relues: 2,
       ecrites: 1,
       echecs: 0,
     });
     expect(ecouter).toHaveBeenCalledWith('m');
-    expect(estimer).toHaveBeenCalledExactlyOnceWith('base1-1', 'normal', SOIR);
-    expect(mettreAJourDepuisTcgdex).toHaveBeenCalledWith('m', 'base1-1_normal', {
-      estimatedPrice: estimation(3, SOIR),
-      priceHistory: [
-        { eur: 2, date: HIER },
-        { eur: 3, date: SOIR },
-      ],
-    });
+    expect(estimer).toHaveBeenCalledTimes(2);
+    expect(mettreAJourDepuisTcgdex).toHaveBeenCalledWith('m', [
+      {
+        carteId: 'base1-1_normal',
+        champs: {
+          estimatedPrice: estimation(3, SOIR),
+          priceHistory: [
+            { eur: 2, date: HIER },
+            { eur: 3, date: SOIR },
+          ],
+        },
+      },
+    ]);
+    expect(noterPrixRelus).toHaveBeenCalledExactlyOnceWith('m', SOIR);
     expect(localStorage.getItem(cleDernierPassage('m'))).toBe(SOIR.toISOString());
+  });
+
+  it('ne relit rien si un autre appareil a fini le passage aujourd’hui', async () => {
+    prixRelusLe.mockResolvedValue(MATIN);
+
+    await expect(service.rafraichir('m', SOIR)).resolves.toEqual({ statut: 'inutile' });
+    expect(ecouter).not.toHaveBeenCalled();
+    expect(noterPrixRelus).not.toHaveBeenCalled();
+    expect(localStorage.getItem(cleDernierPassage('m'))).toBe(SOIR.toISOString());
+  });
+
+  it('ne retient pas le passage si sa date n’a pas pu être notée', async () => {
+    noterPrixRelus.mockRejectedValueOnce(new Error('hors ligne'));
+
+    await expect(service.rafraichir('m', SOIR)).resolves.toMatchObject({ echecs: 1 });
+    expect(localStorage.getItem(cleDernierPassage('m'))).toBeNull();
   });
 
   it('ne repasse pas le même jour, mais repasse le lendemain', async () => {
@@ -126,8 +165,12 @@ describe('RafraichissementPrixService', () => {
   it('n’écrit rien pour une carte toujours sans prix', async () => {
     cartes = [carte('base1-4', null)];
     estimer.mockResolvedValue(null);
+    // Une version sans prix n'est relue qu'un jour sur sept : on prend le sien.
+    const sonJour = Array.from({ length: 7 }, (_, i) => new Date(2026, 11, 23 + i, 8)).find(
+      (jour) => versionARelire(cartes, jour),
+    );
 
-    await expect(service.rafraichir('m', MATIN)).resolves.toEqual({
+    await expect(service.rafraichir('m', sonJour)).resolves.toEqual({
       statut: 'termine',
       relues: 1,
       ecrites: 0,
@@ -136,8 +179,8 @@ describe('RafraichissementPrixService', () => {
     expect(mettreAJourDepuisTcgdex).not.toHaveBeenCalled();
   });
 
-  it('recopie les détails des cartes qui n’en ont pas, même avec un prix du jour', async () => {
-    cartes = [carte('base1-2', estimation(5, MATIN), null)];
+  it('recopie les détails des cartes qui n’en ont pas, même avec un prix inchangé', async () => {
+    cartes = [carte('base1-2', estimation(3, MATIN), null)];
 
     await expect(service.rafraichir('m', SOIR)).resolves.toEqual({
       statut: 'termine',
@@ -146,9 +189,64 @@ describe('RafraichissementPrixService', () => {
       echecs: 0,
     });
     expect(lire).toHaveBeenCalledExactlyOnceWith('base1-2', 'normal', SOIR);
-    expect(mettreAJourDepuisTcgdex).toHaveBeenCalledExactlyOnceWith('m', 'base1-2_normal', {
-      details: FEU,
+    expect(mettreAJourDepuisTcgdex).toHaveBeenCalledExactlyOnceWith('m', [
+      { carteId: 'base1-2_normal', champs: { details: FEU } },
+    ]);
+  });
+
+  it('lit une seule fois la fiche d’une version et écrit ses lignes dans le même lot', async () => {
+    const etat = { ...carte('base1-1', estimation(2, HIER)), id: 'ligne-etat' };
+    cartes = [carte('base1-1', estimation(2, HIER)), etat];
+
+    await expect(service.rafraichir('m', SOIR)).resolves.toMatchObject({ relues: 2, ecrites: 2 });
+    expect(lire).toHaveBeenCalledExactlyOnceWith('base1-1', 'normal', SOIR);
+    expect(mettreAJourDepuisTcgdex).toHaveBeenCalledOnce();
+    expect(
+      mettreAJourDepuisTcgdex.mock.calls[0][1].map((m: { carteId: string }) => m.carteId),
+    ).toEqual(['base1-1_normal', 'ligne-etat']);
+  });
+
+  it(`écrit par lots de ${TAILLE_LOT} lignes au plus`, async () => {
+    cartes = Array.from({ length: TAILLE_LOT + 1 }, (_, i) =>
+      carte(`base1-${i}`, estimation(2, HIER)),
+    );
+
+    await expect(service.rafraichir('m', SOIR)).resolves.toMatchObject({
+      ecrites: TAILLE_LOT + 1,
+      echecs: 0,
     });
+    expect(mettreAJourDepuisTcgdex.mock.calls.map((appel) => appel[1].length)).toEqual([
+      TAILLE_LOT,
+      1,
+    ]);
+  });
+
+  it('s’arrête au plafond d’écritures du jour, sans retenir le passage', async () => {
+    cartes = Array.from({ length: PLAFOND_ECRITURES + 10 }, (_, i) =>
+      carte(`base1-${i}`, estimation(2, HIER)),
+    );
+
+    await expect(service.rafraichir('m', MATIN)).resolves.toEqual({
+      statut: 'plafond',
+      ecrites: PLAFOND_ECRITURES,
+      echecs: 0,
+    });
+    expect(noterPrixRelus).not.toHaveBeenCalled();
+    expect(localStorage.getItem(cleDernierPassage('m'))).toBeNull();
+
+    // Même jour : plus rien n'est écrit ; le lendemain, le compteur repart de zéro (les
+    // cartes du test n'ont pas reçu leurs écritures : elles changent encore toutes).
+    mettreAJourDepuisTcgdex.mockClear();
+    await expect(service.rafraichir('m', SOIR)).resolves.toEqual({
+      statut: 'plafond',
+      ecrites: 0,
+      echecs: 0,
+    });
+    expect(mettreAJourDepuisTcgdex).not.toHaveBeenCalled();
+    await expect(service.rafraichir('m', LENDEMAIN)).resolves.toMatchObject({
+      ecrites: PLAFOND_ECRITURES,
+    });
+    expect(JSON.parse(localStorage.getItem(cleEcrituresDuJour('m'))!).n).toBe(PLAFOND_ECRITURES);
   });
 
   it('ne fait rien pour un lecteur', async () => {
@@ -165,7 +263,7 @@ describe('RafraichissementPrixService', () => {
   });
 
   it('continue après une erreur de lecture du prix et reprendra plus tard', async () => {
-    cartes = [carte('base1-1', null), carte('base1-2', null)];
+    cartes = [carte('base1-1', estimation(2, HIER)), carte('base1-2', estimation(2, HIER))];
     estimer.mockRejectedValueOnce(new Error('hors ligne'));
 
     await expect(service.rafraichir('m', MATIN)).resolves.toEqual({
@@ -185,7 +283,7 @@ describe('RafraichissementPrixService', () => {
   });
 
   it('s’arrête si l’enfant change de collection pendant le passage', async () => {
-    cartes = [carte('base1-1', null), carte('base1-2', null)];
+    cartes = [carte('base1-1', estimation(2, HIER)), carte('base1-2', estimation(2, HIER))];
     estimer.mockImplementationOnce(async () => {
       active.set({ id: 'z', name: 'Zoé', role: 'owner' });
       return estimation(3, MATIN);
@@ -227,6 +325,6 @@ describe('RafraichissementPrixService', () => {
 
     active.set(mathis);
     TestBed.tick();
-    expect(ecouter).toHaveBeenCalledWith('m');
+    await vi.waitFor(() => expect(ecouter).toHaveBeenCalledWith('m'));
   });
 });

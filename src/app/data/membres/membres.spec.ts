@@ -61,9 +61,9 @@ describe('versMembres', () => {
   });
 
   it('ignore les rôles inconnus et les documents mal formés', () => {
-    expect(versMembres({ members: { a: 'admin', b: 3, c: 'viewer' } }, 'x').map((m) => m.uid)).toEqual(
-      ['c'],
-    );
+    expect(
+      versMembres({ members: { a: 'admin', b: 3, c: 'viewer' } }, 'x').map((m) => m.uid),
+    ).toEqual(['c']);
     expect(versMembres(null, 'x')).toEqual([]);
     expect(versMembres({ members: 'owner' }, 'x')).toEqual([]);
     expect(versMembres({}, 'x')).toEqual([]);

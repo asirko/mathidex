@@ -5,6 +5,7 @@ import {
   deleteDoc,
   deleteField,
   doc,
+  getDoc,
   getDocs,
   increment,
   onSnapshot,
@@ -13,8 +14,10 @@ import {
   setDoc,
   updateDoc,
   where,
+  writeBatch,
 } from '@angular/fire/firestore';
 
+import { versDate } from './collection-card.models';
 import type { CartesFirestore } from './collection-repository';
 
 /** Adaptateur Firestore de `collections/{id}/cards`, importé à la demande (ADR 0026). */
@@ -48,8 +51,18 @@ export function cartesFirestore(): CartesFirestore {
     },
     incrementer: (collectionId, carteId, n) =>
       updateDoc(doc(cartes(collectionId), carteId), { quantity: increment(n) }),
-    majTcgdex: (collectionId, carteId, champs) =>
-      updateDoc(doc(cartes(collectionId), carteId), { ...champs }),
+    majTcgdex: (collectionId, majs) => {
+      const lot = writeBatch(firestore);
+      for (const { carteId, champs } of majs)
+        lot.update(doc(cartes(collectionId), carteId), { ...champs });
+      return lot.commit();
+    },
+    lirePrixRelusLe: async (collectionId) => {
+      const snap = await getDoc(doc(firestore, 'collections', collectionId));
+      return versDate(snap.get('prixRelusLe'));
+    },
+    noterPrixRelus: (collectionId, date) =>
+      updateDoc(doc(firestore, 'collections', collectionId), { prixRelusLe: date }),
     modifier: (collectionId, carteId, { quantity, condition, verifiedPrice }) =>
       updateDoc(doc(cartes(collectionId), carteId), {
         ...(quantity !== undefined && { quantity }),

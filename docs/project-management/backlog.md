@@ -264,11 +264,11 @@ Le Trésor (E9) tient seul son budget de performances ([ADR 0047](../adr/0047-ec
 | ID | Tâche | Dépend de | Statut |
 | --- | --- | --- | --- |
 | E10-01 | Une seule écoute de la collection active, partagée par les écrans ; la fiche ne lit que ses lignes ; une écoute en erreur affiche l'erreur, pas « Aucune carte pour l'instant » | — | ⬜ |
-| E10-02 | Passage des prix par lots (`writeBatch` ≤ 500) et une seule lecture TCGdex par version | — | ⬜ |
-| E10-03 | N'écrire que si le prix change d'au moins 5 % et 0,10 € (même règle pour `priceHistory`) ; fiche « inchangé depuis le … » — fonctions pures testées | E10-02 | ⬜ |
-| E10-04 | Document `collections/{id}/suivi/prix` (`relusLe`) à la place de la date de chaque ligne ; règles Firestore et tests de règles | E10-03 | ⬜ |
-| E10-05 | Rotation : versions à moins de 1 € ou sans prix relues une fois par semaine (hachage modulo 7) ; lignes sans `details` toujours relues | E10-04 | ⬜ |
-| E10-06 | Plafond de 5 000 écritures par passage, passage non retenu au-delà | E10-02 | ⬜ |
+| E10-02 | Passage des prix par lots (`writeBatch` de 50 lignes) et une seule lecture TCGdex par version | — | ✅ |
+| E10-03 | N'écrire que si le prix change d'au moins 5 % et 0,10 € (même règle pour `priceHistory`) ; fiche « inchangé depuis le … » — fonctions pures testées | E10-02 | ✅ |
+| E10-04 | Champ `prixRelusLe` de la collection à la place de la date de chaque ligne ; règle `marquePrixRelus` et tests de règles | E10-03 | ✅ |
+| E10-05 | Rotation : versions à moins de 1 € ou sans prix relues une fois par semaine (hachage modulo 7) ; lignes sans `details` toujours relues | E10-04 | ✅ |
+| E10-06 | Plafond de 5 000 écritures par jour et par appareil, passage non retenu au-delà | E10-02 | ✅ |
 | E10-07 | Grille Collection en défilement virtuel (CDK) : rangées selon le nombre de colonnes (portrait, paysage, téléphone), retour à la position après la fiche | — | ⬜ |
 | E10-08 | Retirer `Math.max(...prix)` de l'écran Collection ; vérifier que le cache Firestore persistant (40 Mo par défaut) garde 15 000 lignes, l'agrandir sinon | — | ⬜ |
 | E10-09 | Relancer le banc de volumétrie et noter les résultats ; objectif tablette ×4 à 9 000 lignes : grille visible en moins de 3 s, aucune tâche de plus de 200 ms pendant le passage | E10-01 à E10-08 | ⬜ |

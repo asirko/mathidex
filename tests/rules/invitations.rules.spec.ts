@@ -319,7 +319,10 @@ describe('invitations : création', () => {
     await assertFails(
       setDoc(
         doc(db(ADMIN), 'invitations', J_NOUVEAU),
-        nouvelleInvitation(ADMIN, collectionInv({ collectionId: COLLECTION, collectionName: 'Mathis' })),
+        nouvelleInvitation(
+          ADMIN,
+          collectionInv({ collectionId: COLLECTION, collectionName: 'Mathis' }),
+        ),
       ),
     );
     await assertFails(
@@ -485,7 +488,9 @@ describe('acceptation d’une invitation « member »', () => {
     const col = await assertSucceeds(getDoc(doc(fs, 'collections', COLLECTION)));
     expect(col.data()?.['members'][INVITE.uid]).toBe('editor');
     expect(col.data()?.['members'][OWNER.uid]).toBe('owner');
-    await assertSucceeds(setDoc(doc(fs, `collections/${COLLECTION}/cards/c1`), { name: 'Pikachu' }));
+    await assertSucceeds(
+      setDoc(doc(fs, `collections/${COLLECTION}/cards/c1`), { name: 'Pikachu' }),
+    );
     await env.withSecurityRulesDisabled(async (ctx) => {
       const allowed = await getDoc(doc(ctx.firestore(), 'allowedUsers', INVITE_EMAIL));
       expect(allowed.data()).toEqual({ invitation: J_MEMBRE });
@@ -673,7 +678,9 @@ describe('acceptation d’une invitation « collection »', () => {
     const fs = db(INVITE);
     const col = await assertSucceeds(getDoc(doc(fs, 'collections', NOUVELLE)));
     expect(col.data()?.['members']).toEqual({ [INVITE.uid]: 'owner' });
-    await assertSucceeds(setDoc(doc(fs, `collections/${NOUVELLE}/cards/c1`), { name: 'Salamèche' }));
+    await assertSucceeds(
+      setDoc(doc(fs, `collections/${NOUVELLE}/cards/c1`), { name: 'Salamèche' }),
+    );
   });
 
   it('refuse une seconde acceptation du même jeton', async () => {
@@ -807,7 +814,9 @@ describe('retrait d’un membre par le owner', () => {
       updateDoc(doc(fs, 'collections', COLLECTION), { [`members.${EDITOR.uid}`]: deleteField() }),
     );
     await assertFails(
-      updateDoc(doc(fs, 'collections', COLLECTION), { [`memberNames.${EDITOR.uid}`]: deleteField() }),
+      updateDoc(doc(fs, 'collections', COLLECTION), {
+        [`memberNames.${EDITOR.uid}`]: deleteField(),
+      }),
     );
   });
 
@@ -822,7 +831,6 @@ describe('retrait d’un membre par le owner', () => {
     });
     await assertFails(retirer(OWNER, EDITOR.uid));
   });
-
 });
 
 describe('changement de rôle par le owner (ADR 0039)', () => {
@@ -876,7 +884,9 @@ describe('changement de rôle par le owner (ADR 0039)', () => {
   });
 
   it('refuse deux changements à la fois ou un autre champ touché', async () => {
-    await assertFails(changer(OWNER, VIEWER.uid, 'editor', { [`members.${EDITOR.uid}`]: 'viewer' }));
+    await assertFails(
+      changer(OWNER, VIEWER.uid, 'editor', { [`members.${EDITOR.uid}`]: 'viewer' }),
+    );
     await assertFails(changer(OWNER, VIEWER.uid, 'editor', { name: 'Renommée' }));
     await assertFails(changer(OWNER, VIEWER.uid, 'editor', { [`memberNames.${VIEWER.uid}`]: 'X' }));
     await assertFails(changer(OWNER, VIEWER.uid, 'editor', { lastInvitation: J_MEMBRE }));
@@ -924,6 +934,32 @@ describe('renommage par le owner (ADR 0045)', () => {
       await deleteDoc(doc(ctx.firestore(), 'allowedUsers', OWNER.email));
     });
     await assertFails(renommer(OWNER, 'Autre'));
+  });
+});
+
+describe('date du passage des prix (ADR 0048)', () => {
+  const marquer = (par: Personne, date: unknown, extra: DocumentData = {}) =>
+    updateDoc(doc(db(par), 'collections', COLLECTION), { prixRelusLe: date, ...extra });
+
+  it('un owner ou un editor note la date du passage', async () => {
+    await assertSucceeds(marquer(OWNER, Timestamp.now()));
+    await assertSucceeds(marquer(EDITOR, Timestamp.now()));
+    const snap = await getDoc(doc(db(VIEWER), 'collections', COLLECTION));
+    expect(snap.data()?.['prixRelusLe']).toBeInstanceOf(Timestamp);
+  });
+
+  it('refuse une date qui n’en est pas une, ou autre chose en même temps', async () => {
+    await assertFails(marquer(EDITOR, '2026-12-26'));
+    await assertFails(marquer(EDITOR, Timestamp.now(), { name: 'Autre' }));
+    await assertFails(marquer(EDITOR, Timestamp.now(), { [`members.${EDITOR.uid}`]: 'owner' }));
+  });
+
+  it('un viewer ou un editor hors liste blanche ne note rien', async () => {
+    await assertFails(marquer(VIEWER, Timestamp.now()));
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await deleteDoc(doc(ctx.firestore(), 'allowedUsers', EDITOR.email));
+    });
+    await assertFails(marquer(EDITOR, Timestamp.now()));
   });
 });
 
