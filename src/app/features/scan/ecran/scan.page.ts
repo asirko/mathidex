@@ -31,7 +31,7 @@ import { IndexedCard } from '../matching/card-index';
 import { OcrService } from '../ocr.service';
 import { GuidageDirectService } from '../guidage/guidage-direct.service';
 import { consigneGuidage, pretACapturer } from '../guidage/guidage';
-import { CarteEtVariante, ChoixVariante } from '../variante/choix-variante';
+import { CarteEtExemplaires, ChoixVariante } from '../variante/choix-variante';
 import { CARD_RATIO, DEFAULT_ZONES, PixelRect, overlayToVideoRect } from '../image/card-zones';
 import { EtapeScan, consigne, rectDansPhoto, resumeLecture } from './scan-ecran';
 
@@ -43,7 +43,7 @@ type Lecture =
  * Écran de scan plein écran, sans la navigation (E7-01, maquette `ecrans/scan.html`) :
  * caméra, cadre de visée, déclencheur, puis lecture de la carte avec la chaîne de E3.
  * Après la lecture, l'écran de choix (E7-02) propose les cartes trouvées, ou la recherche
- * manuelle, puis le choix de la variante (E7-04). La carte est alors ajoutée à la
+ * manuelle, puis le nombre d'exemplaires par version (E7-08). Ils sont alors ajoutés à la
  * collection active (E7-05) et l'écran revient au viseur pour la carte suivante.
  *
  * Pendant la visée, le guidage en direct (E7-06) dessine le contour de la carte, dit à
@@ -75,16 +75,16 @@ export class ScanPage implements OnDestroy {
   protected readonly lecture = signal<Lecture | null>(null);
   /** Recherche manuelle ouverte sans lecture (« Chercher à la main »). */
   protected readonly rechercheManuelle = signal(false);
-  /** La carte choisie par l'enfant, dont il choisit ensuite la variante. */
+  /** La carte choisie par l'enfant, dont il indique ensuite les exemplaires. */
   protected readonly choisie = signal<IndexedCard | null>(null);
-  /** La carte et sa variante, ajoutées à la collection (E7-05). */
-  protected readonly retenue = signal<CarteEtVariante | null>(null);
+  /** La carte et ses exemplaires par version, ajoutés à la collection (E7-05). */
+  protected readonly retenue = signal<CarteEtExemplaires | null>(null);
   /** Où en est l'ajout de la carte retenue. */
   protected readonly ajout = signal<EtatAjout | null>(null);
   protected readonly texteAjout = computed(() => {
     const retenue = this.retenue();
     const ajout = this.ajout();
-    return retenue && ajout ? texteAjout(ajout, retenue.carte.name, retenue.variant) : null;
+    return retenue && ajout ? texteAjout(ajout, retenue.carte.name, retenue.exemplaires) : null;
   });
   /** Retour automatique au viseur après « Ajoutée ! ». */
   private retourAuViseur: ReturnType<typeof setTimeout> | undefined;
@@ -215,16 +215,9 @@ export class ScanPage implements OnDestroy {
     this.choisie.set(null);
   }
 
-  protected retenir(retenue: CarteEtVariante): void {
+  protected retenir(retenue: CarteEtExemplaires): void {
     this.retenue.set(retenue);
     void this.suivreAjout(() => this.ajouts.ajouter(retenue));
-  }
-
-  /** La carte était déjà là : l'enfant en ajoute une de plus. */
-  protected unDePlus(): void {
-    const ajout = this.ajout();
-    if (ajout?.statut !== 'doublon') return;
-    void this.suivreAjout(() => this.ajouts.ajouterUnDePlus(ajout));
   }
 
   protected reessayerAjout(): void {

@@ -19,6 +19,7 @@ import {
   ligneQuiRecoit,
   parAnciennete,
   preparerAjout,
+  preparerLotAjout,
   soeurDeVersion,
   versCartes,
   appliquerChangements,
@@ -281,7 +282,7 @@ describe('CollectionRepository', () => {
       }),
       chercher: vi.fn(async () => []),
       creer: vi.fn(async () => 'nouvel-id'),
-      incrementer: vi.fn(async () => undefined),
+      ajouterLot: vi.fn(async () => undefined),
       majTcgdex: vi.fn(async () => undefined),
       lirePrixRelusLe: vi.fn(async () => null),
       noterPrixRelus: vi.fn(async () => undefined),
@@ -422,86 +423,102 @@ describe('CollectionRepository', () => {
     expect(ecoutes[0].arreter).toHaveBeenCalled();
   });
 
-  it('ajoute sous un id aléatoire, incrémente et supprime dans la collection active', async () => {
-    const repo = creer();
-
-    await expect(repo.ajouter(pikachu, maintenant)).resolves.toEqual({
-      statut: 'ajoutee',
-      id: 'nouvel-id',
-    });
-    await repo.incrementerQuantite('p1');
-    await repo.incrementerQuantite('p1', 2);
-    await repo.supprimer('p1');
-
-    expect(firestore.chercher).toHaveBeenCalledWith('m', 'base1-58', 'normal');
-    expect(firestore.creer).toHaveBeenCalledWith('m', preparerAjout(pikachu, maintenant));
-    expect(firestore.incrementer.mock.calls).toEqual([
-      ['m', 'p1', 1],
-      ['m', 'p1', 2],
-    ]);
-    expect(firestore.supprimer).toHaveBeenCalledWith('m', 'p1');
-  });
-
-  it('n’écrit rien et renvoie les lignes de la version si elle est déjà là', async () => {
-    const repo = creer();
-    const recente = { ...preparerAjout(pikachu, new Date(2026, 11, 9)), quantity: 2 };
-    const ancienne = preparerAjout(pikachu, new Date(2026, 11, 1));
-    firestore.chercher.mockResolvedValueOnce([
-      { id: 'r', donnees: recente },
-      { id: 'a', donnees: ancienne },
-    ]);
-
-    await expect(repo.ajouter({ ...pikachu, condition: 'played' })).resolves.toEqual({
-      statut: 'dejaPresente',
-      lignes: [
-        { id: 'a', ...ancienne },
-        { id: 'r', ...recente },
-      ],
-    });
-    expect(firestore.creer).not.toHaveBeenCalled();
-    expect(firestore.incrementer).not.toHaveBeenCalled();
-  });
-
-  it('ignore les lignes supprimées de la version : une nouvelle ligne est créée', async () => {
-    const repo = creer();
-    const supprimee = { ...preparerAjout(pikachu, new Date(2026, 11, 1)), deletedAt: new Date() };
-    firestore.chercher.mockResolvedValueOnce([{ id: 's', donnees: supprimee }]);
-    await expect(repo.ajouter(pikachu)).resolves.toEqual({ statut: 'ajoutee', id: 'nouvel-id' });
-  });
-
-  it('n’écrase pas une carte déjà là mais illisible', async () => {
-    const repo = creer();
-    firestore.chercher.mockResolvedValueOnce([{ id: 'x', donnees: { name: 'Sans le reste' } }]);
-    await expect(repo.ajouter(pikachu)).rejects.toThrow(EcritureRefusee);
-    expect(firestore.creer).not.toHaveBeenCalled();
-  });
-
-  describe('un exemplaire scanné de plus (ADR 0036)', () => {
-    it('va sur la ligne sans état de la version', async () => {
+  describe('exemplaires scannés (ADR 0036, ADR 0052)', () => {
+    it('crée une ligne par version, avec sa quantité, en un seul lot', async () => {
       const repo = creer();
-      await repo.ajouterUnExemplaire(pikachu, [
-        ligne('bon', 1, { condition: 'good' }),
-        ligne('sans', 2),
+      const normales = { ...pikachu, quantity: 3 };
+      const holo = { ...pikachu, variant: 'holo' as const };
+      await repo.ajouterExemplaires([normales, holo], maintenant);
+
+      expect(firestore.chercher).toHaveBeenCalledWith('m', 'base1-58');
+      expect(firestore.ajouterLot.mock.calls).toEqual([
+        [
+          'm',
+          {
+            creations: [preparerAjout(normales, maintenant), preparerAjout(holo, maintenant)],
+            increments: [],
+          },
+        ],
       ]);
-      expect(firestore.incrementer).toHaveBeenCalledWith('m', 'sans', 1);
-      expect(firestore.creer).not.toHaveBeenCalled();
     });
 
-    it('crée une ligne sans état, au prix de ses sœurs, quand toutes ont un état', async () => {
-      const repo = creer();
-      const prix = { eur: 3, source: 'cardmarket' as const, fetchedAt: maintenant };
-      const historique = [{ eur: 3, date: maintenant }];
-      await repo.ajouterUnExemplaire(
-        pikachu,
-        [ligne('bon', 1, { condition: 'good', estimatedPrice: prix, priceHistory: historique })],
+    it('augmente la ligne sans état de la version déjà là, pas celle d’une autre version', () => {
+      const lot = preparerLotAjout(
+        [
+          { ...pikachu, quantity: 2 },
+          { ...pikachu, variant: 'reverse' },
+        ],
+        [ligne('bon', 1, { condition: 'good' }), ligne('sans', 2)],
         maintenant,
       );
-      expect(firestore.incrementer).not.toHaveBeenCalled();
-      expect(firestore.creer).toHaveBeenCalledWith(
-        'm',
-        preparerAjout({ ...pikachu, estimatedPrice: prix, priceHistory: historique }, maintenant),
-      );
+      expect(lot.increments).toEqual([{ carteId: 'sans', n: 2 }]);
+      expect(lot.creations.map((c) => c.variant)).toEqual(['reverse']);
     });
+
+    it('crée une ligne sans état, au prix de ses sœurs, quand toutes ont un état', () => {
+      const prix = { eur: 3, source: 'cardmarket' as const, fetchedAt: maintenant };
+      const historique = [{ eur: 3, date: maintenant }];
+      expect(
+        preparerLotAjout(
+          [{ ...pikachu, quantity: 4 }],
+          [ligne('bon', 1, { condition: 'good', estimatedPrice: prix, priceHistory: historique })],
+          maintenant,
+        ),
+      ).toEqual({
+        creations: [
+          preparerAjout(
+            { ...pikachu, quantity: 4, estimatedPrice: prix, priceHistory: historique },
+            maintenant,
+          ),
+        ],
+        increments: [],
+      });
+    });
+
+    it('ignore les lignes supprimées', async () => {
+      const repo = creer();
+      const donnees = { ...preparerAjout(pikachu, maintenant), deletedAt: new Date() };
+      firestore.chercher.mockResolvedValue([{ id: 's', donnees }]);
+      await expect(repo.lignesDeCarte('base1-58')).resolves.toEqual([]);
+      await repo.ajouterExemplaires([pikachu], maintenant);
+      expect(firestore.ajouterLot).toHaveBeenCalledWith('m', {
+        creations: [preparerAjout(pikachu, maintenant)],
+        increments: [],
+      });
+    });
+
+    it('n’écrit rien si une ligne est illisible ou une quantité impossible', async () => {
+      const repo = creer();
+      firestore.chercher.mockResolvedValueOnce([{ id: 'x', donnees: { name: 'Sans le reste' } }]);
+      await expect(repo.ajouterExemplaires([pikachu])).rejects.toThrow(EcritureRefusee);
+      await expect(repo.ajouterExemplaires([])).rejects.toThrow(EcritureRefusee);
+      await expect(
+        repo.ajouterExemplaires([pikachu, { ...pikachu, quantity: 0 }]),
+      ).rejects.toThrow(EcritureRefusee);
+      await expect(
+        repo.ajouterExemplaires([pikachu, { ...pikachu, tcgdexId: 'base1-4' }]),
+      ).rejects.toThrow(EcritureRefusee);
+      expect(firestore.ajouterLot).not.toHaveBeenCalled();
+    });
+
+    it('rend toutes les versions possédées d’une carte, des plus anciennes aux plus récentes', async () => {
+      const repo = creer();
+      firestore.chercher.mockResolvedValueOnce([
+        { id: 'r', donnees: preparerAjout({ ...pikachu, variant: 'holo' }, new Date(2026, 11, 9)) },
+        { id: 'a', donnees: preparerAjout(pikachu, new Date(2026, 11, 1)) },
+      ]);
+      const lignes = await repo.lignesDeCarte('base1-58');
+      expect(lignes.map((l) => [l.id, l.variant])).toEqual([
+        ['a', 'normal'],
+        ['r', 'holo'],
+      ]);
+    });
+  });
+
+  it('supprime dans la collection active', async () => {
+    const repo = creer();
+    await repo.supprimer('p1');
+    expect(firestore.supprimer).toHaveBeenCalledWith('m', 'p1');
   });
 
   it('crée une ligne sans chercher de doublon (fiche)', async () => {
@@ -524,9 +541,10 @@ describe('CollectionRepository', () => {
   it('refuse d’écrire sans collection ouverte', async () => {
     const repo = creer();
     active.set(null);
-    await expect(repo.ajouter(pikachu)).rejects.toThrow('Aucune collection ouverte.');
+    await expect(repo.ajouterExemplaires([pikachu])).rejects.toThrow('Aucune collection ouverte.');
+    await expect(repo.lignesDeCarte('base1-58')).resolves.toEqual([]);
     await expect(repo.supprimer('p1')).rejects.toThrow(EcritureRefusee);
-    expect(firestore.creer).not.toHaveBeenCalled();
+    expect(firestore.ajouterLot).not.toHaveBeenCalled();
     expect(firestore.supprimer).not.toHaveBeenCalled();
   });
 
@@ -553,17 +571,10 @@ describe('CollectionRepository', () => {
   it('refuse d’écrire pour un lecteur', async () => {
     const repo = creer();
     active.set({ id: 'z', name: 'Zoé', role: 'viewer' });
-    await expect(repo.incrementerQuantite('p1')).rejects.toThrow(
+    await expect(repo.ajouterExemplaires([pikachu])).rejects.toThrow(
       'Tu peux seulement regarder la collection de Zoé.',
     );
-    expect(firestore.incrementer).not.toHaveBeenCalled();
-  });
-
-  it('refuse une quantité ajoutée qui n’est pas un entier positif', async () => {
-    const repo = creer();
-    await expect(repo.incrementerQuantite('p1', 0)).rejects.toThrow(EcritureRefusee);
-    await expect(repo.incrementerQuantite('p1', -1)).rejects.toThrow(EcritureRefusee);
-    expect(firestore.incrementer).not.toHaveBeenCalled();
+    expect(firestore.ajouterLot).not.toHaveBeenCalled();
   });
 
   describe('mise à jour des prix', () => {

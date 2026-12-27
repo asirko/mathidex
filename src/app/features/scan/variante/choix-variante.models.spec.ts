@@ -1,66 +1,80 @@
+import { CollectionCard, VARIANTS } from '../../../data/cartes/collection-card.models';
 import { TcgdexVariants } from '../../../data/tcgdex/tcgdex.models';
 import {
-  FINITIONS,
-  finitionParDefaut,
-  varianteChoisie,
-  variantesProposees,
+  EXEMPLAIRES_MAX,
+  changerQuantite,
+  exemplairesAAjouter,
+  libelleAjout,
+  quantitesInitiales,
+  quantitesPossedees,
+  totalExemplaires,
+  versionParDefaut,
+  versionsAAjouter,
 } from './choix-variante.models';
 
 const aucune: TcgdexVariants = { normal: false, reverse: false, holo: false, firstEdition: false };
 
 describe('versions proposées', () => {
-  it('ne propose que les finitions connues de TCGdex, dans l’ordre normale, reverse, holo', () => {
-    expect(variantesProposees({ ...aucune, holo: true, reverse: true })).toEqual({
-      finitions: ['reverse', 'holo'],
-      editionUn: false,
-    });
+  it('ne propose que celles connues de TCGdex, « Édition 1 » en dernier', () => {
+    expect(versionsAAjouter({ ...aucune, holo: true, reverse: true })).toEqual(['reverse', 'holo']);
+    expect(versionsAAjouter({ ...aucune, firstEdition: true, holo: true })).toEqual([
+      'holo',
+      'firstEdition',
+    ]);
   });
 
-  it('montre « Édition 1 » seulement quand la carte en a une', () => {
-    expect(variantesProposees({ ...aucune, holo: true, firstEdition: true })).toEqual({
-      finitions: ['holo'],
-      editionUn: true,
-    });
-    expect(variantesProposees({ ...aucune, normal: true }).editionUn).toBe(false);
-  });
-
-  it('propose tout quand TCGdex ne dit rien de la carte', () => {
-    expect(variantesProposees(undefined)).toEqual({ finitions: [...FINITIONS], editionUn: true });
-  });
-
-  it('propose tout quand TCGdex ne connaît aucune finition, même avec « Édition 1 »', () => {
-    expect(variantesProposees(aucune)).toEqual({ finitions: [...FINITIONS], editionUn: true });
-    expect(variantesProposees({ ...aucune, firstEdition: true }).finitions).toEqual([...FINITIONS]);
+  it('propose tout quand TCGdex ne connaît aucune finition', () => {
+    expect(versionsAAjouter(undefined)).toEqual([...VARIANTS]);
+    expect(versionsAAjouter(aucune)).toEqual([...VARIANTS]);
+    expect(versionsAAjouter({ ...aucune, firstEdition: true })).toEqual([...VARIANTS]);
   });
 });
 
-describe('finition choisie d’avance', () => {
-  it('prend la normale quand elle existe', () => {
-    expect(finitionParDefaut(['normal', 'reverse'])).toBe('normal');
-    expect(finitionParDefaut(['normal', 'reverse', 'holo'])).toBe('normal');
+describe('quantités', () => {
+  it('part à un exemplaire : normale, sinon holo, sinon la seule proposée', () => {
+    expect(versionParDefaut(['normal', 'reverse', 'holo'])).toBe('normal');
+    expect(versionParDefaut(['reverse', 'holo'])).toBe('holo');
+    expect(versionParDefaut(['reverse'])).toBe('reverse');
+    expect(versionParDefaut([])).toBe('normal');
+    expect(quantitesInitiales(['reverse', 'holo'])).toEqual({
+      normal: 0,
+      reverse: 0,
+      holo: 1,
+      firstEdition: 0,
+    });
   });
 
-  it('prend la holo d’une carte rare plutôt que sa reverse', () => {
-    expect(finitionParDefaut(['reverse', 'holo'])).toBe('holo');
+  it('reste entre 0 et le maximum', () => {
+    const q = quantitesInitiales(['normal']);
+    expect(changerQuantite(q, 'normal', 1).normal).toBe(2);
+    expect(changerQuantite(q, 'holo', -1).holo).toBe(0);
+    expect(changerQuantite({ ...q, normal: EXEMPLAIRES_MAX }, 'normal', 1).normal).toBe(
+      EXEMPLAIRES_MAX,
+    );
   });
 
-  it('prend la seule proposée', () => {
-    expect(finitionParDefaut(['reverse'])).toBe('reverse');
+  it('additionne les lignes possédées de chaque version', () => {
+    const lignes = [
+      { variant: 'normal', quantity: 2 },
+      { variant: 'normal', quantity: 1 },
+      { variant: 'holo', quantity: 1 },
+    ] as CollectionCard[];
+    expect(quantitesPossedees(lignes)).toEqual({ normal: 3, reverse: 0, holo: 1, firstEdition: 0 });
   });
 
-  it('se rabat sur la normale sans proposition', () => {
-    expect(finitionParDefaut([])).toBe('normal');
-  });
-});
-
-describe('variante enregistrée', () => {
-  it('est la finition quand « Édition 1 » n’est pas cochée', () => {
-    expect(varianteChoisie('holo', false)).toBe('holo');
-    expect(varianteChoisie('reverse', false)).toBe('reverse');
-  });
-
-  it('est « Édition 1 » quand la case est cochée, quelle que soit la finition', () => {
-    expect(varianteChoisie('holo', true)).toBe('firstEdition');
-    expect(varianteChoisie('normal', true)).toBe('firstEdition');
+  it('ne garde que les versions ajoutées, et les compte', () => {
+    const exemplaires = exemplairesAAjouter(VARIANTS, {
+      normal: 3,
+      reverse: 0,
+      holo: 1,
+      firstEdition: 0,
+    });
+    expect(exemplaires).toEqual([
+      { variant: 'normal', quantite: 3 },
+      { variant: 'holo', quantite: 1 },
+    ]);
+    expect(totalExemplaires(exemplaires)).toBe(4);
+    expect(libelleAjout(4)).toBe('Ajouter 4 cartes');
+    expect(libelleAjout(1)).toBe('Ajouter la carte');
   });
 });

@@ -209,6 +209,7 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 | E7-03 | Repli « recherche manuelle » (extension + numéro, ou nom) : nom avec autocomplétion, tolérant aux accents, à la casse et aux fautes, sur l'index local en cache (ADR 0018), sans appel réseau de plus | E5-03 | ✅ |
 | E7-04 | Choix de la variante + case « Édition 1 » | E7-02 | ✅ |
 | E7-05 | Ajout à la collection et retour au scan (enchaînement rapide) | E7-04, E6-03 | ✅ |
+| E7-08 | Saisie en chaîne : nombre d'exemplaires par version dans un tableau (« Déjà », compteurs), ajoutés en une seule écriture, sans question pour un doublon → [ADR 0052](../adr/0052-exemplaires-par-version-au-scan.md) | E7-05, E6-11 | ✅ |
 
 > Guidage en direct (E7-06), mesuré le 2026-12-24 avec la caméra simulée (portrait
 > 1080 × 1920) dans Chrome, sur PC. Contour cherché dans un worker sur des images de 360 px

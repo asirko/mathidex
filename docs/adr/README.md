@@ -58,3 +58,4 @@ Modèle : [`template.md`](template.md).
 | [0049](0049-synchronisation-par-difference.md) | Grosses collections, suite : synchronisation par différence (`updatedAt` serveur, suppression logique, cache sans plafond, `ecouter()` inchangé), Séries indexées par extension, calculs incrémentaux, lectures TCGdex 4 par 4 | Acceptée |
 | [0050](0050-etat-des-ecrans-garde.md) | Filtres, tri, recherche et défilement gardés en mémoire par collection pendant la navigation, oubliés à la fermeture de l'application | Acceptée |
 | [0051](0051-pokedex.md) | Écran « Pokédex » : Pokémon retrouvés d'après le nom de la carte, liste française générée depuis PokéAPI, navigation à 5 entrées (Collection · Pokédex \| Scanner \| Séries · Trésor) | Acceptée |
+| [0052](0052-exemplaires-par-version-au-scan.md) | Scan : nombre d'exemplaires saisi par version dans un tableau, écrits en un seul lot, plus de confirmation pour un doublon | Acceptée |

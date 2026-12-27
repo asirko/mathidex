@@ -29,7 +29,7 @@ export function consigne(etape: EtapeScan): string {
     case 'choix':
       return 'Quelle carte ?';
     case 'variante':
-      return 'Quelle version ?';
+      return 'Combien en ajouter ?';
     case 'retenue':
       return 'C’est noté !';
     case 'erreurCamera':

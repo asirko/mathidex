@@ -1,14 +1,13 @@
 /**
  * E7-05 — Ajout à la collection de la carte choisie au scan. Fonctions pures.
  *
- * Après le choix de la variante (E7-04), la carte est ajoutée à la collection active ; si
- * elle y est déjà, l'enfant confirme qu'il en a une de plus (ADR 0023). Puis l'écran
- * revient au viseur pour la carte suivante.
+ * Après la saisie des exemplaires par version (E7-08), ils sont tous ajoutés à la collection
+ * active en une seule écriture, sans autre question : le tableau a déjà montré ce que
+ * l'enfant possède (ADR 0052). Puis l'écran revient au viseur pour la carte suivante.
  */
 
 import { classerErreurVerification } from '../../../core/acces';
 import {
-  CollectionCard,
   DetailsCarte,
   EstimatedPrice,
   LIBELLES_VARIANT,
@@ -20,6 +19,7 @@ import { prixEstime } from '../../../data/prix/prix-estime';
 import { LectureTcgdex } from '../../../data/prix/prix-estime.service';
 import { TcgdexCard } from '../../../data/tcgdex/tcgdex.models';
 import { IndexedCard } from '../matching/card-index';
+import { Exemplaires, totalExemplaires } from '../variante/choix-variante.models';
 
 /** Temps pendant lequel « Ajoutée ! » reste affiché avant le retour au viseur. */
 export const DUREE_CONFIRMATION_MS = 1600;
@@ -27,21 +27,16 @@ export const DUREE_CONFIRMATION_MS = 1600;
 /**
  * Où en est l'ajout :
  * - `enCours` : écriture en cours ;
- * - `doublon` : la carte a déjà au moins une ligne dans cette version (`lignes`), rien
- *   n'est écrit, l'enfant doit confirmer ; `nouvelle` est la carte qui serait écrite ;
- * - `fait` : la carte est ajoutée (`quantite` 1) ou sa quantité augmentée ;
+ * - `fait` : tous les exemplaires sont ajoutés ;
  * - `erreur` : rien n'est écrit, avec un message à montrer.
  */
 export type EtatAjout =
-  | { statut: 'enCours' }
-  | { statut: 'doublon'; lignes: CollectionCard[]; nouvelle: NouvelleCarte }
-  | { statut: 'fait'; quantite: number }
-  | { statut: 'erreur'; message: string };
+  { statut: 'enCours' } | { statut: 'fait' } | { statut: 'erreur'; message: string };
 
-/** Carte à écrire, d'après la carte de l'index et la variante choisies. */
+/** Carte à écrire, d'après la carte de l'index, une version et son nombre d'exemplaires. */
 export function nouvelleCarte(
   carte: IndexedCard,
-  variant: Variant,
+  { variant, quantite }: Exemplaires,
   estimatedPrice: EstimatedPrice | null,
   details: DetailsCarte | null = null,
 ): NouvelleCarte {
@@ -53,6 +48,7 @@ export function nouvelleCarte(
     // URL de base TCGdex, complétée à l'affichage (`urlVignette`) ; vide sans image.
     imageUrl: carte.image?.trim() ?? '',
     variant,
+    quantity: quantite,
     estimatedPrice,
   };
   if (details) nouvelle.details = details;
@@ -99,8 +95,6 @@ export function consigneAjout(etat: EtatAjout): string {
   switch (etat.statut) {
     case 'enCours':
       return 'J’ajoute la carte…';
-    case 'doublon':
-      return 'Tu l’as déjà !';
     case 'fait':
       return 'C’est noté !';
     case 'erreur':
@@ -114,33 +108,35 @@ export interface TexteAjout {
   detail: string;
 }
 
-export function texteAjout(etat: EtatAjout, nom: string, variant: Variant): TexteAjout {
-  const version = LIBELLES_VARIANT[variant];
+export function texteAjout(
+  etat: EtatAjout,
+  nom: string,
+  exemplaires: readonly Exemplaires[],
+): TexteAjout {
+  const versions = texteExemplaires(exemplaires);
+  const total = totalExemplaires(exemplaires);
   switch (etat.statut) {
     case 'enCours':
-      return { titre: nom, detail: `${version} — j’ajoute la carte…` };
-    case 'doublon':
       return {
-        titre: `Tu as déjà ${nom}`,
-        detail: `${version}, ${exemplaires(quantiteTotale(etat.lignes))} dans ta collection. En ajouter une ?`,
+        titre: nom,
+        detail: `${versions} — j’ajoute ${total > 1 ? 'les cartes' : 'la carte'}…`,
       };
     case 'fait':
-      return etat.quantite <= 1
-        ? { titre: 'Ajoutée !', detail: `${nom} — ${version}` }
-        : {
-            titre: `Tu en as ${etat.quantite} !`,
-            detail: `${nom} — ${version}`,
-          };
+      return {
+        titre: total > 1 ? `${total} cartes ajoutées !` : 'Ajoutée !',
+        detail: `${nom} — ${versions}`,
+      };
     case 'erreur':
       return { titre: 'La carte n’est pas ajoutée', detail: etat.message };
   }
 }
 
-/** Exemplaires de toutes les lignes (ADR 0036). */
-export function quantiteTotale(lignes: readonly CollectionCard[]): number {
-  return lignes.reduce((n, l) => n + l.quantity, 0);
-}
-
-function exemplaires(n: number): string {
-  return n > 1 ? `${n} exemplaires` : '1 exemplaire';
+/** « Holo » pour un seul exemplaire, « 2 Normale, 1 Reverse » pour plusieurs. */
+export function texteExemplaires(exemplaires: readonly Exemplaires[]): string {
+  const seul = totalExemplaires(exemplaires) === 1;
+  return exemplaires
+    .map(({ variant, quantite }) =>
+      seul ? LIBELLES_VARIANT[variant] : `${quantite} ${LIBELLES_VARIANT[variant]}`,
+    )
+    .join(', ');
 }

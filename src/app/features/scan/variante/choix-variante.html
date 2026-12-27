@@ -3,7 +3,7 @@
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
     Changer de carte
   </button>
-  <h1 class="entete__titre choix-variante__titre">Quelle version ?</h1>
+  <h1 class="entete__titre choix-variante__titre">Combien en ajouter ?</h1>
 </header>
 
 <main class="choix-variante__contenu">
@@ -34,38 +34,71 @@
         <div class="barre barre--attente"><span></span></div>
       </div>
     } @else {
-      <div role="group" aria-labelledby="choix-variante-version">
-        <div class="discret choix-variante__label" id="choix-variante-version">Version</div>
-        <div class="puces choix-variante__puces">
-          @for (f of proposees().finitions; track f) {
-            <button
-              class="puce choix-variante__puce"
-              type="button"
-              [attr.aria-pressed]="f === finition()"
-              (click)="choisirFinition(f)"
-            >
-              {{ libelles[f] }}
-            </button>
+      <table class="exemplaires exemplaires--saisie" aria-label="Exemplaires à ajouter">
+        <thead>
+          <tr>
+            <th scope="col">Version</th>
+            <th scope="col" class="exemplaires__deja">Déjà</th>
+            <th scope="col" class="exemplaires__nombre">J’ajoute</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (v of versions(); track v) {
+            @let n = quantites()[v];
+            <tr class="exemplaires__ligne">
+              <td class="exemplaires__version">
+                <div class="exemplaires__texte">
+                  <strong>{{ libelles[v] }}</strong>
+                  @if (v === 'firstEdition') {
+                    <span class="discret">Petit tampon à gauche, sous le dessin</span>
+                  }
+                </div>
+              </td>
+              <td class="exemplaires__deja">
+                @if (possedes(); as possedes) {
+                  @if (possedes[v]; as deja) {
+                    <span class="exemplaires__prefixe">Déjà </span
+                    ><span class="chiffre">×{{ deja }}</span>
+                  } @else {
+                    <span class="exemplaires__aucun discret" aria-label="aucune">—</span>
+                  }
+                }
+              </td>
+              <td class="exemplaires__nombre">
+                <div class="compteur">
+                  <button
+                    type="button"
+                    [attr.aria-label]="'En retirer une en ' + libelles[v]"
+                    [disabled]="n === 0"
+                    (click)="changer(v, -1)"
+                  >
+                    −
+                  </button>
+                  <output aria-live="polite" [attr.aria-label]="n + ' à ajouter en ' + libelles[v]">{{
+                    n
+                  }}</output>
+                  <button
+                    type="button"
+                    [attr.aria-label]="'En ajouter une en ' + libelles[v]"
+                    [disabled]="n >= max"
+                    (click)="changer(v, 1)"
+                  >
+                    +
+                  </button>
+                </div>
+              </td>
+            </tr>
           }
-        </div>
-      </div>
+        </tbody>
+      </table>
 
-      @if (proposees().editionUn) {
-        <label class="choix-variante__edition">
-          <input
-            type="checkbox"
-            [checked]="editionUn()"
-            (change)="basculerEditionUn($any($event.target).checked)"
-          />
-          <span>
-            <strong>{{ libelles.firstEdition }}</strong>
-            <span class="discret">Le petit tampon « Édition 1 » à gauche, sous le dessin</span>
-          </span>
-        </label>
-      }
-
-      <button class="bouton bouton--grand choix-variante__valider" type="button" (click)="valider()">
-        C’est celle-ci
+      <button
+        class="bouton bouton--grand choix-variante__valider"
+        type="button"
+        [disabled]="total() === 0"
+        (click)="valider()"
+      >
+        {{ libelleAjout() }}
       </button>
     }
   </section>

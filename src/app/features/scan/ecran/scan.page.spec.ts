@@ -2,8 +2,7 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
-import { CollectionCard } from '../../../data/cartes/collection-card.models';
-import { NouvelleCarte } from '../../../data/cartes/collection-repository';
+import { CollectionRepository } from '../../../data/cartes/collection-repository';
 import { TcgdexService } from '../../../data/tcgdex/tcgdex.service';
 import { DUREE_CONFIRMATION_MS, EtatAjout } from '../ajout/ajout-scan';
 import { AjoutScanService } from '../ajout/ajout-scan.service';
@@ -34,7 +33,6 @@ describe('ScanPage', () => {
   let find: ReturnType<typeof vi.fn<() => Promise<CardCandidate[]>>>;
   let getCard: ReturnType<typeof vi.fn>;
   let ajouter: ReturnType<typeof vi.fn<() => Promise<EtatAjout>>>;
-  let ajouterUnDePlus: ReturnType<typeof vi.fn<() => Promise<EtatAjout>>>;
 
   const proposes = rankCandidates(index, { name: 'Dracaufeu', number: null, setCode: null });
 
@@ -61,8 +59,7 @@ describe('ScanPage', () => {
     find = vi.fn(async () => proposes);
     // Fiche TCGdex sans versions connues : toutes sont proposées.
     getCard = vi.fn(async () => undefined);
-    ajouter = vi.fn(async (): Promise<EtatAjout> => ({ statut: 'fait', quantite: 1 }));
-    ajouterUnDePlus = vi.fn(async (): Promise<EtatAjout> => ({ statut: 'fait', quantite: 3 }));
+    ajouter = vi.fn(async (): Promise<EtatAjout> => ({ statut: 'fait' }));
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
@@ -72,7 +69,8 @@ describe('ScanPage', () => {
         { provide: OcrService, useValue: { warmUp: vi.fn(async () => undefined) } },
         { provide: CardCandidatesService, useValue: { loadIndex, find } },
         { provide: TcgdexService, useValue: { getCard } },
-        { provide: AjoutScanService, useValue: { ajouter, ajouterUnDePlus } },
+        { provide: AjoutScanService, useValue: { ajouter } },
+        { provide: CollectionRepository, useValue: { lignesDeCarte: async () => [] } },
       ],
     });
     fixture = TestBed.createComponent(ScanPage);
@@ -137,7 +135,7 @@ describe('ScanPage', () => {
     expect(el.querySelectorAll('.candidat').length).toBe(proposes.length);
   });
 
-  /** Touche la première carte proposée et attend le choix de la variante. */
+  /** Touche la première carte proposée et attend la saisie des exemplaires. */
   async function choisirLaPremiere(el: HTMLElement): Promise<void> {
     await declencher(el);
     el.querySelector<HTMLButtonElement>('.candidat')!.click();
@@ -145,42 +143,46 @@ describe('ScanPage', () => {
     fixture.detectChanges();
   }
 
-  /** Choisit la variante Holo et valide. */
-  async function validerHolo(el: HTMLElement): Promise<void> {
-    bouton(el, 'Holo').click();
+  /** Un exemplaire de plus ou de moins dans une version. */
+  function toucher(el: HTMLElement, libelle: string): void {
+    el.querySelector<HTMLButtonElement>(`button[aria-label="${libelle}"]`)!.click();
     fixture.detectChanges();
-    bouton(el, 'C’est celle-ci').click();
+  }
+  const plus = (el: HTMLElement, version: string) => toucher(el, `En ajouter une en ${version}`);
+
+  /** Un seul exemplaire, en Holo. */
+  function saisirHolo(el: HTMLElement): void {
+    toucher(el, 'En retirer une en Normale');
+    plus(el, 'Holo');
+  }
+
+  /** Saisit un exemplaire en Holo et valide. */
+  async function validerHolo(el: HTMLElement): Promise<void> {
+    saisirHolo(el);
+    bouton(el, 'Ajouter la carte').click();
     await fixture.whenStable();
     fixture.detectChanges();
   }
 
-  const DEJA_LA = { id: 'x_holo', quantity: 2 } as CollectionCard;
-  const DOUBLON = {
-    statut: 'doublon' as const,
-    lignes: [DEJA_LA],
-    nouvelle: {} as NouvelleCarte,
-  };
-
-  it('fait choisir la variante, ajoute la carte, puis revient tout seul au viseur', async () => {
+  it('fait indiquer les exemplaires, ajoute la carte, puis revient tout seul au viseur', async () => {
     const el = await ouvrir();
     await choisirLaPremiere(el);
 
     expect(el.querySelector('app-choix-candidats')).toBeNull();
     expect(el.querySelector('app-choix-variante')).not.toBeNull();
     expect(getCard).toHaveBeenCalledWith(proposes[0].card.id);
-    expect(texte(el)).toContain('Quelle version ?');
+    expect(texte(el)).toContain('Combien en ajouter ?');
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     try {
       // Sans `whenStable`, qui attend avec les minuteries simulées.
-      bouton(el, 'Holo').click();
-      fixture.detectChanges();
-      bouton(el, 'C’est celle-ci').click();
+      saisirHolo(el);
+      bouton(el, 'Ajouter la carte').click();
       await ajouter.mock.results[0].value;
       await Promise.resolve();
       fixture.detectChanges();
 
       expect(ajouter).toHaveBeenCalledWith(
-        expect.objectContaining({ carte: proposes[0].card, variant: 'holo' }),
+        expect.objectContaining({ carte: proposes[0].card, exemplaires: [{ variant: 'holo', quantite: 1 }] }),
       );
       expect(el.querySelector('app-choix-variante')).toBeNull();
       expect(texte(el)).toContain('Ajoutée !');
@@ -205,32 +207,20 @@ describe('ScanPage', () => {
     expect(el.querySelector('.declencheur')).not.toBeNull();
   });
 
-  it('demande confirmation pour une carte déjà là, puis en ajoute une', async () => {
+  it('ajoute plusieurs exemplaires en une fois', async () => {
     const el = await ouvrir();
-    ajouter.mockResolvedValueOnce(DOUBLON);
     await choisirLaPremiere(el);
-    await validerHolo(el);
-
-    expect(texte(el)).toContain(`Tu as déjà ${proposes[0].card.name}`);
-    expect(texte(el)).toContain('2 exemplaires');
-    bouton(el, 'Oui, une de plus').click();
+    plus(el, 'Normale');
+    plus(el, 'Normale');
+    bouton(el, 'Ajouter 3 cartes').click();
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(ajouterUnDePlus).toHaveBeenCalledWith(DOUBLON);
-    expect(texte(el)).toContain('Tu en as 3 !');
-  });
-
-  it('ne change rien si l’enfant ne veut pas d’un exemplaire de plus', async () => {
-    const el = await ouvrir();
-    ajouter.mockResolvedValueOnce(DOUBLON);
-    await choisirLaPremiere(el);
-    await validerHolo(el);
-    bouton(el, 'Non').click();
-    fixture.detectChanges();
-
-    expect(ajouterUnDePlus).not.toHaveBeenCalled();
-    expect(el.querySelector('.declencheur')).not.toBeNull();
+    expect(ajouter).toHaveBeenCalledOnce();
+    expect(ajouter).toHaveBeenCalledWith(
+      expect.objectContaining({ exemplaires: [{ variant: 'normal', quantite: 3 }] }),
+    );
+    expect(texte(el)).toContain('3 cartes ajoutées !');
   });
 
   it('dit pourquoi l’ajout a échoué et propose de réessayer', async () => {

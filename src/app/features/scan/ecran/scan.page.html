@@ -125,14 +125,6 @@
           @case ('enCours') {
             <div class="barre barre--attente"><span></span></div>
           }
-          @case ('doublon') {
-            <div class="l-scan__actions">
-              <button class="bouton" type="button" (click)="unDePlus()">Oui, une de plus</button>
-              <button class="bouton bouton--second" type="button" (click)="recommencer()">
-                Non
-              </button>
-            </div>
-          }
           @case ('fait') {
             <div class="l-scan__actions">
               <button class="bouton" type="button" (click)="recommencer()">

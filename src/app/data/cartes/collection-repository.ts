@@ -51,13 +51,6 @@ function texteValide(valeur: unknown): boolean {
   return typeof valeur === 'string' && valeur.trim() !== '';
 }
 
-/**
- * Issue d'un ajout : la carte est créée, ou elle avait déjà au moins une ligne dans cette
- * version (`lignes`, des plus anciennes aux plus récentes) et rien n'est écrit.
- */
-export type ResultatAjout =
-  { statut: 'ajoutee'; id: string } | { statut: 'dejaPresente'; lignes: CollectionCard[] };
-
 /** Lignes de la plus ancienne à la plus récente (à égalité, par id : ordre stable). */
 export function parAnciennete(lignes: readonly CollectionCard[]): CollectionCard[] {
   return [...lignes].sort(
@@ -171,6 +164,34 @@ export function preparerAjout(carte: NouvelleCarte, maintenant: Date): Collectio
   return donnees;
 }
 
+/** Exemplaires à ajouter en une fois : lignes à créer et quantités à augmenter. */
+export interface LotAjout {
+  creations: CollectionCardData[];
+  increments: { carteId: string; n: number }[];
+}
+
+/**
+ * Répartit des exemplaires scannés (une entrée de `cartes` par version, avec sa quantité)
+ * d'après les `lignes` déjà possédées de la carte (ADR 0036, ADR 0052) : sur la plus
+ * ancienne ligne sans état de la version, sinon sur une nouvelle ligne, au prix de ses
+ * sœurs. Lève `EcritureRefusee` si une carte est invalide : rien n'est alors écrit.
+ */
+export function preparerLotAjout(
+  cartes: readonly NouvelleCarte[],
+  lignes: readonly CollectionCard[],
+  maintenant: Date,
+): LotAjout {
+  const lot: LotAjout = { creations: [], increments: [] };
+  for (const carte of cartes) {
+    const soeur = soeurDeVersion(lignes, carte.variant);
+    const donnees = preparerAjout(avecPrixDeLaSoeur(carte, soeur), maintenant);
+    const cible = ligneQuiRecoit(lignes.filter((l) => l.variant === carte.variant));
+    if (cible) lot.increments.push({ carteId: cible.id, n: donnees.quantity });
+    else lot.creations.push(donnees);
+  }
+  return lot;
+}
+
 /** Prix vérifié le plus élevé accepté : au-delà, c'est une faute de frappe (E8-04). */
 export const PRIX_VERIFIE_MAX = 100_000;
 
@@ -280,14 +301,17 @@ export interface CartesFirestore {
     erreur: (e: unknown) => void,
   ): () => void;
   /**
-   * Lignes d'une carte dans une version (même `tcgdexId`, même `variant`), lignes marquées
-   * supprimées comprises : le repository les écarte.
+   * Lignes d'une carte, toutes versions confondues, lignes marquées supprimées comprises :
+   * le repository les écarte.
    */
-  chercher(collectionId: string, tcgdexId: string, variant: Variant): Promise<DocumentBrut[]>;
+  chercher(collectionId: string, tcgdexId: string): Promise<DocumentBrut[]>;
   /** Crée une ligne sous un id aléatoire (ADR 0036) et renvoie cet id. */
   creer(collectionId: string, donnees: CollectionCardData): Promise<string>;
-  /** Ajoute `n` à la quantité, sans lire le document (`increment`). */
-  incrementer(collectionId: string, carteId: string, n: number): Promise<void>;
+  /**
+   * Crée des lignes et augmente des quantités (`increment`) en un seul lot (`writeBatch`) :
+   * tout est écrit, ou rien.
+   */
+  ajouterLot(collectionId: string, lot: LotAjout): Promise<void>;
   /**
    * Réécrit en un seul lot (`writeBatch`) les champs lus sur TCGdex de lignes existantes
    * (échoue en entier si l'une n'existe plus) : un seul instantané local pour tout le lot.
@@ -346,11 +370,9 @@ export const CARTES_FIRESTORE = new InjectionToken<CartesFirestore>('CARTES_FIRE
     return {
       ecouter: (collectionId, suivant, erreur) =>
         abonnementDiffere(api(), (a) => a.ecouter(collectionId, suivant, erreur), erreur),
-      chercher: async (collectionId, tcgdexId, variant) =>
-        (await api()).chercher(collectionId, tcgdexId, variant),
+      chercher: async (collectionId, tcgdexId) => (await api()).chercher(collectionId, tcgdexId),
       creer: async (collectionId, donnees) => (await api()).creer(collectionId, donnees),
-      incrementer: async (collectionId, carteId, n) =>
-        (await api()).incrementer(collectionId, carteId, n),
+      ajouterLot: async (collectionId, lot) => (await api()).ajouterLot(collectionId, lot),
       majTcgdex: async (collectionId, majs) => (await api()).majTcgdex(collectionId, majs),
       lirePrixRelusLe: async (collectionId) => (await api()).lirePrixRelusLe(collectionId),
       noterPrixRelus: async (collectionId, date) =>
@@ -424,35 +446,32 @@ export class CollectionRepository {
   }
 
   /**
-   * Ajoute une carte scannée à la collection active. Si elle a déjà au moins une ligne dans
-   * cette version, rien n'est écrit et ces lignes sont renvoyées : à l'écran de demander
-   * confirmation, puis d'appeler `ajouterUnExemplaire` (ADR 0023, ADR 0036).
+   * Lignes d'une carte dans la collection active, toutes versions confondues, des plus
+   * anciennes aux plus récentes : ce que l'enfant en a déjà. Une seule requête, sans ouvrir
+   * l'écoute de toute la collection.
    */
-  async ajouter(carte: NouvelleCarte, maintenant = new Date()): Promise<ResultatAjout> {
-    const collectionId = this.collectionModifiable();
-    const donnees = preparerAjout(carte, maintenant);
-    const lignes = await this.lignesDeVersion(collectionId, donnees.tcgdexId, donnees.variant);
-    if (lignes.length > 0) return { statut: 'dejaPresente', lignes };
-    const id = await this.firestore.creer(collectionId, donnees);
-    return { statut: 'ajoutee', id };
+  async lignesDeCarte(tcgdexId: string): Promise<CollectionCard[]> {
+    const active = this.collectionActive.active();
+    return active ? this.chercherLignes(active.id, tcgdexId) : [];
   }
 
   /**
-   * Un exemplaire scanné de plus, après confirmation (ADR 0036) : +1 sur la plus ancienne
-   * ligne sans état de la version (`lignes`, renvoyées par `ajouter`), sinon une nouvelle
-   * ligne, qui reprend le prix de ses sœurs.
+   * Ajoute des exemplaires scannés d'une même carte, une entrée par version avec sa quantité
+   * (ADR 0052). Les lignes déjà là sont relues juste avant, et tout est écrit en un seul
+   * lot : après un échec, réessayer n'ajoute rien en double.
    */
-  async ajouterUnExemplaire(
-    carte: NouvelleCarte,
-    lignes: readonly CollectionCard[],
+  async ajouterExemplaires(
+    cartes: readonly NouvelleCarte[],
     maintenant = new Date(),
   ): Promise<void> {
-    const cible = ligneQuiRecoit(lignes);
-    if (cible) return this.incrementerQuantite(cible.id, 1);
-    await this.creerLigne(
-      avecPrixDeLaSoeur(carte, soeurDeVersion(lignes, carte.variant)),
-      maintenant,
-    );
+    const collectionId = this.collectionModifiable();
+    if (cartes.length === 0) throw new EcritureRefusee('Aucune carte à ajouter.');
+    const { tcgdexId } = cartes[0];
+    if (cartes.some((c) => c.tcgdexId !== tcgdexId)) {
+      throw new EcritureRefusee('Une seule carte à la fois.');
+    }
+    const lignes = await this.chercherLignes(collectionId, tcgdexId);
+    return this.firestore.ajouterLot(collectionId, preparerLotAjout(cartes, lignes, maintenant));
   }
 
   /** Crée une ligne, sans chercher de doublon (fiche : « Ajouter une version »). */
@@ -465,14 +484,6 @@ export class CollectionRepository {
   async changerVersion(carteId: string, champs: ChangementVersion): Promise<void> {
     if (!estVariant(champs.variant)) throw new EcritureRefusee('Version inconnue.');
     return this.firestore.changerVersion(this.collectionModifiable(), carteId, champs);
-  }
-
-  /** Ajoute `n` exemplaires (1 par défaut) à une carte de la collection active. */
-  async incrementerQuantite(carteId: string, n = 1): Promise<void> {
-    if (!Number.isInteger(n) || n < 1) {
-      throw new EcritureRefusee('La quantité ajoutée doit être un entier positif.');
-    }
-    return this.firestore.incrementer(this.collectionModifiable(), carteId, n);
   }
 
   /**
@@ -541,13 +552,9 @@ export class CollectionRepository {
     }
   }
 
-  /** Lignes lisibles d'une version ; une ligne illisible empêche l'ajout (rien n'est écrasé). */
-  private async lignesDeVersion(
-    collectionId: string,
-    tcgdexId: string,
-    variant: Variant,
-  ): Promise<CollectionCard[]> {
-    const documents = (await this.firestore.chercher(collectionId, tcgdexId, variant)).filter(
+  /** Lignes lisibles d'une carte ; une ligne illisible est refusée (rien n'est écrasé). */
+  private async chercherLignes(collectionId: string, tcgdexId: string): Promise<CollectionCard[]> {
+    const documents = (await this.firestore.chercher(collectionId, tcgdexId)).filter(
       (d) => !estSupprimee(d.donnees),
     );
     const lignes = versCartes(documents);

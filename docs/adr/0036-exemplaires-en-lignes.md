@@ -1,6 +1,6 @@
 # 0036 — Exemplaires en lignes : un document par ligne, id aléatoire, tableau éditable sur la fiche
 
-- **Statut** : Acceptée
+- **Statut** : Acceptée (confirmation d'un doublon au scan retirée par [0052](0052-exemplaires-par-version-au-scan.md))
 - **Date** : 2026-12-25
 
 ## Contexte

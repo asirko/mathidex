@@ -234,3 +234,71 @@
   flex: none;
   color: var(--attention);
 }
+
+// Saisie au scan (E7-08, ADR 0052) : une ligne par version, avec un gros compteur toujours
+// visible. Sur téléphone, « Déjà ×2 » passe sous le nom de la version.
+.exemplaires--saisie .exemplaires__nombre {
+  width: calc(var(--cible-saisie) * 2 + 3.5rem);
+}
+
+.exemplaires--saisie {
+  --cible-saisie: 56px;
+}
+
+.exemplaires--saisie .exemplaires__ligne td {
+  padding-block: 6px;
+}
+
+.exemplaires--saisie .exemplaires__deja {
+  width: 4rem;
+  text-align: center;
+}
+
+.exemplaires--saisie .compteur button {
+  width: var(--cible-saisie);
+  height: var(--cible-saisie);
+}
+
+.exemplaires__prefixe {
+  display: none;
+}
+
+@media (max-width: 599.98px) {
+  .exemplaires--saisie .exemplaires__ligne {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'version nombre'
+      'deja nombre';
+  }
+
+  .exemplaires--saisie .exemplaires__version {
+    align-self: end;
+  }
+
+  // « Déjà » reste collé au nom de la version.
+  .exemplaires--saisie .exemplaires__texte {
+    min-height: 0;
+    padding-bottom: 0;
+  }
+
+  .exemplaires--saisie .exemplaires__version:has(+ .exemplaires__deja:empty),
+  .exemplaires--saisie .exemplaires__version:has(+ * > .exemplaires__aucun) {
+    grid-row: 1 / -1;
+    align-self: center;
+  }
+
+  .exemplaires--saisie .exemplaires__deja {
+    grid-area: deja;
+    width: auto;
+    padding: 0 6px 6px;
+    text-align: left;
+  }
+
+  .exemplaires__prefixe {
+    display: inline;
+  }
+
+  .exemplaires__aucun {
+    display: none;
+  }
+}

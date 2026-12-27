@@ -10,29 +10,38 @@ import {
 } from '@angular/core';
 
 import { LIBELLES_VARIANT, Variant } from '../../../data/cartes/collection-card.models';
+import { CollectionRepository } from '../../../data/cartes/collection-repository';
 import { cardImageUrl } from '../../../data/tcgdex/tcgdex-assets';
 import { TcgdexCard } from '../../../data/tcgdex/tcgdex.models';
 import { TcgdexService } from '../../../data/tcgdex/tcgdex.service';
 import { IndexedCard } from '../matching/card-index';
 import {
-  Finition,
-  finitionParDefaut,
-  varianteChoisie,
-  variantesProposees,
+  EXEMPLAIRES_MAX,
+  Exemplaires,
+  Quantites,
+  changerQuantite,
+  exemplairesAAjouter,
+  libelleAjout,
+  quantitesInitiales,
+  quantitesPossedees,
+  totalExemplaires,
+  versionsAAjouter,
 } from './choix-variante.models';
 
-/** Carte retenue et sa variante, pour l'ajout à la collection (E7-05). */
-export interface CarteEtVariante {
+/** Carte retenue et ses exemplaires par version, pour l'ajout à la collection (E7-05). */
+export interface CarteEtExemplaires {
   carte: IndexedCard;
-  variant: Variant;
+  /** Une entrée par version, au moins un exemplaire chacune ; jamais vide. */
+  exemplaires: Exemplaires[];
   /** Fiche TCGdex (prix Cardmarket…) ; `undefined` si elle n'a pas pu être chargée. */
   fiche: TcgdexCard | undefined;
 }
 
 /**
- * Choix de la version de la carte retenue (E7-04, maquette `ecrans/candidats.html`) :
- * finition (Normale, Reverse, Holo) et case « Édition 1 », limitées à ce que TCGdex connaît
- * de la carte. N'ajoute rien : émet la carte et sa variante.
+ * Combien d'exemplaires de la carte retenue, et dans quelles versions (E7-04, E7-08,
+ * ADR 0052) : le tableau des exemplaires de la fiche, avec une ligne par version que TCGdex
+ * connaît, ce que l'enfant en a déjà, et un compteur. N'ajoute rien : émet la carte et ses
+ * exemplaires. Style global : modules `exemplaires` et `compteur` (ADR 0015).
  */
 @Component({
   selector: 'app-choix-variante',
@@ -42,14 +51,16 @@ export interface CarteEtVariante {
 })
 export class ChoixVariante {
   private readonly tcgdex = inject(TcgdexService);
+  private readonly repository = inject(CollectionRepository);
 
   readonly carte = input.required<IndexedCard>();
 
-  readonly choisie = output<CarteEtVariante>();
+  readonly choisie = output<CarteEtExemplaires>();
   /** Retour au choix de la carte. */
   readonly changerDeCarte = output<void>();
 
   protected readonly libelles = LIBELLES_VARIANT;
+  protected readonly max = EXEMPLAIRES_MAX;
 
   /** Fiche TCGdex, pour ses `variants` ; en cache après le premier chargement. */
   private readonly fiche = resource({
@@ -58,13 +69,28 @@ export class ChoixVariante {
   });
 
   protected readonly enChargement = computed(() => this.fiche.isLoading());
-  protected readonly proposees = computed(() =>
-    variantesProposees(this.fiche.hasValue() ? this.fiche.value()?.variants : undefined),
+  protected readonly versions = computed(() =>
+    versionsAAjouter(this.fiche.hasValue() ? this.fiche.value()?.variants : undefined),
   );
-  protected readonly finition = linkedSignal(() => finitionParDefaut(this.proposees().finitions));
-  protected readonly editionUn = linkedSignal(() => {
-    this.proposees();
-    return false;
+  protected readonly quantites = linkedSignal<Quantites>(() => quantitesInitiales(this.versions()));
+  private readonly exemplaires = computed(() =>
+    exemplairesAAjouter(this.versions(), this.quantites()),
+  );
+  protected readonly total = computed(() => totalExemplaires(this.exemplaires()));
+  protected readonly libelleAjout = computed(() => libelleAjout(this.total()));
+
+  /**
+   * Lignes déjà dans la collection, pour information : le tableau n'attend pas cette
+   * lecture, et un échec (`null`) n'empêche pas d'ajouter.
+   */
+  private readonly lignes = resource({
+    params: () => this.carte().id,
+    loader: ({ params: id }) => this.repository.lignesDeCarte(id).catch(() => null),
+  });
+  /** Exemplaires possédés par version ; `null` tant qu'on ne sait pas. */
+  protected readonly possedes = computed(() => {
+    const lignes = this.lignes.hasValue() ? this.lignes.value() : null;
+    return lignes ? quantitesPossedees(lignes) : null;
   });
 
   protected readonly image = computed(() => cardImageUrl(this.carte().image, 'high'));
@@ -78,18 +104,15 @@ export class ChoixVariante {
     return total ? `${this.carte().localId}/${total}` : this.carte().localId;
   });
 
-  protected choisirFinition(finition: Finition): void {
-    this.finition.set(finition);
-  }
-
-  protected basculerEditionUn(coche: boolean): void {
-    this.editionUn.set(coche);
+  protected changer(version: Variant, delta: number): void {
+    this.quantites.update((q) => changerQuantite(q, version, delta));
   }
 
   protected valider(): void {
+    if (this.total() === 0) return;
     this.choisie.emit({
       carte: this.carte(),
-      variant: varianteChoisie(this.finition(), this.editionUn() && this.proposees().editionUn),
+      exemplaires: this.exemplaires(),
       fiche: this.fiche.hasValue() ? this.fiche.value() : undefined,
     });
   }

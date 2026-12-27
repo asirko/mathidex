@@ -116,15 +116,9 @@ export function cartesFirestore(): CartesFirestore {
         arreter?.();
       };
     },
-    // Deux égalités : les index automatiques suffisent, pas d'index composé (ADR 0036).
-    chercher: async (collectionId, tcgdexId, variant) => {
-      const snap = await getDocs(
-        query(
-          cartes(collectionId),
-          where('tcgdexId', '==', tcgdexId),
-          where('variant', '==', variant),
-        ),
-      );
+    // Une égalité : l'index automatique suffit.
+    chercher: async (collectionId, tcgdexId) => {
+      const snap = await getDocs(query(cartes(collectionId), where('tcgdexId', '==', tcgdexId)));
       return snap.docs.map((d) => ({ id: d.id, donnees: d.data() }));
     },
     // Id aléatoire (ADR 0036) : `doc()` sans chemin le tire.
@@ -133,8 +127,14 @@ export function cartesFirestore(): CartesFirestore {
       await setDoc(ref, { ...donnees, ...horodate() });
       return ref.id;
     },
-    incrementer: (collectionId, carteId, n) =>
-      updateDoc(doc(cartes(collectionId), carteId), { quantity: increment(n), ...horodate() }),
+    ajouterLot: (collectionId, { creations, increments }) => {
+      const lot = writeBatch(firestore);
+      for (const donnees of creations)
+        lot.set(doc(cartes(collectionId)), { ...donnees, ...horodate() });
+      for (const { carteId, n } of increments)
+        lot.update(doc(cartes(collectionId), carteId), { quantity: increment(n), ...horodate() });
+      return lot.commit();
+    },
     majTcgdex: (collectionId, majs) => {
       const lot = writeBatch(firestore);
       for (const { carteId, champs } of majs)
