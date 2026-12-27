@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Subject } from 'rxjs';
 
+import { CollectionActiveService } from '../../core/collection-active.service';
 import { CollectionCard } from '../../data/cartes/collection-card.models';
 import { CalculTresorService } from './calcul/calcul-tresor.service';
 import { EtatTresor } from './calcul/planification';
@@ -49,6 +50,7 @@ describe('Top10Page', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
+        { provide: CollectionActiveService, useValue: { active: () => ({ id: 'm' }) } },
         {
           provide: CalculTresorService,
           useValue: {

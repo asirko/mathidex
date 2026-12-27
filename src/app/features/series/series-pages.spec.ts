@@ -40,11 +40,16 @@ const extension: TcgdexSet = {
 };
 
 async function rendre<T>(composant: Type<T>, cartes: CollectionCard[]) {
+  preparer(cartes);
+  return ouvrir(composant);
+}
+
+function preparer(cartes: CollectionCard[]) {
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
-      { provide: CollectionActiveService, useValue: { peutModifier: signal(true) } },
+      { provide: CollectionActiveService, useValue: { peutModifier: signal(true), active: () => ({ id: 'm' }) } },
       {
         provide: SeriesDonnees,
         useValue: {
@@ -56,8 +61,12 @@ async function rendre<T>(composant: Type<T>, cartes: CollectionCard[]) {
       },
     ],
   });
+}
+
+/** Ouvre la page ; rappelée, elle simule un retour dans la même session. */
+async function ouvrir<T>(composant: Type<T>, id = 'sv03.5') {
   const fixture = TestBed.createComponent(composant);
-  if (composant === (SeriePage as Type<unknown>)) fixture.componentRef.setInput('id', 'sv03.5');
+  if (composant === (SeriePage as Type<unknown>)) fixture.componentRef.setInput('id', id);
   fixture.detectChanges();
   await fixture.whenStable();
   fixture.detectChanges();
@@ -105,5 +114,28 @@ describe('SeriesPage, cartes spéciales (ADR 0041)', () => {
     const page = await rendre(SeriesPage, [carte('001'), carte('004')]);
     const lignes = [...page.querySelectorAll('.serie__ligne')].map((l) => texte(l).replace(/\s+/g, ''));
     expect(lignes).toEqual(['Cartes1/3', 'Cartesspéciales1/2']);
+  });
+});
+
+describe('Retour sur les pages Séries (E6-13)', () => {
+  const choisi = (page: HTMLElement) => texte(page.querySelector('.puce[aria-pressed="true"]'));
+  const toucher = (page: HTMLElement, libelle: string) =>
+    [...page.querySelectorAll<HTMLElement>('.puce')].find((b) => texte(b).includes(libelle))!.click();
+
+  it('retrouve « Toutes » dans la liste des séries', async () => {
+    preparer([carte('001')]);
+    const page = await ouvrir(SeriesPage);
+    const avant = choisi(page);
+    toucher(page, 'Toutes');
+    const retour = await ouvrir(SeriesPage);
+    expect(choisi(retour)).not.toBe(avant);
+    expect(choisi(retour)).toContain('Toutes');
+  });
+
+  it('retrouve le filtre de chaque série, sans le donner aux autres', async () => {
+    preparer([carte('001')]);
+    toucher(await ouvrir(SeriePage), 'Il me manque');
+    expect(choisi(await ouvrir(SeriePage))).toContain('Il me manque');
+    expect(choisi(await ouvrir(SeriePage, 'sv01'))).toBe('Toutes');
   });
 });

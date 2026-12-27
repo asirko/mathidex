@@ -8,17 +8,18 @@ import {
   effect,
   inject,
   input,
-  linkedSignal,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { from, switchMap } from 'rxjs';
 
 import { TcgdexService } from '../../data/tcgdex/tcgdex.service';
 
 import { CollectionActiveService } from '../../core/collection-active.service';
+import { EtatEcransService, garderDefilement } from '../../core/etat-ecrans.service';
 import { CalculTresorService } from './calcul/calcul-tresor.service';
 import { EtatTresor } from './calcul/planification';
 import { BarresHorizontalesComponent } from './graphiques/barres-horizontales.component';
@@ -97,9 +98,13 @@ export class TresorPage {
   protected readonly formaterNombre = formaterNombre;
   /** `?par=serie` (raccourci de la fiche d'une série, E9-08) : puce choisie à l'arrivée. */
   readonly par = input<string>();
-  protected readonly decoupage = linkedSignal<Decoupage>(
-    () => decoupageDepuis(this.par()) ?? 'rarete',
+  /** Découpage choisi, retrouvé au retour sur la page (ADR 0050) ; un raccourci l'emporte. */
+  protected readonly decoupage = inject(EtatEcransService).etat<Decoupage>(
+    'tresor.decoupage',
+    'rarete',
   );
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly valeurPar = viewChild<ElementRef<HTMLElement>>('valeurPar');
   private readonly injector = inject(Injector);
 
@@ -119,15 +124,36 @@ export class TresorPage {
   });
 
   constructor() {
+    garderDefilement(
+      () => 'tresor',
+      computed(() => this.tresor() !== null),
+      () => decoupageDepuis(this.par()) !== null,
+    );
+    effect(() => {
+      const demande = decoupageDepuis(this.par());
+      if (demande) untracked(() => this.decoupage.set(demande));
+    });
+
     // Arrivé par un raccourci : une fois le graphique affiché, on défile jusqu'à lui.
     let defile = false;
     effect(() => {
       const section = this.valeurPar();
       if (defile || !section || !decoupageDepuis(this.par())) return;
       defile = true;
-      afterNextRender(() => section.nativeElement.scrollIntoView?.({ block: 'start' }), {
-        injector: this.injector,
-      });
+      afterNextRender(
+        () => {
+          section.nativeElement.scrollIntoView?.({ block: 'start' });
+          // Raccourci servi : retiré de l'adresse, sinon « précédent » l'imposerait de
+          // nouveau à la place du découpage et du défilement gardés.
+          void this.router.navigate([], {
+            relativeTo: this.route,
+            queryParams: { par: null },
+            queryParamsHandling: 'merge',
+            replaceUrl: true,
+          });
+        },
+        { injector: this.injector },
+      );
     });
   }
 

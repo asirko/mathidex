@@ -430,4 +430,29 @@ describe('CollectionPage', () => {
     await recevoir(cartes);
     expect(noms()).toHaveLength(3);
   });
+
+  it('retrouve recherche, filtres et tri au retour sur la page (E6-13)', async () => {
+    await recevoir(cartes);
+    const boutons = () => [...el().querySelectorAll<HTMLButtonElement>('button')];
+    const page = fixture.componentInstance as unknown as {
+      basculerFiltre(cle: 'types', valeur: string): void;
+      choisirTri(tri: { critere: 'nom'; sens: 'asc' }): void;
+    };
+    page.basculerFiltre('types', 'Feu');
+    page.choisirTri({ critere: 'nom', sens: 'asc' });
+    const champ = el().querySelector<HTMLInputElement>('input[type="search"]')!;
+    champ.value = 'draca';
+    champ.dispatchEvent(new Event('input'));
+    // Page quittée avant la fin de la pause de frappe : la recherche compte quand même.
+    fixture.destroy();
+
+    fixture = TestBed.createComponent(CollectionPage);
+    fixture.detectChanges();
+    await recevoir(cartes);
+    expect(el().querySelector<HTMLInputElement>('input[type="search"]')!.value).toBe('draca');
+    expect(noms()).toEqual(['Dracaufeu-ex']);
+    expect(boutons().map((b) => b.getAttribute('aria-label'))).toEqual(
+      expect.arrayContaining(['Filtres, 1 choisi', expect.stringContaining('De A à Z')]),
+    );
+  });
 });

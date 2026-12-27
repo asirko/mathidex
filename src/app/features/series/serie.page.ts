@@ -4,6 +4,7 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { combineLatest, from, switchMap } from 'rxjs';
 
+import { EtatEcransService, garderDefilement } from '../../core/etat-ecrans.service';
 import { CollectionCard } from '../../data/cartes/collection-card.models';
 import { TcgdexSet } from '../../data/tcgdex/tcgdex.models';
 import { formaterEuros } from '../collection/collection-vue';
@@ -33,7 +34,12 @@ export class SeriePage {
   /** Id TCGdex de l'extension, depuis l'URL `/series/:id`. */
   readonly id = input.required<string>();
 
-  protected readonly filtre = signal<FiltreCartes>('toutes');
+  private readonly etats = inject(EtatEcransService);
+  /** Un filtre par série, retrouvé au retour sur sa page (ADR 0050). */
+  private readonly filtreGarde = computed(() =>
+    this.etats.etat<FiltreCartes>(`serie.${this.id()}.filtre`, 'toutes'),
+  );
+  protected readonly filtre = computed(() => this.filtreGarde()());
   private readonly relance = signal(0);
 
   private readonly etatCartes = toSignal(
@@ -112,6 +118,14 @@ export class SeriePage {
       ? 'Tu as toutes les cartes spéciales : bravo !'
       : 'Tu n’as encore aucune carte spéciale de cette série.';
   });
+
+  constructor() {
+    garderDefilement(() => `serie.${this.id()}`, computed(() => this.statut() === 'pret'));
+  }
+
+  protected filtrerPar(filtre: FiltreCartes): void {
+    this.filtreGarde().set(filtre);
+  }
 
   protected reessayer(): void {
     this.relance.update((n) => n + 1);

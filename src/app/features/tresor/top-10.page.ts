@@ -3,6 +3,7 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { switchMap } from 'rxjs';
 
+import { garderDefilement } from '../../core/etat-ecrans.service';
 import { CalculTresorService } from './calcul/calcul-tresor.service';
 import { EtatTresor } from './calcul/planification';
 import { partTop10Vue, top10Vue } from './tresor-vue';
@@ -34,6 +35,10 @@ export class Top10Page {
     const t = this.tresor();
     return t ? partTop10Vue(t) : null;
   });
+
+  constructor() {
+    garderDefilement(() => 'top-10', computed(() => this.tresor() !== null));
+  }
 
   protected reessayer(): void {
     this.relance.update((n) => n + 1);

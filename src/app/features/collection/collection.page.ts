@@ -17,6 +17,7 @@ import { RouterLink } from '@angular/router';
 import { catchError, from, map, of, startWith, switchMap } from 'rxjs';
 
 import { CollectionActiveService } from '../../core/collection-active.service';
+import { EtatEcransService } from '../../core/etat-ecrans.service';
 import { CollectionCard, LIBELLES_VARIANT } from '../../data/cartes/collection-card.models';
 import { CollectionRepository } from '../../data/cartes/collection-repository';
 import { DefilementVirtuel } from './grille-virtuelle';
@@ -134,6 +135,8 @@ export class CollectionPage {
   private readonly injector = inject(Injector);
 
   protected readonly collections = inject(CollectionActiveService);
+  /** Recherche, tri et filtres sont retrouvés au retour sur la page (ADR 0050). */
+  private readonly etats = inject(EtatEcransService);
 
   protected readonly criteres = CRITERES_TRI;
   protected readonly libellesCritere = LIBELLES_CRITERE;
@@ -146,13 +149,13 @@ export class CollectionPage {
   private readonly boiteGrille = viewChild<ElementRef<HTMLElement>>('boiteGrille');
 
   /** Texte du champ de recherche, tel que tapé. */
-  protected readonly saisie = signal('');
+  protected readonly saisie = this.etats.etat('collection.recherche', '');
   /** Recherche appliquée : la saisie, `DELAI_RECHERCHE_MS` après la dernière frappe. */
-  protected readonly recherche = signal('');
+  protected readonly recherche = signal(this.saisie());
   private minuteurRecherche: ReturnType<typeof setTimeout> | undefined;
-  protected readonly tri = signal<Tri>(TRI_PAR_DEFAUT);
+  protected readonly tri = this.etats.etat<Tri>('collection.tri', TRI_PAR_DEFAUT);
   protected readonly libelleTri = computed(() => libelleTri(this.tri()));
-  protected readonly filtres = signal<Filtres>(AUCUN_FILTRE);
+  protected readonly filtres = this.etats.etat<Filtres>('collection.filtres', AUCUN_FILTRE);
   /** Volet ouvert, ou `null` : tous deux sont fermés à l'arrivée sur la page. */
   protected readonly volet = signal<Volet | null>(null);
   private readonly relance = signal(0);

@@ -49,4 +49,5 @@ prix de la version la plus chère.
   cache la plupart du temps.
 - Un conteneur de taille devient le bloc conteneur des éléments `position: fixed` : d'où la
   restriction à la page collection (`:has(.l-cartes)`).
-- Tri et filtres ne sont toujours pas mémorisés d'une visite à l'autre.
+- Tri et filtres ne sont pas mémorisés d'une visite à l'autre (depuis, ils sont gardés tant que
+  l'application reste ouverte, [ADR 0050](0050-etat-des-ecrans-garde.md)).

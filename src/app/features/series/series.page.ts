@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { combineLatest, from, of, switchMap } from 'rxjs';
 
 import { CollectionActiveService } from '../../core/collection-active.service';
+import { EtatEcransService, garderDefilement } from '../../core/etat-ecrans.service';
 import { CollectionCard } from '../../data/cartes/collection-card.models';
 import { formaterEuros } from '../collection/collection-vue';
 import { Etat, SeriesDonnees, enEtat } from './series-donnees';
@@ -35,7 +36,11 @@ export class SeriesPage {
 
   protected readonly filtres = FILTRES_SERIES;
   protected readonly libellesFiltre = LIBELLES_FILTRE_SERIES;
-  protected readonly filtre = signal<FiltreSeries>('commencees');
+  /** Retrouvé au retour sur la page (ADR 0050). */
+  protected readonly filtre = inject(EtatEcransService).etat<FiltreSeries>(
+    'series.filtre',
+    'commencees',
+  );
   private readonly relance = signal(0);
 
   private readonly etatCartes = toSignal(
@@ -94,6 +99,10 @@ export class SeriesPage {
       })),
     }));
   });
+
+  constructor() {
+    garderDefilement(() => 'series', computed(() => this.statut() === 'pret'));
+  }
 
   protected reessayer(): void {
     this.relance.update((n) => n + 1);

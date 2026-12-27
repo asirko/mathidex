@@ -59,7 +59,7 @@ describe('TresorPage', () => {
             getSets: () => Promise.resolve([{ id: 'sv01', name: 'Écarlate et Violet' }]),
           },
         },
-        { provide: CollectionActiveService, useValue: { peutModifier: signal(true) } },
+        { provide: CollectionActiveService, useValue: { peutModifier: signal(true), active: () => ({ id: 'm' }) } },
         {
           provide: CalculTresorService,
           useValue: {
@@ -181,6 +181,18 @@ describe('TresorPage', () => {
   it('arrive sur la répartition demandée par un raccourci (?par=serie)', async () => {
     const el = await afficher({ statut: 'pret', tresor: tresor([carte('1', 5)]), ms: 1 }, 'serie');
     expect(el.querySelector('.puce[aria-pressed="true"]')?.textContent?.trim()).toBe('Série');
+  });
+
+  it('retrouve le découpage choisi au retour, sauf si un raccourci en demande un autre', async () => {
+    const pret: EtatTresor = { statut: 'pret', tresor: tresor([carte('1', 5)]), ms: 1 };
+    const choisi = (el: HTMLElement) =>
+      el.querySelector('.puce[aria-pressed="true"]')?.textContent?.trim();
+    const el = await afficher(pret);
+    [...el.querySelectorAll<HTMLButtonElement>('.puce')]
+      .find((b) => b.textContent?.trim() === 'Type')!
+      .click();
+    expect(choisi(await afficher(pret))).toBe('Type');
+    expect(choisi(await afficher(pret, 'serie'))).toBe('Série');
   });
 
   it('ignore un découpage inconnu', async () => {

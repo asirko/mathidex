@@ -64,13 +64,13 @@
 
           <div class="l-serie__outils">
             <div class="puces puces--egales" role="group" aria-label="Cartes à afficher">
-              <button class="puce" type="button" [attr.aria-pressed]="filtre() === 'toutes'" (click)="filtre.set('toutes')">
+              <button class="puce" type="button" [attr.aria-pressed]="filtre() === 'toutes'" (click)="filtrerPar('toutes')">
                 Toutes
               </button>
-              <button class="puce" type="button" [attr.aria-pressed]="filtre() === 'manquantes'" (click)="filtre.set('manquantes')">
+              <button class="puce" type="button" [attr.aria-pressed]="filtre() === 'manquantes'" (click)="filtrerPar('manquantes')">
                 Il me manque ({{ resume.manquantes }})
               </button>
-              <button class="puce" type="button" [attr.aria-pressed]="filtre() === 'possedees'" (click)="filtre.set('possedees')">
+              <button class="puce" type="button" [attr.aria-pressed]="filtre() === 'possedees'" (click)="filtrerPar('possedees')">
                 Celles que j'ai
               </button>
             </div>
