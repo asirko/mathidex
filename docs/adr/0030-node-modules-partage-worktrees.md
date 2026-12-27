@@ -26,6 +26,10 @@ toucherait la CI, le lockfile et les habitudes du projet pour un gain local.
   administrateur sous Windows) ;
 - un worktree qui modifie ses dépendances passe d'abord en `npm run deps -- --local`
   (`npm ci` local), pour qu'un `npm install` n'écrive jamais dans le dossier partagé ;
+- **ajouté le 2026-12-27** : un dossier partagé incomplet (inventaire `.package-lock.json` de
+  npm absent, ou un paquet cité manquant) est réinstallé par `npm run deps` ;
+- **ajouté le 2026-12-27** : `npm run deps -- --delier` retire la jonction seule, à lancer
+  **avant** `git worktree remove` ;
 - `npm run deps -- --nettoyer` supprime les dossiers qu'aucun worktree n'utilise plus.
 
 La CI et le dossier principal peuvent garder `npm ci` : rien ne change pour eux.
@@ -37,4 +41,8 @@ La CI et le dossier principal peuvent garder `npm ci` : rien ne change pour eux.
   worktrees qui partagent le dossier ; sans conséquence pour les tests et le build.
 - `npm install <paquet>` à travers une jonction modifierait le dossier de tout le monde :
   il faut passer par `--local` avant (rappelé par l'aide du script et le README).
+- Sous Windows, `git worktree remove --force` **traverse la jonction et vide le dossier
+  partagé** (reproduit avec git 2.45.2 ; `rm -rf` de Git Bash et `Remove-Item` ne le font
+  pas). La panne ne se voit pas : Node se rabat sur le `node_modules` du dossier principal.
+  D'où `--delier`, et la réinstallation au `npm run deps` suivant en cas d'oubli.
 - Les anciens dossiers s'accumulent jusqu'à un `--nettoyer`.

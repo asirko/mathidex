@@ -25,6 +25,7 @@ import {
   cheminsWorktrees,
   cleDeps,
   dossiersInutilises,
+  partageComplet,
   planRelier,
   racineDeps,
 } from './deps-worktree/outils.mjs';
@@ -67,20 +68,56 @@ function retirerJonction(chemin) {
   }
 }
 
+/** Le dossier partagé `dossier` contient-il une installation entière ? */
+function estComplet(dossier) {
+  let inventaire = null;
+  try {
+    inventaire = readFileSync(join(dossier, 'node_modules', '.package-lock.json'), 'utf8');
+  } catch {
+    // Pas d'inventaire : dossier absent ou vidé.
+  }
+  return partageComplet(inventaire, (p) => existsSync(join(dossier, p)));
+}
+
+/** Met le node_modules neuf de `tmp` à la place de celui, incomplet, de `final`. */
+function remplacerPartage(tmp, final) {
+  const partage = join(final, 'node_modules');
+  const ancien = join(tmp, 'ancien');
+  try {
+    if (existsSync(partage)) renameSync(partage, ancien);
+  } catch (e) {
+    throw new ErreurUsage(
+      `Impossible de remplacer ${partage} (${e.code}) : il est utilisé.\n` +
+        'Arrêter les tests et serveurs lancés dans les autres worktrees, puis relancer npm run deps.',
+    );
+  }
+  try {
+    renameSync(join(tmp, 'node_modules'), partage);
+  } catch (e) {
+    if (existsSync(ancien)) renameSync(ancien, partage);
+    throw e;
+  }
+}
+
 function installerPartage(racine, cle) {
   const final = join(racine, cle);
   const tmp = join(racine, `.tmp-${cle}-${process.pid}`);
   mkdirSync(tmp, { recursive: true });
   for (const f of FICHIERS_NPM) if (existsSync(f)) copyFileSync(f, join(tmp, f));
-  console.log(`Installation partagée (une seule fois pour ce lockfile) dans ${final}`);
+  console.log(
+    existsSync(final)
+      ? `Dossier partagé incomplet, réinstallation dans ${final}`
+      : `Installation partagée (une seule fois pour ce lockfile) dans ${final}`,
+  );
   try {
     npm(['ci', '--no-audit', '--no-fund'], tmp);
-    renameSync(tmp, final);
+    if (!existsSync(final)) renameSync(tmp, final);
+    else if (!estComplet(final)) remplacerPartage(tmp, final);
   } catch (e) {
-    const dejaFait = existsSync(join(final, 'node_modules'));
-    rmSync(tmp, { recursive: true, force: true });
     // Une autre session a fini la même installation en même temps : on utilise la sienne.
-    if (!dejaFait) throw e;
+    if (!estComplet(final)) throw e;
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
   }
 }
 
@@ -97,7 +134,7 @@ function relier({ remplacer }) {
   const actions = planRelier({
     ...etat,
     cibleAttendue,
-    partagePret: existsSync(cibleAttendue),
+    partagePret: estComplet(join(racine, cle)),
     remplacer,
   });
 
@@ -129,6 +166,12 @@ function relier({ remplacer }) {
         break;
     }
   }
+}
+
+function delier() {
+  if (etatLocal(ICI).local !== 'jonction') return console.log('Pas de jonction à retirer ici.');
+  retirerJonction(ICI);
+  console.log('Jonction retirée : ce worktree peut être supprimé sans toucher au dossier partagé.');
 }
 
 function local() {
@@ -165,6 +208,7 @@ try {
   const { mode } = analyserArguments(process.argv.slice(2));
   if (mode === 'aide') console.log(AIDE);
   else if (mode === 'local') local();
+  else if (mode === 'delier') delier();
   else if (mode === 'nettoyer') nettoyer();
   else relier({ remplacer: mode === 'remplacer' });
 } catch (e) {

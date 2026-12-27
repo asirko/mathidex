@@ -6,12 +6,14 @@ import { join, resolve } from 'node:path';
 export const AIDE = `Usage : npm run deps [-- <option>]
 
 Sans option : relie ./node_modules au node_modules partagé qui correspond au
-package-lock.json (et l'installe une seule fois s'il n'existe pas encore).
+package-lock.json (et l'installe s'il n'existe pas encore, ou s'il est incomplet).
 
 Options :
   --remplacer  supprime d'abord un node_modules local (vrai dossier) pour le partager
   --local      supprime la jonction et fait un npm ci local, à faire AVANT de modifier
                les dépendances (npm install …), pour ne pas toucher au dossier partagé
+  --delier     supprime la jonction seule, à faire AVANT « git worktree remove » : sous
+               Windows, git la traverse et vide le dossier partagé
   --nettoyer   supprime les dossiers partagés qu'aucun worktree n'utilise plus
   --aide       affiche cette aide
 
@@ -19,7 +21,7 @@ Dossier partagé : ~/.cache/mathidex/deps, ou la variable MATHIDEX_DEPS_DIR.`;
 
 export class ErreurUsage extends Error {}
 
-const OPTIONS = new Set(['--remplacer', '--local', '--nettoyer', '--aide']);
+const OPTIONS = new Set(['--remplacer', '--local', '--delier', '--nettoyer', '--aide']);
 
 /** Lit les options de la ligne de commande ; une seule à la fois. */
 export function analyserArguments(args) {
@@ -49,6 +51,23 @@ export function racineDeps({ env, home }) {
 export function memeChemin(a, b) {
   const norm = (p) => resolve(p).replace(/[\\/]+$/, '').toLowerCase();
   return norm(a) === norm(b);
+}
+
+/**
+ * Vrai si toute l'installation est là : l'inventaire écrit par npm à la fin d'un `npm ci`
+ * (`node_modules/.package-lock.json`) se lit, et chaque paquet qu'il cite existe encore.
+ * Un dossier vidé, même en partie, est donc à réinstaller. `inventaire` : son texte, ou
+ * `null` ; `existe` : teste un chemin relatif au dossier qui contient `node_modules`.
+ */
+export function partageComplet(inventaire, existe) {
+  if (inventaire === null) return false;
+  let paquets;
+  try {
+    paquets = Object.keys(JSON.parse(inventaire).packages ?? {});
+  } catch {
+    return false;
+  }
+  return paquets.length > 0 && paquets.every((p) => existe(`${p}/package.json`));
 }
 
 /**

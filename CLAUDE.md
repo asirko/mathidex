@@ -40,6 +40,7 @@ carte TCGdex → ajout en collection avec estimation de prix. Dépôt **public**
 
 ```
 npm run deps           # dans un worktree, au lieu de npm ci : node_modules partagé (ADR 0030)
+npm run deps -- --delier  # AVANT git worktree remove, qui sinon vide le node_modules partagé
 npm start              # dev, branché sur les émulateurs
 npm run emulators      # Auth + Firestore + Hosting, ports propres à la copie (ADR 0029)
 npm run emulators:stop # arrête les émulateurs de cette copie, orphelins compris

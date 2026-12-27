@@ -9,6 +9,7 @@ import {
   cleDeps,
   dossiersInutilises,
   memeChemin,
+  partageComplet,
   planRelier,
   racineDeps,
 } from './outils.mjs';
@@ -21,6 +22,7 @@ describe('analyserArguments', () => {
   it('reconnaît chaque option', () => {
     expect(analyserArguments(['--remplacer'])).toEqual({ mode: 'remplacer' });
     expect(analyserArguments(['--local'])).toEqual({ mode: 'local' });
+    expect(analyserArguments(['--delier'])).toEqual({ mode: 'delier' });
     expect(analyserArguments(['--nettoyer'])).toEqual({ mode: 'nettoyer' });
     expect(analyserArguments(['--aide'])).toEqual({ mode: 'aide' });
   });
@@ -98,12 +100,36 @@ describe('planRelier', () => {
     ]);
   });
 
+  it('réinstalle un partage vidé, même si la jonction pointe au bon endroit', () => {
+    expect(
+      planRelier({ local: 'jonction', cibleActuelle: cible, cibleAttendue: cible, partagePret: false }),
+    ).toEqual(['installer-partage', 'retirer-jonction', 'creer-jonction']);
+  });
+
   it('refuse de supprimer un vrai dossier sans --remplacer', () => {
     expect(planRelier({ local: 'dossier', cibleAttendue: cible, partagePret: true })).toEqual(['refuser']);
     expect(planRelier({ local: 'dossier', cibleAttendue: cible, partagePret: true, remplacer: true })).toEqual([
       'supprimer-dossier',
       'creer-jonction',
     ]);
+  });
+});
+
+describe('partageComplet', () => {
+  const inventaire = JSON.stringify({ packages: { 'node_modules/a': {}, 'node_modules/@b/c': {} } });
+
+  it('accepte une installation dont tous les paquets sont là', () => {
+    expect(partageComplet(inventaire, () => true)).toBe(true);
+  });
+
+  it('refuse un dossier vidé, en tout ou en partie', () => {
+    expect(partageComplet(null, () => true)).toBe(false);
+    expect(partageComplet(inventaire, (p) => p !== 'node_modules/@b/c/package.json')).toBe(false);
+  });
+
+  it('refuse un inventaire illisible ou vide', () => {
+    expect(partageComplet('{', () => true)).toBe(false);
+    expect(partageComplet('{}', () => true)).toBe(false);
   });
 });
 

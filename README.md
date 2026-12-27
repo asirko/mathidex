@@ -37,6 +37,8 @@ Le premier worktree d'un lockfile l'installe, les suivants sont prêts aussitôt
   ne pas écrire dans le dossier partagé ; une fois le lockfile commité,
   `npm run deps -- --remplacer`.
 - `npm run deps -- --remplacer` convertit un worktree qui a déjà un vrai `node_modules`.
+- **Avant de supprimer un worktree** : `npm run deps -- --delier`. Sinon, sous Windows,
+  `git worktree remove --force` vide le dossier partagé (`npm run deps` le réinstalle alors).
 - `npm run deps -- --nettoyer` supprime les dossiers partagés qu'aucun worktree n'utilise.
 
 ## Commandes
