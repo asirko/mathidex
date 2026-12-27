@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
+import { CollectionActiveService } from '../../../core/collection-active.service';
 import { CardCandidatesService } from '../card-candidates.service';
 import { ResumeLecture } from '../ecran/scan-ecran';
 import { CardCandidate, rankCandidates } from '../matching/candidate-ranking';
@@ -22,7 +23,7 @@ describe('ChoixCandidats', () => {
     photo: string | null = null,
   ): Promise<void> {
     TestBed.configureTestingModule({
-      providers: [{ provide: CardCandidatesService, useValue: { loadIndex: async () => index } }],
+      providers: [{ provide: CardCandidatesService, useValue: { loadIndex: async () => index } }, { provide: CollectionActiveService, useValue: { active: () => ({ id: 'm' }) } }],
     });
     fixture = TestBed.createComponent(ChoixCandidats);
     fixture.componentRef.setInput('lecture', lecture);

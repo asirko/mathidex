@@ -7,6 +7,7 @@ import {
   signal,
 } from '@angular/core';
 
+import { EtatEcransService } from '../../core/etat-ecrans.service';
 import { cardImageUrl, estImageAnglaise } from '../../data/tcgdex/tcgdex-assets';
 import { CardCandidatesService } from '../scan/card-candidates.service';
 import { CardIndex, IndexedCard } from '../scan/matching/card-index';
@@ -27,7 +28,8 @@ interface Resultat {
  * Repli « recherche manuelle » (E7-03) : par nom avec autocomplétion, ou par extension et
  * numéro, sur l'index local des cartes en cache (ADR 0018 et 0021), sans autre appel réseau.
  * N'ajoute rien à la collection : émet `carteChoisie`, que l'écran de choix (E7-02) ou
- * l'ajout (E7-05) brancheront.
+ * l'ajout (E7-05) brancheront. Les champs gardent leur valeur d'une ouverture à l'autre
+ * (E7-10, ADR 0050), chacun avec sa croix pour le vider.
  */
 @Component({
   selector: 'app-recherche-manuelle',
@@ -44,9 +46,10 @@ export class RechercheManuelle {
   protected readonly etat = signal<Etat>('chargement');
   private readonly index = signal<CardIndex | null>(null);
 
-  protected readonly nom = signal('');
-  protected readonly numero = signal('');
-  protected readonly extension = signal<string | null>(null);
+  private readonly etats = inject(EtatEcransService);
+  protected readonly nom = this.etats.etat('recherche.nom', '');
+  protected readonly numero = this.etats.etat('recherche.numero', '');
+  protected readonly extension = this.etats.etat<string | null>('recherche.extension', null);
   /** L'autocomplétion se ferme quand on choisit un nom, se rouvre dès qu'on tape. */
   protected readonly suggestionsOuvertes = signal(false);
 
@@ -140,11 +143,16 @@ export class RechercheManuelle {
     this.extension.set(id || null);
   }
 
-  protected effacer(): void {
+  /** Croix d'un champ : le vide et y remet le curseur, prêt à taper la suite. */
+  protected viderNom(champ: HTMLInputElement): void {
     this.nom.set('');
-    this.numero.set('');
-    this.extension.set(null);
     this.suggestionsOuvertes.set(false);
+    champ.focus();
+  }
+
+  protected viderNumero(champ: HTMLInputElement): void {
+    this.numero.set('');
+    champ.focus();
   }
 
   protected choisir(carte: IndexedCard): void {

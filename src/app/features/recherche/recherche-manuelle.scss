@@ -1,4 +1,4 @@
-// Recherche manuelle (E7-03) : placement des modules globaux `recherche`, `puce`, `grille`
+// Recherche manuelle (E7-03) : placement des modules globaux `outils`, `puce`, `grille`
 // et `carte` (ADR 0015), et petits ajustements propres à l'écran (maquette recherche.html).
 
 :host {
@@ -9,34 +9,52 @@
   position: sticky;
   top: 0;
   z-index: 1;
-  display: grid;
-  grid-template-columns: 110px minmax(0, 1fr) auto;
-  gap: 10px;
   padding: 4px 0 calc(var(--esp) * 1.5);
   background: var(--fond);
 }
 
+// La capsule de la page Collection, sur deux lignes : le nom, puis numéro et extension.
+.recherche-manuelle__barre {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.recherche-manuelle__champ {
+  display: flex;
+  min-width: 0;
+  min-height: var(--cible);
+}
+
 .recherche-manuelle__nom {
   grid-column: 1 / -1;
+  border-bottom: 1px solid var(--trait);
+}
+
+.recherche-manuelle__extension {
+  border-left: 1px solid var(--trait);
+}
+
+.recherche-manuelle__prefixe {
+  flex: none;
+  color: var(--texte-2);
+  font-weight: 600;
 }
 
 .recherche-manuelle__extension select {
   flex: 1;
   min-width: 0;
-  min-height: var(--cible);
+  align-self: stretch;
+  appearance: none;
   border: 0;
   background: transparent;
   outline: none;
+  text-overflow: ellipsis;
   cursor: pointer;
 }
 
 .recherche-manuelle__extension option {
   background: var(--panneau);
   color: var(--texte);
-}
-
-.recherche-manuelle__numero input {
-  width: 100%;
 }
 
 .recherche-manuelle__suggestions {
@@ -77,20 +95,26 @@
   color: var(--texte-2);
 }
 
-// Nom sur toute la largeur ; dessous : numéro, extension, « Effacer ».
+// La croix a déjà sa marge : tout le reste de la case va au texte.
+.outils__recherche:has(+ .outils__vider) {
+  padding-right: 0;
+}
+
 @media (min-width: 600px) {
-  .recherche-manuelle__outils {
-    grid-template-columns: 160px minmax(0, 1fr) auto;
+  .recherche-manuelle__barre {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   }
 }
 
+// Tablette en paysage : les trois champs sur une seule ligne.
 @media (min-width: 900px) and (orientation: landscape) {
-  .recherche-manuelle__outils {
-    grid-template-columns: minmax(260px, 380px) 140px minmax(0, 320px) auto;
-    justify-content: start;
+  .recherche-manuelle__barre {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.6fr);
   }
 
   .recherche-manuelle__nom {
     grid-column: auto;
+    border-bottom: 0;
+    border-right: 1px solid var(--trait);
   }
 }

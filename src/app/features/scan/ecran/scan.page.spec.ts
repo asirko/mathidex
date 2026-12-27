@@ -2,6 +2,7 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
+import { CollectionActiveService } from '../../../core/collection-active.service';
 import { CollectionRepository } from '../../../data/cartes/collection-repository';
 import { TcgdexService } from '../../../data/tcgdex/tcgdex.service';
 import { DUREE_CONFIRMATION_MS, EtatAjout } from '../ajout/ajout-scan';
@@ -69,6 +70,7 @@ describe('ScanPage', () => {
         { provide: OcrService, useValue: { warmUp: vi.fn(async () => undefined) } },
         { provide: CardCandidatesService, useValue: { loadIndex, find } },
         { provide: TcgdexService, useValue: { getCard } },
+        { provide: CollectionActiveService, useValue: { active: () => ({ id: 'm' }) } },
         { provide: AjoutScanService, useValue: { ajouter } },
         { provide: CollectionRepository, useValue: { lignesDeCarte: async () => [] } },
       ],
@@ -256,10 +258,38 @@ describe('ScanPage', () => {
       expect.objectContaining({ carte: expect.objectContaining({ name: 'Salamèche' }) }),
     );
     expect(texte(el)).toContain('Ajoutée !');
-    bouton(el, 'Scanner la suivante').click();
+
+    // La suivante se cherche aussi à la main, avec la recherche précédente.
+    bouton(el, 'Chercher la suivante').click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(el.querySelector<HTMLInputElement>('input[type="search"]')!.value).toBe('Salameche');
+    bouton(el, 'Scanner une carte').click();
     fixture.detectChanges();
     expect(el.querySelector('app-recherche-manuelle')).toBeNull();
     expect(el.querySelector('.declencheur')).not.toBeNull();
+  });
+
+  it('reste en recherche manuelle après « Aucune de celles-ci »', async () => {
+    const el = await ouvrir();
+    await declencher(el);
+    bouton(el, 'Aucune de celles-ci').click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const champ = el.querySelector<HTMLInputElement>('input[type="search"]')!;
+    champ.value = 'Salameche';
+    champ.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    fixture.detectChanges();
+    el.querySelector<HTMLButtonElement>('.recherche-manuelle__carte')!.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    await validerHolo(el);
+    bouton(el, 'Chercher la suivante').click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(el.querySelector('app-recherche-manuelle')).not.toBeNull();
+    expect(texte(el)).not.toContain('J’ai lu sur ta photo');
   });
 
   it('revient aux cartes proposées avec « Changer de carte »', async () => {

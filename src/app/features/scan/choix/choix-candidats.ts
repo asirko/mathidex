@@ -3,8 +3,8 @@ import {
   Component,
   computed,
   input,
+  model,
   output,
-  signal,
 } from '@angular/core';
 
 import { RechercheManuelle } from '../../recherche/recherche-manuelle';
@@ -38,7 +38,8 @@ export class ChoixCandidats {
   /** Retour à la visée pour reprendre une photo. */
   readonly reprendre = output<void>();
 
-  private readonly rechercheDemandee = signal(false);
+  /** L'enfant a choisi de chercher à la main : l'écran de scan s'en sert pour la suivante. */
+  readonly rechercheDemandee = model(false);
 
   protected readonly vignettes = computed(() => this.candidats().map(vignetteCandidat));
   /** Recherche manuelle : demandée, ou seule possibilité (rien lu, rien trouvé). */

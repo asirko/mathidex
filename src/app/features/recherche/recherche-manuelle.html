@@ -1,50 +1,75 @@
 <div class="recherche-manuelle__outils">
-  <label class="recherche recherche-manuelle__nom">
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
-    <input
-      type="search"
-      placeholder="Nom de la carte"
-      aria-label="Nom de la carte"
-      autocomplete="off"
-      autocapitalize="off"
-      spellcheck="false"
-      enterkeyhint="search"
-      [value]="nom()"
-      [disabled]="etat() !== 'pret'"
-      (input)="saisirNom($any($event.target).value)"
-      (keydown.enter)="validerNom()"
-    />
-  </label>
-  <label class="recherche recherche-manuelle__numero">
-    <input
-      type="text"
-      placeholder="Numéro"
-      aria-label="Numéro de la carte, par exemple 25 ou 25/198"
-      autocomplete="off"
-      autocapitalize="characters"
-      spellcheck="false"
-      [value]="numero()"
-      [disabled]="etat() !== 'pret'"
-      (input)="numero.set($any($event.target).value)"
-    />
-  </label>
-  <label class="recherche recherche-manuelle__extension">
-    <select
-      aria-label="Extension"
-      [disabled]="etat() !== 'pret'"
-      (change)="choisirExtension($any($event.target).value)"
-    >
-      <option value="" [selected]="!extension()">Toutes les extensions</option>
-      @for (ext of extensions(); track ext.id) {
-        <option [value]="ext.id" [selected]="ext.id === extension()">{{ ext.name }}</option>
+  <div class="outils recherche-manuelle__barre" role="search">
+    <div class="recherche-manuelle__champ recherche-manuelle__nom">
+      <label class="outils__recherche">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
+        <input
+          #champNom
+          type="search"
+          placeholder="Nom de la carte"
+          aria-label="Nom de la carte"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          enterkeyhint="search"
+          [value]="nom()"
+          [disabled]="etat() !== 'pret'"
+          (input)="saisirNom($any($event.target).value)"
+          (keydown.enter)="validerNom()"
+        />
+      </label>
+      @if (nom()) {
+        <button class="outils__vider" type="button" aria-label="Vider le nom" (click)="viderNom(champNom)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
       }
-    </select>
-  </label>
-  @if (nom() || numero() || extension()) {
-    <button class="bouton bouton--second recherche-manuelle__effacer" type="button" (click)="effacer()">
-      Effacer
-    </button>
-  }
+    </div>
+    <div class="recherche-manuelle__champ recherche-manuelle__numero">
+      <label class="outils__recherche">
+        <span class="recherche-manuelle__prefixe" aria-hidden="true">N°</span>
+        <input
+          #champNumero
+          type="text"
+          placeholder="25/198"
+          aria-label="Numéro de la carte, par exemple 25 ou 25/198"
+          autocomplete="off"
+          autocapitalize="characters"
+          spellcheck="false"
+          enterkeyhint="search"
+          [value]="numero()"
+          [disabled]="etat() !== 'pret'"
+          (input)="numero.set($any($event.target).value)"
+        />
+      </label>
+      @if (numero()) {
+        <button class="outils__vider" type="button" aria-label="Vider le numéro" (click)="viderNumero(champNumero)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+      }
+    </div>
+    <div class="recherche-manuelle__champ recherche-manuelle__extension">
+      <label class="outils__recherche">
+        <select
+          aria-label="Extension"
+          [disabled]="etat() !== 'pret'"
+          (change)="choisirExtension($any($event.target).value)"
+        >
+          <option value="" [selected]="!extension()">Toutes les extensions</option>
+          @for (ext of extensions(); track ext.id) {
+            <option [value]="ext.id" [selected]="ext.id === extension()">{{ ext.name }}</option>
+          }
+        </select>
+        @if (!extension()) {
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        }
+      </label>
+      @if (extension()) {
+        <button class="outils__vider" type="button" aria-label="Vider l'extension" (click)="choisirExtension('')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+      }
+    </div>
+  </div>
 </div>
 
 @if (suggestions().length) {

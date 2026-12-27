@@ -99,6 +99,7 @@
         [lecture]="resume()"
         [photo]="photo()"
         [candidats]="propositions()"
+        [(rechercheDemandee)]="rechercheManuelle"
         (carteChoisie)="choisir($event)"
         (reprendre)="recommencer()"
       />
@@ -127,16 +128,25 @@
           }
           @case ('fait') {
             <div class="l-scan__actions">
-              <button class="bouton" type="button" (click)="recommencer()">
-                Scanner la suivante
-              </button>
+              @if (rechercheManuelle()) {
+                <button class="bouton" type="button" (click)="suivante()">
+                  Chercher la suivante
+                </button>
+                <button class="bouton bouton--second" type="button" (click)="recommencer()">
+                  Scanner
+                </button>
+              } @else {
+                <button class="bouton" type="button" (click)="suivante()">
+                  Scanner la suivante
+                </button>
+              }
             </div>
           }
           @case ('erreur') {
             <div class="l-scan__actions">
               <button class="bouton" type="button" (click)="reessayerAjout()">Réessayer</button>
-              <button class="bouton bouton--second" type="button" (click)="recommencer()">
-                Scanner une autre carte
+              <button class="bouton bouton--second" type="button" (click)="suivante()">
+                {{ rechercheManuelle() ? 'Chercher' : 'Scanner' }} une autre carte
               </button>
             </div>
           }

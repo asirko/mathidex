@@ -10,7 +10,7 @@
   border: 1px solid var(--trait);
 }
 
-.outils:has(input:focus-visible) {
+.outils:has(input:focus-visible, select:focus-visible) {
   border-color: var(--action);
 }
 
@@ -39,6 +39,23 @@
 .outils__recherche svg {
   color: var(--texte-2);
   flex: none;
+}
+
+// Croix qui vide un champ : remplace celle du navigateur, trop petite pour un doigt.
+.outils__vider {
+  flex: none;
+  width: var(--cible);
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: var(--texte-2);
+  cursor: pointer;
+}
+
+.outils:has(.outils__vider) input[type='search']::-webkit-search-cancel-button {
+  display: none;
 }
 
 .outils__bouton {

@@ -44,7 +44,8 @@ type Lecture =
  * caméra, cadre de visée, déclencheur, puis lecture de la carte avec la chaîne de E3.
  * Après la lecture, l'écran de choix (E7-02) propose les cartes trouvées, ou la recherche
  * manuelle, puis le nombre d'exemplaires par version (E7-08). Ils sont alors ajoutés à la
- * collection active (E7-05) et l'écran revient au viseur pour la carte suivante.
+ * collection active (E7-05) et l'écran revient, pour la carte suivante, au viseur ou à la
+ * recherche manuelle si l'enfant l'avait choisie (E7-10).
  *
  * Pendant la visée, le guidage en direct (E7-06) dessine le contour de la carte, dit à
  * l'enfant quoi corriger et déclenche la capture tout seul quand la carte est bien placée.
@@ -73,7 +74,7 @@ export class ScanPage implements OnDestroy {
 
   private readonly enLecture = signal(false);
   protected readonly lecture = signal<Lecture | null>(null);
-  /** Recherche manuelle ouverte sans lecture (« Chercher à la main »). */
+  /** Recherche manuelle choisie par l'enfant, avec ou sans lecture ; gardée d'une carte à l'autre. */
   protected readonly rechercheManuelle = signal(false);
   /** La carte choisie par l'enfant, dont il indique ensuite les exemplaires. */
   protected readonly choisie = signal<IndexedCard | null>(null);
@@ -86,8 +87,8 @@ export class ScanPage implements OnDestroy {
     const ajout = this.ajout();
     return retenue && ajout ? texteAjout(ajout, retenue.carte.name, retenue.exemplaires) : null;
   });
-  /** Retour automatique au viseur après « Ajoutée ! ». */
-  private retourAuViseur: ReturnType<typeof setTimeout> | undefined;
+  /** Passage automatique à la carte suivante après « Ajoutée ! ». */
+  private passageALaSuivante: ReturnType<typeof setTimeout> | undefined;
   /** Change à chaque nouveau scan : une réponse d'ajout arrivée trop tard est ignorée. */
   private tour = 0;
 
@@ -165,7 +166,7 @@ export class ScanPage implements OnDestroy {
   }
 
   ngOnDestroy(): void {
-    clearTimeout(this.retourAuViseur);
+    clearTimeout(this.passageALaSuivante);
     this.camera.stop();
   }
 
@@ -192,12 +193,18 @@ export class ScanPage implements OnDestroy {
     }
   }
 
+  /** Retour au viseur. */
   protected recommencer(): void {
-    clearTimeout(this.retourAuViseur);
+    this.rechercheManuelle.set(false);
+    this.suivante();
+  }
+
+  /** Carte suivante, trouvée comme la précédente : au viseur ou à la main. */
+  protected suivante(): void {
+    clearTimeout(this.passageALaSuivante);
     this.tour++;
     this.ajout.set(null);
     this.lecture.set(null);
-    this.rechercheManuelle.set(false);
     this.choisie.set(null);
     this.retenue.set(null);
   }
@@ -225,7 +232,7 @@ export class ScanPage implements OnDestroy {
     if (retenue && this.ajout()?.statut === 'erreur') this.retenir(retenue);
   }
 
-  /** Lance une écriture et affiche son issue ; une fois la carte ajoutée, retour au viseur. */
+  /** Lance une écriture et affiche son issue ; une fois la carte ajoutée, passe à la suivante. */
   private async suivreAjout(ecrire: () => Promise<EtatAjout>): Promise<void> {
     const tour = this.tour;
     this.ajout.set({ statut: 'enCours' });
@@ -233,7 +240,7 @@ export class ScanPage implements OnDestroy {
     if (tour !== this.tour) return;
     this.ajout.set(etat);
     if (etat.statut === 'fait') {
-      this.retourAuViseur = setTimeout(() => this.recommencer(), DUREE_CONFIRMATION_MS);
+      this.passageALaSuivante = setTimeout(() => this.suivante(), DUREE_CONFIRMATION_MS);
     }
   }
 
