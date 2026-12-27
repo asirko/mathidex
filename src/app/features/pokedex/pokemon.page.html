@@ -1,0 +1,62 @@
+<div class="l-pokedex">
+  @switch (statut()) {
+    @case ('inconnu') {
+      <div class="panneau" role="alert">
+        <strong>Pokémon introuvable</strong>
+        <p class="discret">Ce numéro n'existe pas dans le Pokédex.</p>
+      </div>
+    }
+    @case ('erreur') {
+      <div class="panneau" role="alert">
+        <strong>Impossible de charger tes cartes</strong>
+        <p class="discret">Vérifie la connexion à Internet, puis réessaie.</p>
+        <button class="bouton" type="button" (click)="reessayer()">Réessayer</button>
+      </div>
+    }
+    @case ('chargement') {
+      <p class="discret" role="status">Chargement des cartes…</p>
+    }
+    @default {
+      <p class="l-pokedex__resume discret">{{ resume() }}</p>
+      @for (serie of series(); track serie.id) {
+        <section class="l-pokedex__serie" [attr.aria-labelledby]="'serie-' + $index">
+          <h2 class="l-pokedex__titre" [id]="'serie-' + $index">{{ serie.nom }}</h2>
+          <div class="grille" role="list" [attr.aria-labelledby]="'serie-' + $index">
+            @for (c of serie.cartes; track c.id) {
+              <div class="l-pokedex__case" role="listitem">
+                <a class="carte" [routerLink]="['/collection', c.id]">
+                  <div class="carte__visuel">
+                    @if (c.image; as image) {
+                      <img
+                        [src]="image"
+                        alt=""
+                        crossorigin="anonymous"
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    }
+                    @if (c.quantite > 1) {
+                      <span class="carte__qte" [attr.aria-label]="c.quantite + ' exemplaires'"
+                        >×{{ c.quantite }}</span
+                      >
+                    }
+                  </div>
+                  <div class="carte__nom" [title]="c.nom">{{ c.nom }}</div>
+                  <div class="carte__pied">
+                    <span class="discret">n° {{ c.numero }}</span>
+                    <span>{{ c.versions }}</span>
+                  </div>
+                </a>
+              </div>
+            }
+          </div>
+        </section>
+      } @empty {
+        <div class="panneau" role="status">
+          <strong>Tu ne l'as pas encore</strong>
+          <p class="discret">Ses cartes apparaîtront ici dès que tu en auras une.</p>
+        </div>
+      }
+    }
+  }
+</div>

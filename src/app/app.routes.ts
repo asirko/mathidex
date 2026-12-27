@@ -87,6 +87,19 @@ export const routes: Routes = [
         loadComponent: () => import('./features/series/serie.page').then((m) => m.SeriePage),
         data: { titre: 'Séries' },
       },
+      // Pokédex (E12, ADR 0051) : le titre de l'en-tête devient le nom du Pokémon ouvert.
+      {
+        path: 'pokedex',
+        title: 'Pokédex — Mathidex',
+        loadComponent: () => import('./features/pokedex/pokedex.page').then((m) => m.PokedexPage),
+        data: { titre: 'Pokédex' },
+      },
+      {
+        path: 'pokedex/:numero',
+        title: 'Pokédex — Mathidex',
+        loadComponent: () => import('./features/pokedex/pokemon.page').then((m) => m.PokemonPage),
+        data: { titre: 'Pokédex', retour: '/pokedex' },
+      },
       // Trésor (E9-03, ADR 0047) : valeur et statistiques de prix de la collection active.
       {
         path: 'tresor',

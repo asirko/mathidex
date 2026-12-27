@@ -1,0 +1,62 @@
+// SMACSS — Layout : Pokédex et page d'un Pokémon (E12, ADR 0051).
+
+.l-pokedex {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: calc(var(--esp) * 2);
+}
+
+.l-pokedex__progression {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px var(--esp);
+}
+
+.l-pokedex__progression .barre {
+  flex: 1 0 100%;
+}
+
+// Les filtres restent visibles en faisant défiler la grille.
+.l-pokedex__outils {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 4px 0 var(--esp);
+  background: var(--fond);
+}
+
+// Défilement virtuel : la boîte a la hauteur de toute la grille (voir `l-cartes`).
+.l-pokedex__defilement {
+  position: relative;
+}
+
+.l-pokedex__defilement > .grille {
+  will-change: transform;
+}
+
+.l-pokedex__case {
+  display: grid;
+  min-width: 0;
+}
+
+// Une seule ligne, coupée au besoin : toutes les cases gardent la même hauteur, ce que
+// demande le défilement virtuel. La liste complète est sur la page du Pokémon.
+.l-pokedex__ligne {
+  overflow: hidden;
+  font-size: var(--t-petit);
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.l-pokedex__resume {
+  margin: 0;
+}
+
+.l-pokedex__titre {
+  margin: 0 0 calc(var(--esp) * 1.5);
+  font-size: var(--t-moyen);
+}

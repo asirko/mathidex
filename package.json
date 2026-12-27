@@ -24,6 +24,7 @@
     "emulators": "node scripts/emulateurs.mjs demarrer --import=.emulators-data --export-on-exit",
     "deploy": "npm run build && firebase deploy --only hosting,firestore",
     "icones": "node scripts/icones.mjs",
+    "pokedex": "node scripts/pokedex.mjs",
     "emulators:seed": "node scripts/seed-emulators.mjs",
     "fake-camera": "node scripts/fake-camera.mjs",
     "fake-camera:video": "node scripts/fake-camera.mjs --video-seulement",

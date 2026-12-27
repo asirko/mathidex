@@ -118,10 +118,10 @@ describe('Shell', () => {
 
   afterEach(() => vi.unstubAllGlobals());
 
-  it('propose les 4 entrées de navigation, Scanner au milieu', async () => {
+  it('propose les 5 entrées de navigation, Scanner au milieu', async () => {
     const { el } = await demarrer('/collection');
     const liens = [...el.querySelectorAll('nav a')].map((a) => a.textContent?.trim());
-    expect(liens).toEqual(['Collection', 'Scanner', 'Séries', 'Trésor']);
+    expect(liens).toEqual(['Collection', 'Pokédex', 'Scanner', 'Séries', 'Trésor']);
   });
 
   it('marque la page courante', async () => {
@@ -337,6 +337,6 @@ describe('Shell', () => {
     collections.peutModifier.set(false);
     const { el } = await demarrer('/collection');
     const liens = [...el.querySelectorAll('nav a')].map((a) => a.textContent?.trim());
-    expect(liens).toEqual(['Collection', 'Séries', 'Trésor']);
+    expect(liens).toEqual(['Collection', 'Pokédex', 'Séries', 'Trésor']);
   });
 });

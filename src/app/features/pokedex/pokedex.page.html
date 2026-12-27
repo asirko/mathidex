@@ -1,0 +1,114 @@
+<div class="l-pokedex">
+  @switch (statut()) {
+    @case ('erreur') {
+      <div class="panneau" role="alert">
+        <strong>Impossible de charger le Pokédex</strong>
+        <p class="discret">Vérifie la connexion à Internet, puis réessaie.</p>
+        <button class="bouton" type="button" (click)="reessayer()">Réessayer</button>
+      </div>
+    }
+    @case ('chargement') {
+      <p class="discret" role="status">Chargement du Pokédex…</p>
+    }
+    @default {
+      <div class="l-pokedex__progression">
+        <span class="discret">Pokémon trouvés</span>
+        <span>
+          <span class="chiffre">{{ progression().possedees }}</span>
+          <span class="discret"> / {{ progression().total }}</span>
+        </span>
+        <div
+          class="barre"
+          [class.barre--complete]="progression().complete"
+          role="progressbar"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          [attr.aria-valuenow]="progression().pourcentage"
+          aria-label="Pokémon trouvés"
+        >
+          <span [style.width.%]="progression().pourcentage"></span>
+        </div>
+      </div>
+
+      <div #outils class="l-pokedex__outils">
+        <div class="puces puces--egales" role="group" aria-label="Pokémon à afficher">
+          @for (f of filtres; track f) {
+            <button
+              class="puce"
+              type="button"
+              [attr.aria-pressed]="filtre() === f"
+              (click)="filtrer(f)"
+            >
+              {{ libellesFiltre()[f] }}
+            </button>
+          }
+        </div>
+      </div>
+
+      @if (cases().length === 0) {
+        <p class="discret" role="status">
+          {{
+            filtre() === 'manquants'
+              ? 'Tu les as tous attrapés : bravo !'
+              : 'Aucun Pokémon pour l’instant : ils apparaîtront ici avec tes cartes.'
+          }}
+        </p>
+      } @else {
+        <div
+          #boiteGrille
+          class="l-pokedex__defilement"
+          [style.height.px]="defilement.hauteurTotale()"
+        >
+          <div
+            class="grille"
+            role="list"
+            aria-label="Pokémon"
+            [style.transform]="'translateY(' + defilement.decalage() + 'px)'"
+          >
+            @for (c of casesVisibles(); track c.numero) {
+              <div
+                class="l-pokedex__case"
+                role="listitem"
+                [attr.aria-posinset]="c.rang"
+                [attr.aria-setsize]="cases().length"
+              >
+                @if (c.possede) {
+                  <a class="carte" [routerLink]="['/pokedex', c.numero]">
+                    <div class="carte__visuel">
+                      @if (c.image; as image) {
+                        <img
+                          [src]="image"
+                          alt=""
+                          crossorigin="anonymous"
+                          loading="lazy"
+                          decoding="async"
+                        />
+                      }
+                      @if (c.exemplaires > 1) {
+                        <span class="carte__qte" [attr.aria-label]="c.exemplaires + ' exemplaires'"
+                          >×{{ c.exemplaires }}</span
+                        >
+                      }
+                    </div>
+                    <div class="carte__nom" [title]="c.nom">{{ c.nom }}</div>
+                    <div class="l-pokedex__ligne discret">{{ libelleNumero(c.numero) }}</div>
+                    <div class="l-pokedex__ligne" [title]="c.series">{{ c.series }}</div>
+                  </a>
+                } @else {
+                  <div class="carte carte--manquante">
+                    <div class="carte__visuel" aria-hidden="true">?</div>
+                    <div class="carte__nom" [title]="c.nom">{{ c.nom }}</div>
+                    <div class="l-pokedex__ligne discret">{{ libelleNumero(c.numero) }}</div>
+                    <div class="l-pokedex__ligne">
+                      <span class="is-visuellement-cache">Tu ne l’as pas encore</span>&nbsp;
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      }
+    }
+  }
+</div>

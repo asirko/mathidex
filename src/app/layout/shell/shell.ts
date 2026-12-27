@@ -45,7 +45,7 @@ function enteteDeLaRoute(route: ActivatedRouteSnapshot): EnteteRoute {
 }
 
 /**
- * Coquille de l'application (ADR 0011) : en-tête, contenu, navigation à 3 entrées.
+ * Coquille de l'application (ADR 0011) : en-tête, contenu, navigation à 5 entrées.
  * Bandeau quand la collection ouverte n'est pas la sienne, bouton pour en changer et
  * « Scanner » masqué pour un lecteur (E4-06, ADR 0017). L'utilisateur, à droite de
  * l'en-tête, ouvre un menu : changer de collection, thème, administration, déconnexion.

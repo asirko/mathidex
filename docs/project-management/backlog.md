@@ -293,6 +293,17 @@ toujours la liste complète, sans les lignes supprimées.
 | E11-08 | Suppression logique (`deletedAt`) : lignes écartées de la liste, de `chercher`, de la fiche, des Séries et du Trésor ; suppression définitive après 30 jours, par lots, par le propriétaire ; règles et tests | E11-07 | ✅ |
 | E11-09 | Synchronisation par différence : cache local puis écoute `updatedAt > repère − 5 min`, repère par appareil posé après une lecture complète, relecture complète s'il manque ou date de plus de 30 jours ; cache `CACHE_SIZE_UNLIMITED` ; lectures facturées d'une ouverture comptées sur l'émulateur avant et après | E11-02, E11-08 | ✅ |
 
+## E12 — Pokédex
+
+Tous les Pokémon dans l'ordre national, avec les cartes de la collection
+([ADR 0051](../adr/0051-pokedex.md)).
+
+| ID | Tâche | Dépend de | Statut |
+| --- | --- | --- | --- |
+| E12-01 | Liste française générée (`npm run pokedex`) et rapprochement carte → Pokémon par le nom, fonctions pures testées | — | ✅ |
+| E12-02 | Écran Pokédex : grille, « ? », progression, filtres ; 5ᵉ entrée de navigation | E12-01 | ✅ |
+| E12-03 | Page d'un Pokémon : ses cartes par série, avec leurs versions | E12-02 | ✅ |
+
 ## Plus tard (non planifié)
 
 - Synchronisation par différence à l'ouverture (champ `majLe`, seules les lignes changées

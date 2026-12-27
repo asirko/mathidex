@@ -1,6 +1,6 @@
-// Module nav : navigation principale à 4 entrées, « Scanner » toujours mis en avant et au
-// centre (Collection | Scanner | Séries · Trésor, ADR 0047). Barre horizontale en bas ;
-// colonne sur le côté en tablette paysage.
+// Module nav : navigation principale à 5 entrées, « Scanner » toujours mis en avant et au
+// centre (Collection · Pokédex | Scanner | Séries · Trésor, ADR 0051). Barre horizontale en
+// bas ; colonne sur le côté en tablette paysage.
 
 .nav {
   display: grid;
@@ -25,7 +25,7 @@
   font-weight: 600;
 }
 
-// Cellule de droite : Séries et Trésor côte à côte.
+// Deux entrées côte à côte, de chaque côté de Scanner.
 .nav__groupe {
   display: flex;
   justify-content: space-around;
@@ -60,10 +60,29 @@
   );
 }
 
+// Téléphone : deux entrées de chaque côté tiennent si Scanner et les marges se resserrent.
+@media (max-width: 599px) {
+  .nav {
+    padding-inline: var(--esp);
+  }
+
+  .nav__groupe {
+    gap: 4px;
+  }
+
+  .nav__groupe .nav__lien {
+    font-size: 0.75rem;
+  }
+
+  .nav__lien--scanner {
+    width: 92px;
+  }
+}
+
 @media (min-width: 600px) {
   .nav {
     grid-template-columns: 1fr 160px 1fr;
-    padding-inline: 15%;
+    padding-inline: 8%;
   }
 
   .nav__lien--scanner {
@@ -82,7 +101,7 @@
     border-right: 1px solid var(--trait);
   }
 
-  // En colonne, Séries et Trésor se rangent avec les autres entrées.
+  // En colonne, toutes les entrées se suivent.
   .nav__groupe {
     display: contents;
   }

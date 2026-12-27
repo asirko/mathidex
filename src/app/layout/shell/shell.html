@@ -112,10 +112,17 @@
   </main>
 
   <nav class="l-app__nav nav" aria-label="Navigation principale">
-    <a class="nav__lien" routerLink="/collection" routerLinkActive ariaCurrentWhenActive="page">
-      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7.5" height="10" rx="1" /><rect x="13.5" y="3" width="7.5" height="10" rx="1" /><path d="M3 17h18M3 21h12" /></svg>
-      <span>Collection</span>
-    </a>
+    <!-- Deux entrées de chaque côté : Scanner reste au centre (ADR 0051). -->
+    <div class="nav__groupe">
+      <a class="nav__lien" routerLink="/collection" routerLinkActive ariaCurrentWhenActive="page">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7.5" height="10" rx="1" /><rect x="13.5" y="3" width="7.5" height="10" rx="1" /><path d="M3 17h18M3 21h12" /></svg>
+        <span>Collection</span>
+      </a>
+      <a class="nav__lien" routerLink="/pokedex" routerLinkActive ariaCurrentWhenActive="page">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h6M15 12h6" /><circle cx="12" cy="12" r="3" /></svg>
+        <span>Pokédex</span>
+      </a>
+    </div>
     <!-- Scanner ajoute des cartes : pas pour un lecteur (ADR 0017). -->
     @if (collections.peutModifier()) {
       <a class="nav__lien nav__lien--scanner" routerLink="/scanner">
@@ -125,7 +132,6 @@
     } @else {
       <span aria-hidden="true"></span>
     }
-    <!-- Séries et Trésor partagent la cellule de droite : Scanner reste au centre (ADR 0047). -->
     <div class="nav__groupe">
       <a class="nav__lien" routerLink="/series" routerLinkActive ariaCurrentWhenActive="page">
         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 21 8l-9 5-9-5 9-5Z" /><path d="m3 13 9 5 9-5" /></svg>

@@ -50,6 +50,7 @@ npm run build
 npm run deploy         # SECOURS seulement, jamais dans le flux normal (voir « Déploiement »)
 npm run firestore -- lire <chemin>   # Firestore en production, lecture seule (ADR 0027)
 npm run banc           # banc d'essai ouvert au téléphone, photos écrites dans dataset/ (ADR 0033)
+npm run pokedex        # régénère les noms français des Pokémon, à chaque génération (ADR 0051)
 ```
 
 ## Déploiement

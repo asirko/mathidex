@@ -57,3 +57,4 @@ Modèle : [`template.md`](template.md).
 | [0048](0048-grosses-collections.md) | Grosses collections : écriture seulement si le prix change (5 % et 0,10 €), rotation hebdomadaire sous 1 €, écritures par lots, écoute unique, grille en défilement virtuel | Acceptée |
 | [0049](0049-synchronisation-par-difference.md) | Grosses collections, suite : synchronisation par différence (`updatedAt` serveur, suppression logique, cache sans plafond, `ecouter()` inchangé), Séries indexées par extension, calculs incrémentaux, lectures TCGdex 4 par 4 | Acceptée |
 | [0050](0050-etat-des-ecrans-garde.md) | Filtres, tri, recherche et défilement gardés en mémoire par collection pendant la navigation, oubliés à la fermeture de l'application | Acceptée |
+| [0051](0051-pokedex.md) | Écran « Pokédex » : Pokémon retrouvés d'après le nom de la carte, liste française générée depuis PokéAPI, navigation à 5 entrées (Collection · Pokédex \| Scanner \| Séries · Trésor) | Acceptée |
