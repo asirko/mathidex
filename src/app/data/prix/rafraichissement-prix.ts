@@ -1,5 +1,6 @@
 import { CollectionCard, EstimatedPrice, PricePoint } from '../cartes/collection-card.models';
 import type { ChampsTcgdex } from '../cartes/collection-repository';
+import { estImageAnglaise } from '../tcgdex/tcgdex-assets';
 import { ajouterAuHistorique, changementNotable } from './historique-prix';
 import type { LectureTcgdex } from './prix-estime.service';
 
@@ -87,14 +88,22 @@ export function passageDu(dernier: Date | null, maintenant: Date): boolean {
 /**
  * Champs à écrire après la lecture de la fiche TCGdex, ou `null` s'il n'y a rien à
  * écrire : le prix s'il a changé (voir `majPrix`), les détails s'ils manquaient et que
- * TCGdex les donne. Un `details` déjà là n'est jamais réécrit (ADR 0034).
+ * TCGdex les donne. Un `details` déjà là n'est jamais réécrit (ADR 0034). L'image, si la
+ * ligne n'en avait pas, ou si une française remplace enfin l'anglaise (ADR 0054).
  */
 export function majCarte(carte: CollectionCard, lecture: LectureTcgdex): ChampsTcgdex | null {
   const champs: ChampsTcgdex = {};
   const prix = majPrix(carte, lecture.estimation);
   if (prix) Object.assign(champs, prix);
   if (!carte.details && lecture.details) champs.details = lecture.details;
+  if (lecture.image && imageAReprendre(carte.imageUrl, lecture.image)) {
+    champs.imageUrl = lecture.image;
+  }
   return Object.keys(champs).length === 0 ? null : champs;
+}
+
+function imageAReprendre(actuelle: string, lue: string): boolean {
+  return actuelle.trim() === '' || (estImageAnglaise(actuelle) && !estImageAnglaise(lue));
 }
 
 /**

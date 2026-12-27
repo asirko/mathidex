@@ -7,7 +7,7 @@ import {
   signal,
 } from '@angular/core';
 
-import { cardImageUrl } from '../../data/tcgdex/tcgdex-assets';
+import { cardImageUrl, estImageAnglaise } from '../../data/tcgdex/tcgdex-assets';
 import { CardCandidatesService } from '../scan/card-candidates.service';
 import { CardIndex, IndexedCard } from '../scan/matching/card-index';
 import { MAX_RESULTS, ManualSearchResult, NameSuggestion, manualSearch, setOptions } from './manual-search';
@@ -18,6 +18,7 @@ type Etat = 'chargement' | 'pret' | 'erreur';
 interface Resultat {
   carte: IndexedCard;
   image: string | undefined;
+  imageAnglaise: boolean;
   extension: string;
   numero: string;
 }
@@ -80,6 +81,7 @@ export class RechercheManuelle {
       return {
         carte,
         image: cardImageUrl(carte.image, 'low'),
+        imageAnglaise: estImageAnglaise(carte.image),
         extension: extension?.name ?? carte.setId,
         numero: extension?.official ? `${carte.localId}/${extension.official}` : carte.localId,
       };

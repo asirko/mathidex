@@ -121,6 +121,26 @@ describe('ChoixVariante', () => {
     ]);
   });
 
+  it('laisse choisir une version que TCGdex ne connaît pas (ADR 0054)', async () => {
+    await ouvrir(async () =>
+      fiche({ normal: true, reverse: false, holo: false, firstEdition: false }),
+    );
+    toucher('Normale', '+');
+    bouton('Ma version n’est pas là').click();
+    fixture.detectChanges();
+    expect(libelles()).toEqual(['Normale', 'Reverse', 'Holo', 'Édition 1']);
+    // Les compteurs déjà réglés restent.
+    expect(nombres()).toEqual(['2', '0', '0', '0']);
+    expect(bouton('Ma version n’est pas là')).toBeUndefined();
+
+    toucher('Reverse', '+');
+    bouton('Ajouter 3 cartes').click();
+    expect(choisies[0].exemplaires).toEqual([
+      { variant: 'normal', quantite: 2 },
+      { variant: 'reverse', quantite: 1 },
+    ]);
+  });
+
   it('ne valide pas sans aucun exemplaire', async () => {
     await ouvrir(async () => fiche({ ...toutes, reverse: false }));
     toucher('Normale', '−');

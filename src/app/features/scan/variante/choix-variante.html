@@ -26,6 +26,9 @@
         }
         <span class="chiffre">{{ numero() }}</span>
       </div>
+      @if (imageAnglaise()) {
+        <div class="discret">Image en anglais</div>
+      }
     </div>
 
     @if (enChargement()) {
@@ -91,6 +94,10 @@
           }
         </tbody>
       </table>
+
+      @if (incompletes()) {
+        <button class="lien" type="button" (click)="montrerToutes()">Ma version n’est pas là</button>
+      }
 
       <button
         class="bouton bouton--grand choix-variante__valider"

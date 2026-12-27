@@ -258,7 +258,7 @@ describe('FicheCartePage', () => {
     await recevoir([carte(), reverse]);
     toucher(cases(0)[0]);
     const versions = [...el().querySelectorAll('.exemplaires__bloc .puce')];
-    expect(versions.map((b) => b.textContent?.trim())).toEqual(['Reverse', 'Holo']);
+    expect(versions.map((b) => b.textContent?.trim())).toEqual(['Normale', 'Reverse', 'Holo', 'Édition 1']);
     toucher(choix('Reverse'));
     await attendre();
     expect(lire).not.toHaveBeenCalled();
@@ -294,7 +294,7 @@ describe('FicheCartePage', () => {
     expect(repository.changerVersion).not.toHaveBeenCalled();
   });
 
-  it('ajoute une ligne de n’importe quelle version connue de TCGdex, avec son prix', async () => {
+  it('ajoute une ligne de n’importe quelle version, avec son prix (ADR 0054)', async () => {
     lire.mockResolvedValueOnce({
       estimation: { eur: 40, source: 'cardmarket', fetchedAt: ajout },
       details: { category: 'Pokémon', rarity: 'Illustration spéciale rare', types: ['Feu'] },
@@ -302,7 +302,12 @@ describe('FicheCartePage', () => {
     await recevoir([carte()]);
     toucher(bouton('+ Ajouter une version'));
     const ajouts = [...el().querySelectorAll('#edition-nouvelle .puce')];
-    expect(ajouts.map((b) => b.textContent?.trim())).toEqual(['+ Reverse', '+ Holo']);
+    expect(ajouts.map((b) => b.textContent?.trim())).toEqual([
+      '+ Normale',
+      '+ Reverse',
+      '+ Holo',
+      '+ Édition 1',
+    ]);
 
     toucher(choix('+ Reverse'));
     await attendre();

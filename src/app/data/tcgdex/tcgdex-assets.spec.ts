@@ -1,4 +1,13 @@
-import { cardImageUrl, setAssetUrl } from './tcgdex-assets';
+import { cardImageUrl, estImageAnglaise, setAssetUrl } from './tcgdex-assets';
+
+describe('estImageAnglaise', () => {
+  it('reconnaît une image anglaise du CDN, pas une française ni une absence', () => {
+    expect(estImageAnglaise('https://assets.tcgdex.net/en/dp/dp1/1/low.webp')).toBe(true);
+    expect(estImageAnglaise('https://assets.tcgdex.net/fr/dp/dp1/1')).toBe(false);
+    expect(estImageAnglaise('')).toBe(false);
+    expect(estImageAnglaise(undefined)).toBe(false);
+  });
+});
 
 const CARD = 'https://assets.tcgdex.net/fr/sv/sv01/001';
 const LOGO = 'https://assets.tcgdex.net/fr/sv/sv01/logo';

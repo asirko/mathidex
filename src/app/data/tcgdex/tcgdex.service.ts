@@ -12,6 +12,7 @@ import {
   TcgdexApiSetBrief,
 } from './tcgdex-api.types';
 import {
+  imagesDeSecours,
   toCard,
   toCardSummary,
   toSerie,
@@ -29,6 +30,8 @@ import {
 } from './tcgdex.models';
 
 export const TCGDEX_API_URL = 'https://api.tcgdex.net/v2/fr';
+/** Cartes en anglais, lues seulement pour leurs images (ADR 0054). */
+export const TCGDEX_CARTES_ANGLAISES_URL = 'https://api.tcgdex.net/v2/en/cards';
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
@@ -43,6 +46,8 @@ export const TCGDEX_TTL = {
   card: DAY,
   /** Toutes les cartes en version courte (2,1 Mo, ADR 0018) : nouvelles cartes en ≤ 7 jours. */
   cardIndex: 7 * DAY,
+  /** Images anglaises de secours : même rythme que la liste des cartes. */
+  imagesAnglaises: 7 * DAY,
   /** Extensions trouvées par un filtre (code d'extension, série). */
   setFilter: 7 * DAY,
   /** Séries (blocs) et leurs extensions. */
@@ -58,6 +63,8 @@ export const TCGDEX_TTL = {
 export class TcgdexService {
   private readonly http = inject(HttpClient);
   private readonly cache = inject(APP_CACHE);
+  /** Images anglaises de secours, lues une fois par session. */
+  private anglaises: Promise<Record<string, string>> | null = null;
 
   /** Toutes les extensions, dans l'ordre de TCGdex (à peu près chronologique). */
   async getSets(): Promise<TcgdexSetSummary[]> {
@@ -98,11 +105,41 @@ export class TcgdexService {
   /**
    * Toutes les cartes françaises en version courte (id, numéro, nom, image), pour la
    * recherche de candidats et la recherche manuelle (ADR 0018). L'id d'une carte est
-   * `<id de l'extension>-<localId>`.
+   * `<id de l'extension>-<localId>`. Une carte sans image française reçoit l'anglaise si elle
+   * existe (ADR 0054) ; un échec de cette lecture laisse la carte sans image.
    */
   async getCardIndex(): Promise<TcgdexCardSummary[]> {
     const raw = await this.fetch<TcgdexApiCardBrief[]>('/cards', TCGDEX_TTL.cardIndex);
-    return (raw ?? []).map(toCardSummary);
+    const cartes = (raw ?? []).map(toCardSummary);
+    if (cartes.every((c) => c.image)) return cartes;
+    const secours = await this.imagesAnglaises(raw).catch(() => ({}) as Record<string, string>);
+    return cartes.map((c) => (!c.image && secours[c.id] ? { ...c, image: secours[c.id] } : c));
+  }
+
+  /** Image anglaise d'une carte sans image française ; `undefined` s'il n'y en a pas non plus. */
+  async imageAnglaise(id: string): Promise<string | undefined> {
+    return (await this.imagesAnglaises())[id];
+  }
+
+  /**
+   * Images anglaises des cartes sans image française. Seule cette table est gardée en cache,
+   * pas la liste anglaise (2,4 Mo) dont elle est tirée.
+   */
+  private imagesAnglaises(francaises?: TcgdexApiCardBrief[]): Promise<Record<string, string>> {
+    this.anglaises ??= this.cache
+      .getOrFetch(`${TCGDEX_CARTES_ANGLAISES_URL}#images`, TCGDEX_TTL.imagesAnglaises, async () =>
+        imagesDeSecours(
+          francaises ??
+            (await this.fetch<TcgdexApiCardBrief[]>('/cards', TCGDEX_TTL.cardIndex)) ??
+            [],
+          await firstValueFrom(this.http.get<TcgdexApiCardBrief[]>(TCGDEX_CARTES_ANGLAISES_URL)),
+        ),
+      )
+      .catch((erreur: unknown) => {
+        this.anglaises = null;
+        throw erreur;
+      });
+    return this.anglaises;
   }
 
   /**

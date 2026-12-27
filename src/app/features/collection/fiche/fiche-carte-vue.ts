@@ -11,7 +11,6 @@ import {
   Variant,
   VerifiedPrice,
 } from '../../../data/cartes/collection-card.models';
-import { TcgdexVariants } from '../../../data/tcgdex/tcgdex.models';
 import { PointDate } from '../../tresor/graphiques/graphiques-geometrie';
 import {
   GroupeCarte,
@@ -250,19 +249,6 @@ export const RANG_MAX = 10;
 export function texteRang(rang: number | null): string | null {
   if (rang === null || rang > RANG_MAX) return null;
   return rang === 1 ? 'la plus chère' : `la ${rang}e plus chère`;
-}
-
-/**
- * Versions proposées pour une ligne (ADR 0036) : celles que TCGdex connaît pour la carte
- * (toutes quand TCGdex n'est pas disponible), plus la version actuelle de la ligne même si
- * TCGdex ne la connaît pas. Déjà possédées comprises : les doublons sont permis. Dans
- * l'ordre de `VARIANTS`.
- */
-export function versionsProposees(
-  tcgdex: TcgdexVariants | undefined,
-  actuelle?: Variant,
-): Variant[] {
-  return VARIANTS.filter((v) => !tcgdex || tcgdex[v] || v === actuelle);
 }
 
 /** Historique des prix d'une version, montré une fois pour toutes ses lignes. */

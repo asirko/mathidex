@@ -59,6 +59,9 @@
             <div class="candidat__serie">
               {{ vignette.extension }}, <span class="chiffre">{{ vignette.numero }}</span>
             </div>
+            @if (vignette.imageAnglaise) {
+              <div class="discret">Image en anglais</div>
+            }
           </button>
         </li>
       }

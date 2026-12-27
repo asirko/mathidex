@@ -93,6 +93,9 @@
             <span class="recherche-manuelle__extension-nom">{{ resultat.extension }}</span>
             <span class="discret chiffre">{{ resultat.numero }}</span>
           </div>
+          @if (resultat.imageAnglaise) {
+            <div class="discret">Image en anglais</div>
+          }
         </button>
       }
     </div>

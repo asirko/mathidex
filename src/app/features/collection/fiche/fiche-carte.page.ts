@@ -23,6 +23,7 @@ import {
   Condition,
   LIBELLES_CONDITION,
   LIBELLES_VARIANT,
+  VARIANTS,
   Variant,
 } from '../../../data/cartes/collection-card.models';
 import {
@@ -35,6 +36,7 @@ import {
   soeurDeVersion,
 } from '../../../data/cartes/collection-repository';
 import { PrixEstimeService } from '../../../data/prix/prix-estime.service';
+import { estImageAnglaise } from '../../../data/tcgdex/tcgdex-assets';
 import { TcgdexCard } from '../../../data/tcgdex/tcgdex.models';
 import { TcgdexService } from '../../../data/tcgdex/tcgdex.service';
 import { TitreEnteteService } from '../../../layout/shell/titre-entete.service';
@@ -58,7 +60,6 @@ import {
   texteSuppression,
   urlImageFiche,
   valeurFiche,
-  versionsProposees,
 } from './fiche-carte-vue';
 
 /** Case du tableau en cours d'édition ; `nouvelle` : la ligne « Ajouter une version ». */
@@ -139,7 +140,7 @@ export class FicheCartePage {
     { equal: memesLignes },
   );
 
-  /** Fiche TCGdex (extension, rareté, versions existantes), facultative. */
+  /** Fiche TCGdex (extension, rareté), facultative. */
   private readonly infos = toSignal(
     toObservable(computed(() => this.carte()?.id ?? null)).pipe(
       distinctUntilChanged(),
@@ -156,6 +157,7 @@ export class FicheCartePage {
     const carte = this.carte();
     return carte ? urlImageFiche(carte.imageUrl) : null;
   });
+  protected readonly imageAnglaise = computed(() => estImageAnglaise(this.image()));
   protected readonly extension = computed(() => this.infos()?.set.name ?? null);
   protected readonly rarete = computed(() => this.infos()?.rarity ?? null);
   protected readonly numero = computed(() => {
@@ -221,9 +223,8 @@ export class FicheCartePage {
   /** Case ouverte ; une seule à la fois. */
   protected readonly edition = signal<Edition | null>(null);
 
-  protected versionsPour(actuelle?: Variant): Variant[] {
-    return versionsProposees(this.infos()?.variants, actuelle);
-  }
+  /** Toutes les versions : celles que TCGdex annonce sont parfois incomplètes (ADR 0054). */
+  protected readonly versions = VARIANTS;
 
   /** Ligne dont le retrait attend la confirmation de l'enfant. */
   protected readonly aRetirer = signal<CollectionCard | null>(null);

@@ -12,6 +12,11 @@
   justify-self: center;
 }
 
+.l-fiche__legende {
+  margin: 8px 0 0;
+  text-align: center;
+}
+
 .l-fiche__colonne {
   display: grid;
   gap: calc(var(--esp) * 2);

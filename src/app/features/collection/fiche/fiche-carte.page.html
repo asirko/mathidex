@@ -20,6 +20,9 @@
               <span class="l-cartes__sans-image">{{ carte.name }}</span>
             }
           </div>
+          @if (imageAnglaise()) {
+            <p class="l-fiche__legende discret">Image en anglais</p>
+          }
         </div>
 
         <div class="l-fiche__colonne">
@@ -262,7 +265,7 @@
                               role="group"
                               [attr.aria-labelledby]="'titre-edition-' + id"
                             >
-                              @for (v of versionsPour(l.carte.variant); track v) {
+                              @for (v of versions; track v) {
                                 <button
                                   class="puce"
                                   type="button"
@@ -417,7 +420,7 @@
                           role="group"
                           aria-labelledby="titre-edition-nouvelle"
                         >
-                          @for (v of versionsPour(); track v) {
+                          @for (v of versions; track v) {
                             <button class="puce" type="button" (click)="ajouterVersion(v)">
                               + {{ libellesVariant[v] }}
                             </button>

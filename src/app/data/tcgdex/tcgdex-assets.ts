@@ -18,6 +18,11 @@ export function cardImageUrl(
   return clean ? `${clean}/${quality}.${format}` : undefined;
 }
 
+/** Image du CDN TCGdex dans l'édition anglaise, prise faute d'image française (ADR 0054). */
+export function estImageAnglaise(url: string | null | undefined): boolean {
+  return /^https:\/\/assets\.tcgdex\.net\/en\//.test(url?.trim() ?? '');
+}
+
 /** Logo ou symbole d'une extension ; `undefined` si TCGdex n'en a pas. */
 export function setAssetUrl(
   base: string | undefined,

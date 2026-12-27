@@ -22,10 +22,14 @@ const AUCUN: Quantites = { normal: 0, reverse: 0, holo: 0, firstEdition: 0 };
 /**
  * Versions à proposer d'après les `variants` de TCGdex. Sans information (carte non
  * chargée, hors ligne, champ absent ou aucune finition connue), tout est proposé : mieux
- * vaut un choix de trop qu'une version impossible à enregistrer.
+ * vaut un choix de trop qu'une version impossible à enregistrer. De même avec `toutes`,
+ * quand la version de l'enfant n'est pas dans la liste, parfois incomplète (ADR 0054).
  */
-export function versionsAAjouter(variants: TcgdexVariants | undefined): Variant[] {
-  if (!variants || !FINITIONS.some((f) => variants[f])) return [...VARIANTS];
+export function versionsAAjouter(
+  variants: TcgdexVariants | undefined,
+  toutes = false,
+): Variant[] {
+  if (toutes || !variants || !FINITIONS.some((f) => variants[f])) return [...VARIANTS];
   return VARIANTS.filter((v) => variants[v]);
 }
 

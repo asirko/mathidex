@@ -53,6 +53,23 @@ export function toCardSummary(raw: TcgdexApiCardBrief): TcgdexCardSummary {
   };
 }
 
+/**
+ * Images anglaises des cartes qui n'en ont pas en français, par id de carte (ADR 0054) : une
+ * carte a le même id dans toutes les langues.
+ */
+export function imagesDeSecours(
+  francaises: readonly TcgdexApiCardBrief[],
+  anglaises: readonly TcgdexApiCardBrief[],
+): Record<string, string> {
+  const sansImage = new Set(francaises.filter((c) => !nonEmpty(c.image)).map((c) => c.id));
+  const images: Record<string, string> = {};
+  for (const { id, image } of anglaises) {
+    const url = nonEmpty(image);
+    if (url && sansImage.has(id)) images[id] = url;
+  }
+  return images;
+}
+
 export function toSet(raw: TcgdexApiSet): TcgdexSet {
   return {
     ...toSetSummary(raw),

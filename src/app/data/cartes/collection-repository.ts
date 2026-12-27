@@ -342,10 +342,10 @@ export interface CartesFirestore {
 
 /**
  * Champs réécrits par le passage quotidien : prix et historique (E8-03), détails recopiés
- * de TCGdex (ADR 0034). Un champ absent n'est pas modifié.
+ * de TCGdex (ADR 0034), image manquante ou anglaise (ADR 0054). Un champ absent n'est pas modifié.
  */
 export type ChampsTcgdex = Partial<
-  Pick<CollectionCardData, 'estimatedPrice' | 'priceHistory' | 'details'>
+  Pick<CollectionCardData, 'estimatedPrice' | 'priceHistory' | 'details' | 'imageUrl'>
 >;
 
 /** Champs TCGdex à réécrire sur une ligne. */

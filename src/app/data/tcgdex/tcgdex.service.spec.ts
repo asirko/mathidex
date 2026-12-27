@@ -6,7 +6,12 @@ import { IDBFactory } from 'fake-indexeddb';
 import { APP_CACHE } from '../cache/app-cache';
 import { IdbCache } from '../cache/idb-cache';
 import { TcgdexApiCard, TcgdexApiSet, TcgdexApiSetBrief } from './tcgdex-api.types';
-import { TCGDEX_API_URL, TCGDEX_TTL, TcgdexService } from './tcgdex.service';
+import {
+  TCGDEX_API_URL,
+  TCGDEX_CARTES_ANGLAISES_URL,
+  TCGDEX_TTL,
+  TcgdexService,
+} from './tcgdex.service';
 
 const SETS_URL = `${TCGDEX_API_URL}/sets`;
 const SET_URL = `${TCGDEX_API_URL}/sets/sv01`;
@@ -249,6 +254,7 @@ describe('TcgdexService', () => {
         { id: 'base1-4', localId: '4', name: 'Dracaufeu' },
         { id: 'sv01-025', localId: '025', name: 'Pikachu', image: '' },
       ]);
+      (await expectRequest(TCGDEX_CARTES_ANGLAISES_URL)).flush([]);
       expect(await first).toEqual([
         { id: 'base1-4', localId: '4', name: 'Dracaufeu' },
         { id: 'sv01-025', localId: '025', name: 'Pikachu' },
@@ -256,6 +262,41 @@ describe('TcgdexService', () => {
 
       now += TCGDEX_TTL.cardIndex - 1;
       expect(await settle(service.getCardIndex())).toHaveLength(2);
+    });
+
+    const DP1 = { id: 'dp1-1', localId: '1', name: 'Dialga' };
+    const EN = 'https://assets.tcgdex.net/en';
+    const FR = 'https://assets.tcgdex.net/fr';
+
+    it('prend l’image anglaise d’une carte sans image française, et elle seule', async () => {
+      const index = service.getCardIndex();
+      (await expectRequest(`${TCGDEX_API_URL}/cards`)).flush([
+        DP1,
+        { id: 'sv01-025', localId: '025', name: 'Pikachu', image: `${FR}/sv/sv01/025` },
+      ]);
+      (await expectRequest(TCGDEX_CARTES_ANGLAISES_URL)).flush([
+        { ...DP1, image: `${EN}/dp/dp1/1` },
+        { id: 'sv01-025', localId: '025', name: 'Pikachu', image: `${EN}/sv/sv01/025` },
+      ]);
+      expect((await index).map((c) => c.image)).toEqual([
+        `${EN}/dp/dp1/1`,
+        `${FR}/sv/sv01/025`,
+      ]);
+      expect(await settle(service.imageAnglaise('dp1-1'))).toBe(`${EN}/dp/dp1/1`);
+      expect(await settle(service.imageAnglaise('sv01-025'))).toBeUndefined();
+    });
+
+    it('laisse la carte sans image si la liste anglaise est injoignable, puis réessaie', async () => {
+      const index = service.getCardIndex();
+      (await expectRequest(`${TCGDEX_API_URL}/cards`)).flush([DP1]);
+      (await expectRequest(TCGDEX_CARTES_ANGLAISES_URL)).error(new ProgressEvent('error'));
+      expect(await index).toEqual([DP1]);
+
+      const image = service.imageAnglaise('dp1-1');
+      (await expectRequest(TCGDEX_CARTES_ANGLAISES_URL)).flush([
+        { ...DP1, image: `${EN}/dp/dp1/1` },
+      ]);
+      expect(await image).toBe(`${EN}/dp/dp1/1`);
     });
   });
 

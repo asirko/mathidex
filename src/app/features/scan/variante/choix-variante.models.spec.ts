@@ -23,6 +23,10 @@ describe('versions proposées', () => {
     ]);
   });
 
+  it('propose tout à la demande, même ce que TCGdex ne connaît pas (ADR 0054)', () => {
+    expect(versionsAAjouter({ ...aucune, normal: true }, true)).toEqual([...VARIANTS]);
+  });
+
   it('propose tout quand TCGdex ne connaît aucune finition', () => {
     expect(versionsAAjouter(undefined)).toEqual([...VARIANTS]);
     expect(versionsAAjouter(aucune)).toEqual([...VARIANTS]);

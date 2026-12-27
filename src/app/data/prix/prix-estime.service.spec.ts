@@ -24,12 +24,14 @@ const POMDEPIK: TcgdexCard = {
 
 describe('PrixEstimeService', () => {
   let getCard: ReturnType<typeof vi.fn>;
+  let imageAnglaise: ReturnType<typeof vi.fn>;
   let service: PrixEstimeService;
 
   beforeEach(() => {
     getCard = vi.fn();
+    imageAnglaise = vi.fn(async () => undefined);
     TestBed.configureTestingModule({
-      providers: [{ provide: TcgdexService, useValue: { getCard } }],
+      providers: [{ provide: TcgdexService, useValue: { getCard, imageAnglaise } }],
     });
     service = TestBed.inject(PrixEstimeService);
   });
@@ -43,6 +45,21 @@ describe('PrixEstimeService', () => {
       fetchedAt: MAINTENANT,
     });
     expect(getCard).toHaveBeenCalledWith('sv01-001');
+  });
+
+  it('donne l’image française, sinon l’anglaise, sans perdre le prix si elle échoue', async () => {
+    getCard.mockResolvedValue({ ...POMDEPIK, image: 'fr' });
+    expect((await service.lire('sv01-001', 'normal', MAINTENANT)).image).toBe('fr');
+    expect(imageAnglaise).not.toHaveBeenCalled();
+
+    getCard.mockResolvedValue(POMDEPIK);
+    imageAnglaise.mockResolvedValueOnce('en');
+    expect((await service.lire('sv01-001', 'normal', MAINTENANT)).image).toBe('en');
+
+    imageAnglaise.mockRejectedValueOnce(new Error('hors ligne'));
+    const lecture = await service.lire('sv01-001', 'normal', MAINTENANT);
+    expect(lecture.image).toBeUndefined();
+    expect(lecture.estimation?.eur).toBe(0.04);
   });
 
   it('renvoie null pour une carte inconnue de TCGdex', async () => {

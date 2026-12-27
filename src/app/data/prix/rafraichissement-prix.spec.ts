@@ -184,6 +184,24 @@ describe('majCarte', () => {
   });
 });
 
+describe('majCarte, image (ADR 0054)', () => {
+  const EN = 'https://assets.tcgdex.net/en/base/base1/58';
+  const FR = 'https://assets.tcgdex.net/fr/base/base1/58';
+  const maj = (imageUrl: string, image?: string) =>
+    majCarte({ ...pikachu, imageUrl }, { estimation: estimation(2, SOIR), details: RARE, image });
+
+  it('complète une ligne sans image', () => {
+    expect(maj('', EN)).toEqual({ imageUrl: EN });
+    expect(maj('')).toBeNull();
+  });
+
+  it('remplace l’image anglaise par la française, jamais l’inverse', () => {
+    expect(maj(EN, FR)).toEqual({ imageUrl: FR });
+    expect(maj(EN, EN)).toBeNull();
+    expect(maj(FR, EN)).toBeNull();
+  });
+});
+
 describe('majPrix', () => {
   it('remplace l’estimation et ajoute le nouveau prix à l’historique', () => {
     const nouveau = estimation(2.5, MATIN);

@@ -24,7 +24,6 @@ import {
   texteSuppression,
   urlImageFiche,
   valeurFiche,
-  versionsProposees,
 } from './fiche-carte-vue';
 
 const maintenant = new Date(2026, 11, 23, 10);
@@ -165,23 +164,6 @@ describe('rang de prix', () => {
     expect(texteRang(3)).toBe('la 3e plus chère');
     expect(texteRang(11)).toBeNull();
     expect(texteRang(null)).toBeNull();
-  });
-});
-
-describe('choix proposés', () => {
-  const tcgdex = { normal: true, reverse: true, holo: false, firstEdition: false };
-
-  it('propose les versions connues de TCGdex, déjà possédées comprises (ADR 0036)', () => {
-    expect(versionsProposees(tcgdex)).toEqual(['normal', 'reverse']);
-  });
-
-  it('garde la version actuelle d’une ligne même si TCGdex ne la connaît pas', () => {
-    expect(versionsProposees(tcgdex, 'holo')).toEqual(['normal', 'reverse', 'holo']);
-    expect(versionsProposees(tcgdex, 'normal')).toEqual(['normal', 'reverse']);
-  });
-
-  it('propose toutes les versions sans TCGdex', () => {
-    expect(versionsProposees(undefined)).toEqual(['normal', 'reverse', 'holo', 'firstEdition']);
   });
 });
 

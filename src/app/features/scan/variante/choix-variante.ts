@@ -9,9 +9,9 @@ import {
   resource,
 } from '@angular/core';
 
-import { LIBELLES_VARIANT, Variant } from '../../../data/cartes/collection-card.models';
+import { LIBELLES_VARIANT, VARIANTS, Variant } from '../../../data/cartes/collection-card.models';
 import { CollectionRepository } from '../../../data/cartes/collection-repository';
-import { cardImageUrl } from '../../../data/tcgdex/tcgdex-assets';
+import { cardImageUrl, estImageAnglaise } from '../../../data/tcgdex/tcgdex-assets';
 import { TcgdexCard } from '../../../data/tcgdex/tcgdex.models';
 import { TcgdexService } from '../../../data/tcgdex/tcgdex.service';
 import { IndexedCard } from '../matching/card-index';
@@ -40,7 +40,7 @@ export interface CarteEtExemplaires {
 /**
  * Combien d'exemplaires de la carte retenue, et dans quelles versions (E7-04, E7-08,
  * ADR 0052) : le tableau des exemplaires de la fiche, avec une ligne par version que TCGdex
- * connaît, ce que l'enfant en a déjà, et un compteur. N'ajoute rien : émet la carte et ses
+ * connaît (toutes avec « Ma version n'est pas là », ADR 0054), ce que l'enfant en a déjà, et un compteur. N'ajoute rien : émet la carte et ses
  * exemplaires. Style global : modules `exemplaires` et `compteur` (ADR 0015).
  */
 @Component({
@@ -69,10 +69,16 @@ export class ChoixVariante {
   });
 
   protected readonly enChargement = computed(() => this.fiche.isLoading());
-  protected readonly versions = computed(() =>
-    versionsAAjouter(this.fiche.hasValue() ? this.fiche.value()?.variants : undefined),
+  private readonly variants = computed(() =>
+    this.fiche.hasValue() ? this.fiche.value()?.variants : undefined,
   );
-  protected readonly quantites = linkedSignal<Quantites>(() => quantitesInitiales(this.versions()));
+  private readonly connues = computed(() => versionsAAjouter(this.variants()));
+  /** L'enfant a demandé toutes les versions ; oublié en changeant de carte. */
+  private readonly toutes = linkedSignal({ source: this.connues, computation: () => false });
+  protected readonly versions = computed(() => versionsAAjouter(this.variants(), this.toutes()));
+  protected readonly incompletes = computed(() => this.versions().length < VARIANTS.length);
+  // D'après les versions connues : tout montrer ne remet pas les compteurs à zéro.
+  protected readonly quantites = linkedSignal<Quantites>(() => quantitesInitiales(this.connues()));
   private readonly exemplaires = computed(() =>
     exemplairesAAjouter(this.versions(), this.quantites()),
   );
@@ -94,6 +100,7 @@ export class ChoixVariante {
   });
 
   protected readonly image = computed(() => cardImageUrl(this.carte().image, 'high'));
+  protected readonly imageAnglaise = computed(() => estImageAnglaise(this.carte().image));
   private readonly extensionTcgdex = computed(() =>
     this.fiche.hasValue() ? this.fiche.value()?.set : undefined,
   );
@@ -103,6 +110,10 @@ export class ChoixVariante {
     const total = this.extensionTcgdex()?.cardCount.official;
     return total ? `${this.carte().localId}/${total}` : this.carte().localId;
   });
+
+  protected montrerToutes(): void {
+    this.toutes.set(true);
+  }
 
   protected changer(version: Variant, delta: number): void {
     this.quantites.update((q) => changerQuantite(q, version, delta));
