@@ -8,7 +8,7 @@ import {
   ajouterEcrituresDuJour,
   lireEcrituresDuJour,
 } from '../cartes/ecritures-du-jour';
-import { PrixEstimeService } from './prix-estime.service';
+import { LectureTcgdex, PrixEstimeService } from './prix-estime.service';
 import { majCarte, parVersion, passageDu, versionARelire } from './rafraichissement-prix';
 
 export { PLAFOND_ECRITURES, cleEcrituresDuJour } from '../cartes/ecritures-du-jour';
@@ -20,6 +20,16 @@ export { PLAFOND_ECRITURES, cleEcrituresDuJour } from '../cartes/ecritures-du-jo
  * lignes (processeur ×4) : 500 lignes figent l'appli 60 s d'un bloc ; 50 est le compromis.
  */
 export const TAILLE_LOT = 50;
+
+/**
+ * Fiches TCGdex lues en même temps pendant le passage (ADR 0049, E) : la durée suit le
+ * réseau, pas le processeur ; quatre lectures en vol divisent l'attente sans rien changer
+ * aux écritures, toujours faites dans l'ordre des versions.
+ */
+export const LECTURES_SIMULTANEES = 4;
+
+/** Lecture d'une fiche qui a échoué (réseau, fiche illisible) : ses lignes comptent en échec. */
+const LECTURE_ECHOUEE = Symbol('lecture échouée');
 
 /** Clé du dernier passage complet pour une collection, sur cet appareil. */
 export function cleDernierPassage(collectionId: string): string {
@@ -128,13 +138,24 @@ export class RafraichissementPrixService {
         return true;
       };
 
-      parcours: for (const lignes of versions) {
+      // Lectures lancées à l'avance, au plus `LECTURES_SIMULTANEES` en vol, traitées dans
+      // l'ordre. Une lecture lancée puis abandonnée (interruption, plafond) n'a pas d'effet.
+      const lectures = new Map<number, Promise<LectureTcgdex | typeof LECTURE_ECHOUEE>>();
+      const lancer = (i: number) => {
+        if (i >= versions.length || lectures.has(i)) return;
+        const [{ tcgdexId, variant }] = versions[i];
+        lectures.set(
+          i,
+          this.prix.lire(tcgdexId, variant, maintenant).catch(() => LECTURE_ECHOUEE),
+        );
+      };
+
+      parcours: for (const [i, lignes] of versions.entries()) {
         if (!this.modifiable(collectionId)) return { statut: 'interrompu' };
-        const [{ tcgdexId, variant }] = lignes;
-        let lecture;
-        try {
-          lecture = await this.prix.lire(tcgdexId, variant, maintenant);
-        } catch {
+        for (let j = i; j < i + LECTURES_SIMULTANEES; j++) lancer(j);
+        const lecture = await lectures.get(i)!;
+        lectures.delete(i);
+        if (lecture === LECTURE_ECHOUEE) {
           echecs += lignes.length;
           continue;
         }

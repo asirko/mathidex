@@ -28,6 +28,12 @@ import {
   nombreDoubles,
   optionsFiltres,
 } from '../src/app/features/collection/filtres-collection';
+import {
+  parExtension,
+  vueBlocs,
+  vueExtension,
+  type BlocSource,
+} from '../src/app/features/series/series-vue';
 
 const VOLUMES = (process.env['VOLUMES'] ?? '1000,5000,10000,15000,20000,30000')
   .split(',')
@@ -82,6 +88,24 @@ function ecranCollection(cartes: CollectionCard[]) {
   return [resume, doubles, crans, vignettes.length, options, cartesSansDetails(cartes)];
 }
 
+/** Nombre d'extensions de cartes papier chez TCGdex, ordre de grandeur (ADR 0048). */
+const EXTENSIONS = 200;
+
+/**
+ * Blocs de l'écran Séries, filtre « Toutes » : les extensions de la collection, complétées
+ * jusqu'à `EXTENSIONS` par des extensions vides, rangées en 20 blocs.
+ */
+function blocsSeries(cartes: CollectionCard[]): BlocSource[] {
+  const ids = [...new Set(cartes.map((c) => c.setId))];
+  for (let i = ids.length; i < EXTENSIONS; i++) ids.push(`vide${i}`);
+  const sets = ids.map((id) => ({ id, name: id, cardCount: { official: 150, total: 200 } }));
+  return Array.from({ length: 20 }, (_, b) => ({
+    id: `b${b}`,
+    nom: `b${b}`,
+    extensions: sets.filter((_, i) => i % 20 === b),
+  }));
+}
+
 /** Prix d'une carte à une date, d'après son historique (dernier point avant la date). */
 function prixA(carte: CollectionCard, date: number): number | null {
   let prix: number | null = null;
@@ -126,6 +150,10 @@ interface Ligne {
   copieDocsMs: number;
   ecranMs: number;
   instantaneMs: number;
+  /** Liste des séries (« Toutes »), chaque extension relisant toute la collection (avant E11-01). */
+  seriesAvantMs: number;
+  /** Même liste, lignes rangées une fois par extension (E11-01). */
+  seriesMs: number;
   /** Un lot de 50 lignes changées appliqué aux lignes déjà converties (E11-02). */
   lotMs: number;
   tresorMs: number;
@@ -145,6 +173,11 @@ describe('volumétrie de la logique pure', () => {
       const conversionMs = mesurer(() => versCartes(docs));
       const ecranMs = mesurer(() => ecranCollection(cartes));
       const tresorMs = mesurer(() => tresor(cartes, maintenant.getTime()));
+      const blocs = blocsSeries(cartes);
+      const seriesAvantMs = mesurer(() =>
+        blocs.map((b) => b.extensions.map((set) => vueExtension(set, cartes))),
+      );
+      const seriesMs = mesurer(() => vueBlocs(blocs, parExtension(cartes), 'toutes'));
       const instantaneMs = copieDocsMs + conversionMs + ecranMs;
       // Lot de 50 lignes changées : seules elles sont lues (`d.data()`) et reconverties.
       const lignes = new Map<string, CollectionCard | null>();
@@ -170,6 +203,8 @@ describe('volumétrie de la logique pure', () => {
         copieDocsMs,
         ecranMs,
         instantaneMs,
+        seriesAvantMs,
+        seriesMs,
         lotMs,
         tresorMs,
         // Taille JSON des documents : ordre de grandeur de ce qu'une relecture complète télécharge.

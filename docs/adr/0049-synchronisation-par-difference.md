@@ -166,6 +166,10 @@ Les lignes sont rangées **une fois** par extension (`Map<setId, lignes>`) avant
 extensions × lignes. Attendu : quelques millisecondes à 15 000 lignes. La mesure entre dans
 `npm run perf`.
 
+Fait (E11-01) : `parExtension`, calculé une fois par liste dans la page (changer de filtre
+ne le refait pas). Au banc, 200 extensions : 115 → 9 ms à 10 000 lignes, 607 → 32 ms à
+30 000 (PC). `detailExtension` ne lit qu'une extension en un seul parcours : inchangé.
+
 ### D. Écran Collection : calculer une fois par liste
 
 Un seul `regrouperParCarte` par liste (la liste filtrée réutilise les groupes), une clé de
@@ -183,7 +187,13 @@ champ vidé s'applique sans attendre.
 
 - Fiches TCGdex lues **4 à la fois** (ordre de grandeur : ≈ 20 min → ≈ 5 min). Ça ne
   coûte rien de plus en écritures, qui partent par lots (ADR 0048).
+  Fait (E11-04) : lectures lancées à l'avance, au plus 4 en vol, traitées et écrites dans
+  l'ordre des versions. Non mesuré sur le vrai réseau.
 - `purgeExpired` du cache TCGdex au démarrage, en arrière-plan.
+  Fait (E11-05) autrement que prévu : une entrée périmée sert encore de secours hors ligne
+  (une fiche n'est fraîche qu'un jour, l'index des cartes du scan sept jours). Le ménage
+  n'efface donc que les entrées périmées depuis plus de 30 jours, en ligne seulement, une
+  fois par jour, 30 s après le démarrage.
 - Mesure, hors dépôt, sur une semaine de relevés TCGdex : part des versions dont le prix
   franchit le seuil de 5 % et 0,10 €. Elle confirme, ou corrige, la marge sous le quota
   d'écritures.

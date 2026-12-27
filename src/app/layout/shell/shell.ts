@@ -23,6 +23,8 @@ import { CollectionActiveService } from '../../core/collection-active.service';
 import { ThemeService } from '../../core/theme.service';
 import { MODE_DEVELOPPEMENT } from '../../core/mode-developpement';
 import { initiale, nomUtilisateur } from '../../core/utilisateur';
+import { APP_CACHE } from '../../data/cache/app-cache';
+import { DELAI_MENAGE_MS, menageCache } from '../../data/cache/menage-cache';
 import { TitreEnteteService } from './titre-entete.service';
 
 /** En-tête d'après la route la plus profonde. */
@@ -102,6 +104,10 @@ export class Shell {
     import('../../data/prix/rafraichissement-prix.service')
       .then((m) => injector.get(m.RafraichissementPrixService).demarrer())
       .catch(() => undefined);
+    // Cache TCGdex : entrées périmées depuis plus de 30 jours, effacées en arrière-plan.
+    const cache = inject(APP_CACHE);
+    setTimeout(() => void menageCache(cache), DELAI_MENAGE_MS);
+
     // Lignes supprimées depuis plus de 30 jours, effacées par le propriétaire (ADR 0049).
     import('../../data/cartes/purge-suppressions.service')
       .then((m) => injector.get(m.PurgeSuppressionsService).demarrer())

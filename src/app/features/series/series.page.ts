@@ -14,6 +14,7 @@ import {
   LIBELLES_FILTRE_SERIES,
   extensionsPossedees,
   lignesProgression,
+  parExtension,
   vueBlocs,
 } from './series-vue';
 
@@ -78,10 +79,13 @@ export class SeriesPage {
     () => this.etatCartes().statut === 'pret' && this.cartes().length === 0,
   );
 
+  /** Lignes rangées par extension, une fois par liste : changer de filtre ne les relit pas. */
+  private readonly lignesParExtension = computed(() => parExtension(this.cartes()));
+
   protected readonly blocs = computed(() => {
     const etat = this.etatBlocs();
     if (etat.statut !== 'pret') return [];
-    return vueBlocs(etat.valeur, this.cartes(), this.filtre()).map((bloc) => ({
+    return vueBlocs(etat.valeur, this.lignesParExtension(), this.filtre()).map((bloc) => ({
       ...bloc,
       extensions: bloc.extensions.map((e) => ({
         ...e,

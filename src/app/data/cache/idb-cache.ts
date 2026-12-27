@@ -68,8 +68,12 @@ export class IdbCache {
     }
   }
 
-  /** Supprime les entrées expirées ; renvoie leur nombre. */
-  async purgeExpired(): Promise<number> {
+  /**
+   * Supprime les entrées expirées (et illisibles) ; renvoie leur nombre. Avec `garde`, seules
+   * celles expirées depuis au moins `garde` ms : une entrée périmée depuis peu sert encore de
+   * secours hors ligne (`getOrFetch`).
+   */
+  async purgeExpired(garde = 0): Promise<number> {
     const now = this.now();
     let removed = 0;
     await this.run('readwrite', (store) => {
@@ -80,7 +84,9 @@ export class IdbCache {
           return;
         }
         const value: unknown = cursor.value;
-        if (!isCacheEntry(value) || cacheState(value, now) !== 'fresh') {
+        const perimee = (entree: CacheEntry<unknown>) =>
+          garde > 0 ? now - entree.expiresAt >= garde : cacheState(entree, now) !== 'fresh';
+        if (!isCacheEntry(value) || perimee(value)) {
           cursor.delete();
           removed++;
         }

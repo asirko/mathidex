@@ -12,6 +12,7 @@ import {
   totalSpeciales,
   toutReuni,
   lignesProgression,
+  parExtension,
   vueBlocs,
   vueExtension,
 } from './series-vue';
@@ -173,6 +174,19 @@ describe('vueExtension', () => {
   });
 });
 
+describe('parExtension', () => {
+  it('range les lignes par extension, dans leur ordre', () => {
+    const a1 = carte('a', '001');
+    const b1 = carte('b', '001');
+    const a2 = carte('a', '002');
+    const index = parExtension([a1, b1, a2]);
+    expect([...index.keys()]).toEqual(['a', 'b']);
+    expect(index.get('a')).toEqual([a1, a2]);
+    expect(index.get('b')).toEqual([b1]);
+    expect(parExtension([]).size).toBe(0);
+  });
+});
+
 describe('vueBlocs', () => {
   const blocs: BlocSource[] = [
     { id: 'swsh', nom: 'Épée et Bouclier', extensions: [extension('swsh1', 202), extension('swsh3', 189)] },
@@ -189,6 +203,12 @@ describe('vueBlocs', () => {
     carte('sv03', '001'),
     carte('swsh3', '005'),
   ];
+
+  it('donne le même résultat avec les lignes déjà rangées par extension', () => {
+    for (const filtre of ['commencees', 'toutes'] as const) {
+      expect(vueBlocs(blocs, parExtension(cartes), filtre)).toEqual(vueBlocs(blocs, cartes, filtre));
+    }
+  });
 
   it('montre le bloc le plus récent en premier', () => {
     expect(vueBlocs(blocs, cartes, 'commencees').map((b) => b.id)).toEqual(['sv', 'swsh']);

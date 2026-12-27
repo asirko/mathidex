@@ -10,6 +10,7 @@ import { CollectionPartagee } from '../collections/collections.models';
 import { PrixEstimeService } from './prix-estime.service';
 import { versionARelire } from './rafraichissement-prix';
 import {
+  LECTURES_SIMULTANEES,
   PLAFOND_ECRITURES,
   RafraichissementPrixService,
   TAILLE_LOT,
@@ -275,6 +276,27 @@ describe('RafraichissementPrixService', () => {
     expect(localStorage.getItem(cleDernierPassage('m'))).toBeNull();
   });
 
+  it(`lit au plus ${LECTURES_SIMULTANEES} fiches à la fois et écrit dans l'ordre des versions`, async () => {
+    cartes = Array.from({ length: 10 }, (_, i) => carte(`base1-${i + 1}`, estimation(2, HIER)));
+    let enVol = 0;
+    let auPlus = 0;
+    estimer.mockImplementation(async (id: string, _v: string, maintenant: Date) => {
+      enVol++;
+      auPlus = Math.max(auPlus, enVol);
+      // Les premières fiches répondent le plus tard : l'ordre des écritures n'en dépend pas.
+      await new Promise((fin) => setTimeout(fin, 20 - Number(id.split('-')[1])));
+      enVol--;
+      return estimation(3, maintenant);
+    });
+
+    await expect(service.rafraichir('m', SOIR)).resolves.toMatchObject({ ecrites: 10, echecs: 0 });
+    expect(auPlus).toBe(LECTURES_SIMULTANEES);
+    const ecrites = mettreAJourDepuisTcgdex.mock.calls.flatMap(([, lot]) =>
+      (lot as { carteId: string }[]).map((m) => m.carteId),
+    );
+    expect(ecrites).toEqual(cartes.map((c) => c.id));
+  });
+
   it('compte une écriture refusée comme un échec', async () => {
     mettreAJourDepuisTcgdex.mockRejectedValueOnce({ code: 'permission-denied' });
 
@@ -290,7 +312,8 @@ describe('RafraichissementPrixService', () => {
     });
 
     await expect(service.rafraichir('m', MATIN)).resolves.toEqual({ statut: 'interrompu' });
-    expect(estimer).toHaveBeenCalledTimes(1);
+    // Les deux fiches sont lues à l'avance (E11-04), mais rien n'est écrit.
+    expect(estimer).toHaveBeenCalledTimes(2);
     expect(mettreAJourDepuisTcgdex).not.toHaveBeenCalled();
     expect(localStorage.getItem(cleDernierPassage('m'))).toBeNull();
   });

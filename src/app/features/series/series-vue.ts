@@ -98,6 +98,23 @@ function cartesDe(cartes: readonly CollectionCard[], setId: string): CollectionC
   return cartes.filter((c) => c.setId === setId);
 }
 
+/** Lignes de la collection rangées par extension (`setId`). */
+export type LignesParExtension = ReadonlyMap<string, readonly CollectionCard[]>;
+
+/**
+ * Range les lignes par extension, en un seul parcours (ADR 0049, C) : la liste des séries
+ * lit ensuite les lignes de chaque extension sans reparcourir toute la collection.
+ */
+export function parExtension(cartes: readonly CollectionCard[]): LignesParExtension {
+  const index = new Map<string, CollectionCard[]>();
+  for (const carte of cartes) {
+    const lignes = index.get(carte.setId);
+    if (lignes) lignes.push(carte);
+    else index.set(carte.setId, [carte]);
+  }
+  return index;
+}
+
 /** Ids TCGdex des cartes officielles possédées : les variantes ne comptent qu'une fois. */
 function officiellesPossedees(cartes: readonly CollectionCard[], officielles: number): Set<string> {
   return new Set(
@@ -126,7 +143,11 @@ export interface ExtensionVue {
 }
 
 export function vueExtension(set: TcgdexSetSummary, cartes: readonly CollectionCard[]): ExtensionVue {
-  const siennes = cartesDe(cartes, set.id);
+  return vueDesLignes(set, cartesDe(cartes, set.id));
+}
+
+/** Vue d'une extension d'après ses seules lignes (`siennes`, toutes de `set`). */
+function vueDesLignes(set: TcgdexSetSummary, siennes: readonly CollectionCard[]): ExtensionVue {
   const officielles = set.cardCount.official;
   return {
     id: set.id,
@@ -170,16 +191,20 @@ export const LIBELLES_FILTRE_SERIES: Readonly<Record<FiltreSeries, string>> = {
  * Blocs à afficher, du plus récent au plus ancien (`blocs` arrive du plus ancien au plus
  * récent, comme chez TCGdex). Dans un bloc, les extensions les plus avancées d'abord
  * (maquette D-02), puis les plus récentes. Les blocs sans extension à montrer disparaissent.
+ * `cartes` : la collection, ou ses lignes déjà rangées par extension (`parExtension`) ;
+ * le coût suit alors le nombre de lignes, et non extensions × lignes.
  */
 export function vueBlocs(
   blocs: readonly BlocSource[],
-  cartes: readonly CollectionCard[],
+  cartes: readonly CollectionCard[] | LignesParExtension,
   filtre: FiltreSeries,
 ): BlocVue[] {
+  const index = Array.isArray(cartes) ? parExtension(cartes) : (cartes as LignesParExtension);
+  const vueDe = (set: TcgdexSetSummary) => vueDesLignes(set, index.get(set.id) ?? []);
   return blocs
     .map((bloc): BlocVue => {
       const extensions = bloc.extensions
-        .map((set, rang) => ({ vue: vueExtension(set, cartes), rang }))
+        .map((set, rang) => ({ vue: vueDe(set), rang }))
         .filter(({ vue }) => filtre === 'toutes' || vue.differentes > 0)
         .sort(
           (a, b) =>

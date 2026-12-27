@@ -55,6 +55,16 @@ describe('IdbCache', () => {
     expect(await cache.get('long')).toBe(2);
   });
 
+  it('avec une garde, ne purge que les entrées expirées depuis assez longtemps', async () => {
+    await cache.set('vieille', 1, HOUR);
+    await cache.set('recente', 2, 3 * HOUR);
+    now += 5 * HOUR;
+    expect(await cache.purgeExpired(3 * HOUR)).toBe(1);
+    now = START;
+    expect(await cache.get('vieille')).toBeUndefined();
+    expect(await cache.get('recente')).toBe(2);
+  });
+
   describe('getOrFetch', () => {
     it('appelle la source quand la clé manque, puis sert le cache', async () => {
       const fetcher = vi.fn().mockResolvedValue('frais');

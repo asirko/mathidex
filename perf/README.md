@@ -134,6 +134,21 @@ L'émulateur limite un canal à 10 000 messages en attente : un passage des prix
 les milliers d'écritures restent en file dans le cache du navigateur, peut le saturer et
 couper l'écoute. C'est une limite de l'émulateur, pas de la production.
 
+## Après E11-01 : écran Séries (27/12/2026, banc logique, PC)
+
+Liste des séries, filtre « Toutes », 200 extensions (celles de la collection, complétées
+par des extensions vides) :
+
+| Lignes | Avant (chaque extension relit la collection) | Après (lignes rangées par extension) |
+| ---: | ---: | ---: |
+| 5 000 | 38 ms | 4 ms |
+| 10 000 | 115 ms | 9 ms |
+| 15 000 | 245 ms | 17 ms |
+| 30 000 | 607 ms | 32 ms |
+
+Recalculée à chaque liste reçue tant que l'écran est ouvert, donc à chaque lot du passage
+des prix. Sur tablette (×4), de l'ordre de 0,5 s → 35 ms à 10 000 lignes.
+
 ## E10-09 : bilan sur tablette simulée (26/12/2026, 9 000 lignes, processeur ×4)
 
 Émulateur, serveur de dev, toutes les tâches E10 et E11 en place. Objectifs de l'ADR 0048 :
