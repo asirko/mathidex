@@ -6,6 +6,8 @@ import {
   TcgdexApiSerieBrief,
   TcgdexApiSet,
   TcgdexApiSetBrief,
+  TcgdexApiTcgplayerPrice,
+  TcgdexApiTcgplayerPricing,
   TcgdexApiVariants,
 } from './tcgdex-api.types';
 import {
@@ -73,6 +75,7 @@ export function toCard(raw: TcgdexApiCard): TcgdexCard {
     set: toSetSummary(raw.set),
     ...optional('variants', raw.variants ? toVariants(raw.variants) : undefined),
     ...optional('cardmarket', toCardmarketPrices(raw.pricing?.cardmarket)),
+    ...optional('ratioEdition1', toRatioEdition1(raw.pricing?.tcgplayer)),
   };
 }
 
@@ -112,6 +115,31 @@ export function toCardmarketPrices(
       avg30: price(raw['avg30-holo']),
     },
   };
+}
+
+/**
+ * Prix de l'Édition 1 rapporté à celui de l'illimitée, d'après TCGplayer (ADR 0053) : un
+ * rapport, sans unité. `undefined` si l'un des deux manque, ou si la carte est cotée à la
+ * fois en holo et en non-holo (on ne saurait pas quel rapport prendre).
+ */
+export function toRatioEdition1(
+  raw: TcgdexApiTcgplayerPricing | null | undefined,
+): number | undefined {
+  if (!raw) return undefined;
+  const ratios = [
+    ratio(raw['1st-edition'], raw.unlimited),
+    ratio(raw['1st-edition-holofoil'], raw['unlimited-holofoil']),
+  ].filter((r) => r !== null);
+  return ratios.length === 1 ? ratios[0] : undefined;
+}
+
+function ratio(
+  edition1: TcgdexApiTcgplayerPrice | null | undefined,
+  illimitee: TcgdexApiTcgplayerPrice | null | undefined,
+): number | null {
+  const a = price(edition1?.marketPrice);
+  const b = price(illimitee?.marketPrice);
+  return a && b ? a / b : null;
 }
 
 /** Un prix négatif ou non numérique est une donnée invalide : `null`. */

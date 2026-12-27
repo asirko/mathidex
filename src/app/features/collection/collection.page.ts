@@ -35,6 +35,7 @@ import {
   filtrer,
   rangsParNom,
   formaterEuros,
+  formaterPrix,
   regrouperParCarte,
   resumer,
   trier,
@@ -109,7 +110,7 @@ function versVignette(carte: GroupeCarte): Vignette {
     image: urlVignette(carte.imageUrl),
     quantite: carte.quantite,
     variante,
-    prix: carte.prixMax === null ? null : formaterEuros(carte.prixMax),
+    prix: carte.prixMax === null ? null : formaterPrix(carte.prixMax, carte.prixMaxApproximatif),
   };
 }
 

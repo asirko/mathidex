@@ -43,7 +43,7 @@ export class PrixEstimeService {
   ): Promise<LectureTcgdex> {
     const fiche = await this.tcgdex.getCard(tcgdexId);
     return {
-      estimation: prixEstime(fiche?.cardmarket, variant, maintenant),
+      estimation: prixEstime(fiche, variant, maintenant),
       details: fiche ? detailsDeLaFiche(fiche) : null,
     };
   }

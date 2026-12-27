@@ -28,7 +28,7 @@ Modèle : [`template.md`](template.md).
 | [0019](0019-modele-carte-collection.md) | Modèle d'une carte de la collection : états Cardmarket, prix absent, lecture défensive | Acceptée |
 | [0020](0020-camera-simulee-y4m-sharp.md) | Caméra simulée : vidéo Y4M fabriquée avec `sharp` | Acceptée |
 | [0021](0021-recherche-manuelle-approximative.md) | Recherche manuelle : correspondance approximative maison, sans bibliothèque | Acceptée |
-| [0022](0022-prix-estime-cardmarket.md) | Prix estimé : tendance Cardmarket selon la variante, sans prix pour l'Édition 1 | Acceptée |
+| [0022](0022-prix-estime-cardmarket.md) | Prix estimé : tendance Cardmarket selon la variante, Édition 1 modifiée par 0053 | Acceptée |
 | [0023](0023-id-carte-deterministe.md) | Id de carte déterministe `<tcgdexId>_<variant>`, fusion des doublons après confirmation | Remplacée par 0036 |
 | [0024](0024-invitations-par-lien.md) | Invitations par lien à usage unique, super-admin `admins/{uid}`, membres gérés par le propriétaire | Acceptée |
 | [0025](0025-rafraichissement-prix-client.md) | Rafraîchissement des prix estimés côté client, au plus une fois par jour | Acceptée (passage revu par 0048) |
@@ -59,3 +59,4 @@ Modèle : [`template.md`](template.md).
 | [0050](0050-etat-des-ecrans-garde.md) | Filtres, tri, recherche et défilement gardés en mémoire par collection pendant la navigation, oubliés à la fermeture de l'application | Acceptée |
 | [0051](0051-pokedex.md) | Écran « Pokédex » : Pokémon retrouvés d'après le nom de la carte, liste française générée depuis PokéAPI, navigation à 5 entrées (Collection · Pokédex \| Scanner \| Séries · Trésor) | Acceptée |
 | [0052](0052-exemplaires-par-version-au-scan.md) | Scan : nombre d'exemplaires saisi par version dans un tableau, écrits en un seul lot, plus de confirmation pour un doublon | Acceptée |
+| [0053](0053-prix-approximatif-edition-1.md) | Prix approximatif d'une Édition 1 : cote Cardmarket × écart TCGplayer entre Édition 1 et illimitée, affiché avec « ≈ » ; lien Cardmarket à la saisie du prix | Acceptée |

@@ -1,5 +1,12 @@
 import { TcgdexApiCard, TcgdexApiSet } from './tcgdex-api.types';
-import { toCard, toCardmarketPrices, toSet, toSetSummary, toVariants } from './tcgdex-mappers';
+import {
+  toCard,
+  toCardmarketPrices,
+  toRatioEdition1,
+  toSet,
+  toSetSummary,
+  toVariants,
+} from './tcgdex-mappers';
 
 /** Extraits réels de https://api.tcgdex.net/v2/fr (2026-12-20). */
 const SV01_001: TcgdexApiCard = {
@@ -205,5 +212,42 @@ describe('toCardmarketPrices', () => {
       normal: { avg: 375.08, low: null, trend: null, avg1: null, avg7: null, avg30: null },
       holo: { avg: null, low: null, trend: 123.63, avg1: null, avg7: null, avg30: null },
     });
+  });
+});
+
+describe('toRatioEdition1', () => {
+  it('rapporte l’Édition 1 à l’illimitée, holo ou non', () => {
+    expect(
+      toRatioEdition1({
+        '1st-edition-holofoil': { marketPrice: 300 },
+        'unlimited-holofoil': { marketPrice: 100 },
+      }),
+    ).toBe(3);
+    expect(
+      toRatioEdition1({ '1st-edition': { marketPrice: 5 }, unlimited: { marketPrice: 2 } }),
+    ).toBe(2.5);
+  });
+
+  it('renvoie undefined s’il manque un prix, ou s’il vaut 0', () => {
+    expect(toRatioEdition1(undefined)).toBeUndefined();
+    expect(toRatioEdition1(null)).toBeUndefined();
+    expect(toRatioEdition1({ '1st-edition': { marketPrice: 5 } })).toBeUndefined();
+    expect(
+      toRatioEdition1({ '1st-edition': { marketPrice: 5 }, unlimited: { marketPrice: 0 } }),
+    ).toBeUndefined();
+    expect(
+      toRatioEdition1({ '1st-edition': { marketPrice: null }, unlimited: { marketPrice: 2 } }),
+    ).toBeUndefined();
+  });
+
+  it('renvoie undefined si la carte est cotée en holo et en non-holo', () => {
+    expect(
+      toRatioEdition1({
+        '1st-edition': { marketPrice: 5 },
+        unlimited: { marketPrice: 2 },
+        '1st-edition-holofoil': { marketPrice: 300 },
+        'unlimited-holofoil': { marketPrice: 100 },
+      }),
+    ).toBeUndefined();
   });
 });

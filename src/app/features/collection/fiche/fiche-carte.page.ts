@@ -44,6 +44,7 @@ import {
   ecartPrix,
   formaterDateLongue,
   historiquesParVersion,
+  lienCardmarketEdition1,
   lirePrixSaisi,
   numeroImprime,
   prixVersion,
@@ -161,6 +162,11 @@ export class FicheCartePage {
     const carte = this.carte();
     return carte ? numeroImprime(carte.localId, this.infos()?.set.cardCount.official) : '';
   });
+
+  /** Annonces Cardmarket en Édition 1, proposées à la saisie du prix (ADR 0053). */
+  protected readonly lienEdition1 = computed(() =>
+    lienCardmarketEdition1(this.infos()?.cardmarket?.idProduct),
+  );
 
   private readonly maintenant = new Date();
   protected readonly valeur = computed(() => {

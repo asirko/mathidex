@@ -175,3 +175,19 @@ describe('top10Vue', () => {
     expect(nbsp(deuxieme.libelle)).toBe('2e : Carte 10, 11,00 €');
   });
 });
+
+describe('Édition 1 au prix approximatif (ADR 0053)', () => {
+  it('précède son prix de « ≈ », sauf s’il est vérifié', () => {
+    const [a, b] = podiumVue(
+      tresor([
+        carte('1', 100, { variant: 'firstEdition' }),
+        carte('2', 100, {
+          variant: 'firstEdition',
+          verifiedPrice: { eur: 50, verifiedAt: maintenant },
+        }),
+      ]).top10,
+    );
+    expect(nbsp(a.prix)).toBe('≈ 100,00 €');
+    expect(nbsp(b.prix)).toBe('50,00 €');
+  });
+});

@@ -12,7 +12,7 @@ prix les gens vendent chaque carte.
 Mathidex ne va pas sur Cardmarket directement. Il demande à **TCGdex**, une grande
 encyclopédie des cartes Pokémon, qui recopie les prix de Cardmarket (en euros 💶). TCGdex
 donne aussi les prix d'un site américain, **TCGplayer**, mais ils sont en dollars et pour les
-États-Unis : Mathidex ne s'en sert pas.
+États-Unis : Mathidex ne s'en sert que pour les cartes **Édition 1** (voir plus bas).
 
 ## Les prix que donne Cardmarket
 
@@ -56,14 +56,29 @@ Selon la version de ta carte :
 | normale | `trend` (ou `avg30`) |
 | holo (l'image brille) | `trend` (ou `avg30`) : pour cette carte, la holo *est* la carte |
 | reverse (le fond brille) | `trend-holo` (ou `avg30-holo`) |
-| Édition 1 | **pas de prix** : Cardmarket ne donne pas de prix à part pour elles |
+| Édition 1 | un prix **approximatif**, avec le signe **≈** devant |
+
+## Le prix approximatif des Éditions 1
+
+Cardmarket ne donne pas de prix à part pour les Éditions 1. Mathidex fait donc un calcul :
+aux États-Unis, combien de fois l'Édition 1 est-elle plus chère que la carte ordinaire ? On
+multiplie ensuite le prix de Cardmarket par ce nombre.
+
+> **Exemple** : aux États-Unis, le Pyroli de Jungle vaut environ 3,2 fois plus cher en
+> Édition 1. Sur Cardmarket, la carte vaut 38,64 €. Son prix approximatif est donc
+> **≈ 124,11 €**.
+
+Ce n'est qu'une **idée** du prix : les cartes françaises ne se vendent pas comme les
+américaines. Pour connaître le vrai prix, touche le prix de ta carte, puis **Voir les
+Éditions 1 sur Cardmarket** (avec un adulte), et écris le prix que tu as trouvé.
 
 ## Quand il n'y a pas de prix
 
 Parfois, Mathidex n'affiche **aucun prix**. C'est voulu : plutôt que d'écrire « 0 € » ou un
 prix faux, l'app préfère ne rien dire. Ça arrive pour :
 
-- les cartes **Édition 1**, qui valent souvent bien plus que la carte normale ;
+- certaines cartes **Édition 1**, comme celles du Set de Base, quand les prix américains
+  manquent ou semblent faux ;
 - les reverses que Cardmarket ne note pas à part ;
 - les cartes que personne n'a vendues récemment.
 
@@ -84,13 +99,15 @@ devient **orange** : c'est le moment de regarder de nouveau sur Cardmarket.
 
 Et si Cardmarket donne un prix **très différent** du tien (au moins moitié plus, ou moitié
 moins, et au moins 2 € d'écart), un message avec un triangle orange apparaît sous le
-tableau. Ton prix est peut-être dépassé, ou tu as fait une faute de frappe : vérifie !
+tableau. Ton prix est peut-être dépassé, ou tu as fait une faute de frappe : vérifie ! (Pas pour les
+Éditions 1 : leur prix estimé est trop approximatif.)
 
 Tu t'es trompé ? Touche de nouveau le prix, puis **Reprendre le prix de Cardmarket**.
 
 ## Pour aller plus loin
 
 - Les décisions techniques : [ADR 0022](adr/0022-prix-estime-cardmarket.md) (prix estimé),
+  [ADR 0053](adr/0053-prix-approximatif-edition-1.md) (prix approximatif des Éditions 1),
   [ADR 0042](adr/0042-saisie-prix-verifie.md) (prix vérifié),
   [ADR 0044](adr/0044-badge-prix-verifie.md) (pastille du prix vérifié),
   [ADR 0046](adr/0046-alerte-ecart-prix.md) (alerte quand les prix sont très différents).

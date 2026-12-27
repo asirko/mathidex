@@ -79,6 +79,7 @@ describe('FicheCartePage', () => {
               set: { id: 'sv03.5', name: '151', cardCount: { total: 207, official: 165 } },
               rarity: 'Illustration spéciale rare',
               variants: { normal: false, reverse: true, holo: true, firstEdition: false },
+              cardmarket: { idProduct: 273800 },
             }),
           },
         },
@@ -472,6 +473,22 @@ describe('FicheCartePage', () => {
       expect(el().querySelector('.exemplaires .exemplaires__case')).toBeNull();
       expect(el().querySelector('.exemplaires .badge-prix')).not.toBeNull();
     });
+  });
+
+  it('propose la page Cardmarket à la saisie du prix d’une Édition 1 seulement (ADR 0053)', async () => {
+    const lien = () => el().querySelector<HTMLAnchorElement>('a[href*="cardmarket.com"]');
+    const ouvrir = () =>
+      el().querySelector<HTMLButtonElement>('button.exemplaires__case--prix')?.click();
+    await recevoir([carte()]);
+    ouvrir();
+    fixture.detectChanges();
+    expect(lien()).toBeNull();
+
+    await recevoir([carte({ id: 'edition-1', variant: 'firstEdition' })]);
+    ouvrir();
+    fixture.detectChanges();
+    expect(lien()?.href).toContain('idProduct=273800');
+    expect(lien()?.target).toBe('_blank');
   });
 
   describe('prix à revoir (E8-07)', () => {

@@ -34,6 +34,8 @@ export interface IdentiteLigne {
   imageUrl: string;
   variant: Variant;
   quantite: number;
+  /** Prix approximatif : estimation d'une Édition 1 sans prix vérifié (ADR 0053). */
+  approximatif: boolean;
 }
 
 /** Une ligne des plus précieuses. */
@@ -149,6 +151,7 @@ function identite(l: LigneTresor): IdentiteLigne {
     imageUrl: l.imageUrl,
     variant: l.variant,
     quantite: l.quantite,
+    approximatif: l.variant === 'firstEdition' && l.prixVerifie === null && l.prix !== null,
   };
 }
 

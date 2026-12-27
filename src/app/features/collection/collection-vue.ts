@@ -11,11 +11,26 @@ export function prixAffiche(carte: CollectionCard): number | null {
   return carte.verifiedPrice?.eur ?? carte.estimatedPrice?.eur ?? null;
 }
 
+/**
+ * Prix affiché approximatif (ADR 0053) : l'estimation d'une Édition 1, déduite des prix
+ * américains. Un prix vérifié ne l'est jamais.
+ */
+export function estApproximatif(
+  carte: Pick<CollectionCard, 'variant' | 'estimatedPrice' | 'verifiedPrice'>,
+): boolean {
+  return carte.variant === 'firstEdition' && !carte.verifiedPrice && carte.estimatedPrice !== null;
+}
+
 const euros = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
 
 /** Montant en euros, à la française : « 1 234,50 € ». */
 export function formaterEuros(eur: number): string {
   return euros.format(eur);
+}
+
+/** Montant précédé de « ≈ » quand il est approximatif : « ≈ 124,11 € ». */
+export function formaterPrix(eur: number, approximatif: boolean): string {
+  return approximatif ? `≈ ${formaterEuros(eur)}` : formaterEuros(eur);
 }
 
 /** « 1 carte », « 3 cartes » : nombre suivi du mot, au pluriel au-delà de 1. */
@@ -40,6 +55,8 @@ export interface GroupeCarte {
   quantite: number;
   /** Prix unitaire affiché de la version la plus chère ; `null` si aucune n'a de prix. */
   prixMax: number | null;
+  /** `prixMax` est l'estimation approximative d'une Édition 1 (ADR 0053). */
+  prixMaxApproximatif: boolean;
   /** Ajout de version le plus récent. */
   dernierAjout: Date;
   /** Première version ajoutée. */
@@ -60,9 +77,13 @@ export function regrouperParCarte(cartes: readonly CollectionCard[]): GroupeCart
     );
     const premiere = versions[0];
     let prixMax: number | null = null;
+    let prixMaxApproximatif = false;
     for (const v of versions) {
       const prix = prixAffiche(v);
-      if (prix !== null && (prixMax === null || prix > prixMax)) prixMax = prix;
+      if (prix !== null && (prixMax === null || prix > prixMax)) {
+        prixMax = prix;
+        prixMaxApproximatif = estApproximatif(v);
+      }
     }
     const dates = versions.map((v) => v.addedAt.getTime());
     return {
@@ -74,6 +95,7 @@ export function regrouperParCarte(cartes: readonly CollectionCard[]): GroupeCart
       versions,
       quantite: versions.reduce((n, v) => n + v.quantity, 0),
       prixMax,
+      prixMaxApproximatif,
       dernierAjout: new Date(Math.max(...dates)),
       premierAjout: new Date(Math.min(...dates)),
     };
@@ -116,12 +138,7 @@ export function resumer(cartes: readonly CollectionCard[]): Resume {
 
 /** Minuscules, sans accents, espaces réduits : « Méga-Dracaufeu » → « mega-dracaufeu ». */
 export function normaliserRecherche(texte: string): string {
-  return texte
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
-    .replace(/\s+/g, ' ')
-    .trim();
+  return texte.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
 }
 
 /**

@@ -9,6 +9,7 @@ import {
   formaterDateLongue,
   historiqueFiche,
   historiquesParVersion,
+  lienCardmarketEdition1,
   lirePrixSaisi,
   numeroImprime,
   prixVerifieAncien,
@@ -374,6 +375,7 @@ describe('badgePrix (E8-06)', () => {
 
 describe('ecartPrix (E8-07)', () => {
   const prix = (estime: number | null, verifie: number | null) => ({
+    variant: 'holo' as const,
     estimatedPrice:
       estime === null
         ? null
@@ -412,5 +414,38 @@ describe('ecartPrix (E8-07)', () => {
     ).toBe(
       'Holo (Quasi neuve) : Cardmarket l’estime à 16,00 €, bien plus que ton prix (10,00 €). Regarde s’il a changé.',
     );
+  });
+});
+
+describe('Édition 1 (ADR 0053)', () => {
+  const edition1 = carte('a', { variant: 'firstEdition', estimatedPrice: estimation(124.11) });
+  const verifiee = {
+    ...edition1,
+    verifiedPrice: { eur: 40, verifiedAt: new Date(2026, 11, 20) },
+  };
+
+  it('affiche son estimation comme approximative', () => {
+    expect(net(prixFiche(edition1, maintenant).montant)).toBe('≈ 124,11 €');
+    expect(prixFiche(edition1, maintenant).source).toContain('approximatif');
+    expect(net(prixVersion(edition1))).toBe('≈ 124,11 € l’une');
+    const [groupe] = regrouperParCarte([edition1, carte('b', { estimatedPrice: estimation(10) })]);
+    expect(net(valeurFiche(groupe, maintenant).montant)).toBe('≈ 134,11 €');
+    expect(groupe.prixMaxApproximatif).toBe(true);
+  });
+
+  it('n’est plus approximative avec un prix vérifié, et n’alerte pas sur l’écart', () => {
+    expect(net(prixVersion(verifiee))).toBe('40,00 € l’une');
+    expect(regrouperParCarte([verifiee])[0].prixMaxApproximatif).toBe(false);
+    expect(ecartPrix(verifiee)).toBeNull();
+    expect(net(texteRepriseCardmarket(verifiee))).toBe(
+      'Reprendre le prix approximatif (≈ 124,11 €)',
+    );
+  });
+
+  it('ouvre les exemplaires français en Édition 1 sur Cardmarket', () => {
+    expect(lienCardmarketEdition1(273800)).toBe(
+      'https://www.cardmarket.com/fr/Pokemon/Products?idProduct=273800&language=2&isFirstEd=Y',
+    );
+    expect(lienCardmarketEdition1(undefined)).toBeNull();
   });
 });

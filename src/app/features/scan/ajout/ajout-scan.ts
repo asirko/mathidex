@@ -67,7 +67,7 @@ export function lectureDeLaFiche(
 ): LectureTcgdex | undefined {
   return fiche
     ? {
-        estimation: prixEstime(fiche.cardmarket, variant, maintenant),
+        estimation: prixEstime(fiche, variant, maintenant),
         details: detailsDeLaFiche(fiche),
       }
     : undefined;

@@ -5,7 +5,7 @@
 
 import { LIBELLES_VARIANT } from '../../data/cartes/collection-card.models';
 import { cardImageUrl } from '../../data/tcgdex/tcgdex-assets';
-import { compter, formaterEuros } from '../collection/collection-vue';
+import { compter, formaterEuros, formaterPrix } from '../collection/collection-vue';
 import { CarteTop, Mouvement, Tresor, Variation } from './calculs/calcul-tresor';
 
 /** Sens d'une variation : couleur et flèche, jamais la couleur seule. */
@@ -70,7 +70,7 @@ export interface MarcheVue {
 export function podiumVue(podium: readonly CarteTop[]): MarcheVue[] {
   return podium.map((c, i) => {
     const variante = c.variant === 'normal' ? null : LIBELLES_VARIANT[c.variant];
-    const prix = formaterEuros(c.prixEur);
+    const prix = formaterPrix(c.prixEur, c.approximatif);
     return {
       rang: i + 1,
       lien: ['/collection', c.tcgdexId],
@@ -96,7 +96,7 @@ export function top10Vue(top: readonly CarteTop[]): LigneTopVue[] {
   return podiumVue(top).map((m, i) => {
     const c = top[i];
     if (c.quantite <= 1) return { ...m, quantite: null, valeur: null };
-    const valeur = `${formaterEuros(c.valeurEur)} en tout`;
+    const valeur = `${formaterPrix(c.valeurEur, c.approximatif)} en tout`;
     return {
       ...m,
       quantite: `×${c.quantite}`,
@@ -153,7 +153,7 @@ function mouvementVue(m: Mouvement): MouvementVue | null {
   const s = sens(m.ecartEur);
   if (s === 'stable') return null;
   const variante = m.variant === 'normal' ? null : LIBELLES_VARIANT[m.variant];
-  const prix = formaterEuros(m.prixEur);
+  const prix = formaterPrix(m.prixEur, m.approximatif);
   const ecart = euroSigne(m.ecartEur);
   const verbe = s === 'hausse' ? 'monte' : 'baisse';
   return {

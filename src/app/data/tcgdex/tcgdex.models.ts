@@ -72,4 +72,6 @@ export interface TcgdexCard extends TcgdexCardSummary {
   set: TcgdexSetSummary;
   variants?: TcgdexVariants;
   cardmarket?: CardmarketPrices;
+  /** Prix de l'Édition 1 ÷ prix de l'illimitée chez TCGplayer (ADR 0053). */
+  ratioEdition1?: number;
 }

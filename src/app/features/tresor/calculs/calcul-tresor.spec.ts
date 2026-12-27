@@ -147,6 +147,7 @@ describe('calculerTresor : les plus précieuses', () => {
       imageUrl: 'https://x/mew',
       variant: 'holo',
       quantite: 1,
+      approximatif: false,
       prixEur: 3,
       valeurEur: 3,
     });

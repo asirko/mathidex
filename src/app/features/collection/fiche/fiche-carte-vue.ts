@@ -15,7 +15,9 @@ import { TcgdexVariants } from '../../../data/tcgdex/tcgdex.models';
 import { PointDate } from '../../tresor/graphiques/graphiques-geometrie';
 import {
   GroupeCarte,
+  estApproximatif,
   formaterEuros,
+  formaterPrix,
   prixAffiche,
   urlVignette,
   valeurTotale,
@@ -67,6 +69,14 @@ export function prixFiche(carte: CollectionCard, maintenant: Date): PrixFiche {
       source: `Prix vérifié le ${formaterDate(carte.verifiedPrice.verifiedAt, maintenant)}`,
     };
   }
+  if (carte.estimatedPrice && estApproximatif(carte)) {
+    return {
+      montant: formaterPrix(carte.estimatedPrice.eur, true),
+      source:
+        'Prix approximatif d’une Édition 1, calculé avec les prix américains. ' +
+        `Inchangé depuis le ${formaterDate(carte.estimatedPrice.fetchedAt, maintenant)}`,
+    };
+  }
   if (carte.estimatedPrice) {
     return {
       montant: formaterEuros(carte.estimatedPrice.eur),
@@ -88,7 +98,7 @@ export function valeurFiche(carte: GroupeCarte, maintenant: Date): PrixFiche {
   }
   const exemplaires = `Pour tes ${carte.quantite} exemplaires`;
   return {
-    montant: formaterEuros(valeurTotale(carte.versions)),
+    montant: formaterPrix(valeurTotale(carte.versions), carte.versions.some(estApproximatif)),
     source:
       avecPrix.length < carte.versions.length
         ? `${exemplaires}, sans les versions au prix inconnu`
@@ -99,7 +109,7 @@ export function valeurFiche(carte: GroupeCarte, maintenant: Date): PrixFiche {
 /** Prix unitaire d'une version, sur sa ligne : « 12,50 € l'une », « Prix inconnu ». */
 export function prixVersion(carte: CollectionCard): string {
   const prix = prixAffiche(carte);
-  return prix === null ? 'Prix inconnu' : `${formaterEuros(prix)} l’une`;
+  return prix === null ? 'Prix inconnu' : `${formaterPrix(prix, estApproximatif(carte))} l’une`;
 }
 
 /**
@@ -119,10 +129,32 @@ export function saisieInitiale(carte: Pick<CollectionCard, 'verifiedPrice'>): st
   return carte.verifiedPrice ? carte.verifiedPrice.eur.toFixed(2).replace('.', ',') : '';
 }
 
-/** Bouton qui retire le prix vérifié : « Reprendre le prix de Cardmarket (0,11 €) ». */
-export function texteRepriseCardmarket(carte: Pick<CollectionCard, 'estimatedPrice'>): string {
+/**
+ * Bouton qui retire le prix vérifié : « Reprendre le prix de Cardmarket (0,11 €) », ou
+ * « Reprendre le prix approximatif (≈ 124,11 €) » pour une Édition 1 (ADR 0053).
+ */
+export function texteRepriseCardmarket(
+  carte: Pick<CollectionCard, 'estimatedPrice' | 'variant'>,
+): string {
+  if (carte.variant === 'firstEdition' && carte.estimatedPrice) {
+    return `Reprendre le prix approximatif (${formaterPrix(carte.estimatedPrice.eur, true)})`;
+  }
   const prix = carte.estimatedPrice ? formaterEuros(carte.estimatedPrice.eur) : 'inconnu';
   return `Reprendre le prix de Cardmarket (${prix})`;
+}
+
+/**
+ * Page Cardmarket des exemplaires français en Édition 1 d'une carte (ADR 0053), pour
+ * regarder le vrai prix avant de le saisir ; `null` sans le numéro de produit Cardmarket.
+ */
+export function lienCardmarketEdition1(idProduct: number | undefined): string | null {
+  if (idProduct === undefined) return null;
+  const parametres = new URLSearchParams({
+    idProduct: String(idProduct),
+    language: '2',
+    isFirstEd: 'Y',
+  });
+  return `https://www.cardmarket.com/fr/Pokemon/Products?${parametres}`;
 }
 
 /** Écart, rapporté au prix vérifié, à partir duquel l'estimation alerte (E8-07, ADR 0046). */
@@ -140,12 +172,14 @@ export interface EcartPrix {
 /**
  * Écart entre l'estimation et le prix vérifié d'une ligne : alerte quand l'écart atteint à
  * la fois 50 % du prix vérifié et 2 €, dans un sens ou dans l'autre. `null` sans l'un des
- * deux prix, ou sous l'un des seuils. Calcul au centime, pour qu'un écart pile au seuil
+ * deux prix, sous l'un des seuils, ou pour une Édition 1 : son estimation est trop
+ * approximative pour mettre en doute un prix vérifié (ADR 0053). Calcul au centime, pour qu'un écart pile au seuil
  * alerte malgré les arrondis des nombres à virgule.
  */
 export function ecartPrix(
-  carte: Pick<CollectionCard, 'estimatedPrice' | 'verifiedPrice'>,
+  carte: Pick<CollectionCard, 'estimatedPrice' | 'verifiedPrice' | 'variant'>,
 ): EcartPrix | null {
+  if (carte.variant === 'firstEdition') return null;
   if (!carte.estimatedPrice || !carte.verifiedPrice) return null;
   const estimation = carte.estimatedPrice.eur;
   const verifie = carte.verifiedPrice.eur;

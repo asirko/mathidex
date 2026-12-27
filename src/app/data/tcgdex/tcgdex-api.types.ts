@@ -91,6 +91,24 @@ export interface TcgdexApiCardmarketPricing {
   'avg30-holo'?: number | null;
 }
 
+/** Prix TCGplayer d'une finition, en dollars. */
+export interface TcgdexApiTcgplayerPrice {
+  marketPrice?: number | null;
+}
+
+/**
+ * Prix TCGplayer (marché américain, en dollars). Les anciennes extensions y séparent
+ * l'Édition 1 de l'illimitée ; le Set de Base n'a que `holofoil` et `normal`.
+ */
+export interface TcgdexApiTcgplayerPricing {
+  updated?: string;
+  unit?: string;
+  '1st-edition'?: TcgdexApiTcgplayerPrice | null;
+  unlimited?: TcgdexApiTcgplayerPrice | null;
+  '1st-edition-holofoil'?: TcgdexApiTcgplayerPrice | null;
+  'unlimited-holofoil'?: TcgdexApiTcgplayerPrice | null;
+}
+
 export interface TcgdexApiCard extends TcgdexApiCardBrief {
   category?: string;
   rarity?: string;
@@ -102,5 +120,6 @@ export interface TcgdexApiCard extends TcgdexApiCardBrief {
   variants?: TcgdexApiVariants;
   pricing?: {
     cardmarket?: TcgdexApiCardmarketPricing | null;
+    tcgplayer?: TcgdexApiTcgplayerPricing | null;
   };
 }

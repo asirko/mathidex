@@ -1,6 +1,6 @@
 # 0022 — Prix estimé : tendance Cardmarket selon la variante
 
-- **Statut** : Acceptée
+- **Statut** : Acceptée ; Édition 1 modifiée par l'[ADR 0053](0053-prix-approximatif-edition-1.md)
 - **Date** : 2026-12-23
 
 ## Contexte
