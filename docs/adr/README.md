@@ -61,3 +61,4 @@ Modèle : [`template.md`](template.md).
 | [0052](0052-exemplaires-par-version-au-scan.md) | Scan : nombre d'exemplaires saisi par version dans un tableau, écrits en un seul lot, plus de confirmation pour un doublon | Acceptée |
 | [0053](0053-prix-approximatif-edition-1.md) | Prix approximatif d'une Édition 1 : cote Cardmarket × écart TCGplayer entre Édition 1 et illimitée, affiché avec « ≈ » ; lien Cardmarket à la saisie du prix | Acceptée |
 | [0054](0054-manques-de-tcgdex.md) | Manques de TCGdex : toutes les versions permises (« Ma version n'est pas là »), image anglaise en secours | Acceptée |
+| [0055](0055-cartes-existantes-d-un-pokemon.md) | Page d'un Pokémon : toutes ses cartes qui existent, tirées de l'index TCGdex, manquantes en gris, chiffres clés en tête | Acceptée |

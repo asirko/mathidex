@@ -4,6 +4,7 @@
  */
 
 import { CollectionCard } from '../cartes/collection-card.models';
+import { TcgdexCardSummary } from '../tcgdex/tcgdex.models';
 import { NOMS_POKEMON } from './noms-pokemon';
 
 export interface Pokemon {
@@ -93,25 +94,49 @@ export function numerosDuNom(nomDeCarte: string): number[] {
   return [...numeros];
 }
 
+/** Range des cartes par numéro de Pokémon, dans l'ordre reçu ; une carte à deux Pokémon, deux fois. */
+function rangerParNumero<T extends { name: string }>(cartes: Iterable<T>): Map<number, T[]> {
+  const parNumero = new Map<number, T[]>();
+  // Les mêmes noms reviennent beaucoup : chacun n'est analysé qu'une fois.
+  const connus = new Map<string, number[]>();
+  for (const carte of cartes) {
+    let numeros = connus.get(carte.name);
+    if (!numeros) connus.set(carte.name, (numeros = numerosDuNom(carte.name)));
+    for (const numero of numeros) {
+      const liste = parNumero.get(numero);
+      if (liste) liste.push(carte);
+      else parNumero.set(numero, [carte]);
+    }
+  }
+  return parNumero;
+}
+
 /**
  * Lignes de la collection par numéro de Pokémon, dans l'ordre reçu. Une carte à plusieurs
  * Pokémon compte pour chacun. Un Dresseur ou une Énergie qui cite un Pokémon (« Lien
  * Spirituel Dracaufeu ») ne compte pas ; sans `details` (ADR 0034), on se fie au nom.
  */
 export function parPokemon(cartes: readonly CollectionCard[]): Map<number, CollectionCard[]> {
-  const parNumero = new Map<number, CollectionCard[]>();
-  // Une grosse collection répète beaucoup les mêmes noms : chacun n'est analysé qu'une fois.
-  const connus = new Map<string, number[]>();
-  for (const carte of cartes) {
-    const categorie = carte.details?.category;
-    if (categorie && categorie !== 'Pokémon') continue;
-    let numeros = connus.get(carte.name);
-    if (!numeros) connus.set(carte.name, (numeros = numerosDuNom(carte.name)));
-    for (const numero of numeros) {
-      const lignes = parNumero.get(numero);
-      if (lignes) lignes.push(carte);
-      else parNumero.set(numero, [carte]);
-    }
-  }
-  return parNumero;
+  return rangerParNumero(
+    cartes.filter(({ details }) => !details?.category || details.category === 'Pokémon'),
+  );
+}
+
+/** Une carte qui existe, avec l'id de sa série. */
+export interface CarteExistante extends TcgdexCardSummary {
+  setId: string;
+}
+
+/**
+ * Toutes les cartes françaises par numéro de Pokémon (ADR 0055), sans les cartes Dresseur
+ * (`dresseurs`, par id) ni celles des séries `exclues` (TCG Pocket, sans cartes physiques).
+ */
+export function existantesParPokemon(
+  cartes: readonly CarteExistante[],
+  dresseurs: Iterable<string>,
+  exclues: Iterable<string>,
+): Map<number, CarteExistante[]> {
+  const ids = new Set(dresseurs);
+  const series = new Set(exclues);
+  return rangerParNumero(cartes.filter((c) => !ids.has(c.id) && !series.has(c.setId)));
 }

@@ -116,6 +116,15 @@ export class TcgdexService {
     return cartes.map((c) => (!c.image && secours[c.id] ? { ...c, image: secours[c.id] } : c));
   }
 
+  /** Ids des cartes Dresseur (0,3 Mo) : la version courte d'une carte ne dit pas sa catégorie. */
+  async getTrainerIds(): Promise<string[]> {
+    const raw = await this.fetch<TcgdexApiCardBrief[]>(
+      '/cards?category=eq:Dresseur',
+      TCGDEX_TTL.cardIndex,
+    );
+    return (raw ?? []).map((c) => c.id);
+  }
+
   /** Image anglaise d'une carte sans image française ; `undefined` s'il n'y en a pas non plus. */
   async imageAnglaise(id: string): Promise<string | undefined> {
     return (await this.imagesAnglaises())[id];

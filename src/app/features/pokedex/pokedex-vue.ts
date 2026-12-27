@@ -1,12 +1,20 @@
 /**
- * Calculs de l'écran Pokédex (E12, ADR 0051) : une case par Pokémon, et les cartes d'un
- * Pokémon rangées par série. Fonctions pures.
+ * Calculs de l'écran Pokédex (E12, ADR 0051) : une case par Pokémon, et toutes les
+ * cartes d'un Pokémon, possédées ou non (ADR 0055). Fonctions pures.
  */
 
 import { CollectionCard, LIBELLES_VARIANT } from '../../data/cartes/collection-card.models';
-import { POKEDEX } from '../../data/pokedex/pokedex';
+import { CarteExistante, POKEDEX } from '../../data/pokedex/pokedex';
 import { TcgdexSetSummary } from '../../data/tcgdex/tcgdex.models';
-import { compter, regrouperParCarte, urlVignette } from '../collection/collection-vue';
+import {
+  compter,
+  estApproximatif,
+  formaterPrix,
+  regrouperParCarte,
+  urlVignette,
+  valeurTotale,
+} from '../collection/collection-vue';
+import { FiltreCartes, Progression, progression } from '../series/series-vue';
 
 export type FiltrePokedex = 'tous' | 'possedes' | 'manquants';
 
@@ -86,45 +94,104 @@ export function filtrerCases(cases: readonly CasePokemon[], filtre: FiltrePokede
   return cases.filter((c) => c.possede === (filtre === 'possedes'));
 }
 
-/** Une carte possédée d'un Pokémon. */
+/** Une carte d'un Pokémon, possédée ou manquante. */
 export interface CarteDuPokemon {
-  /** `tcgdexId`, pour ouvrir sa fiche. */
+  /** `tcgdexId`, pour ouvrir la fiche d'une carte possédée. */
   id: string;
   nom: string;
   numero: string;
+  setId: string;
+  /** Nom de la série. */
+  serie: string;
   image: string | null;
+  /** 0 : carte manquante. */
   quantite: number;
-  /** « Normale, Reverse » : versions possédées. */
+  /** « Normale, Reverse » : versions possédées ; vide si la carte manque. */
   versions: string;
-}
-
-export interface SerieDuPokemon {
-  id: string;
-  nom: string;
-  cartes: CarteDuPokemon[];
 }
 
 const parNumeroDeCarte = new Intl.Collator('fr', { numeric: true });
 
-/** Les cartes possédées d'un Pokémon, par série puis par numéro. */
-export function seriesDuPokemon(
+/**
+ * Cartes d'un Pokémon : celles qui existent, plus celles de la collection que TCGdex ne liste
+ * pas ; par série, de la plus ancienne à la plus récente, puis par numéro.
+ */
+export function cartesDuPokemon(
   lignes: readonly CollectionCard[],
+  existantes: readonly CarteExistante[],
   ordre: OrdreSeries,
-): SerieDuPokemon[] {
-  const groupes = regrouperParCarte(lignes);
-  return seriesDesLignes(lignes, ordre).map(({ id, nom }) => ({
-    id,
-    nom,
-    cartes: groupes
-      .filter((g) => g.setId === id)
-      .sort((a, b) => parNumeroDeCarte.compare(a.localId, b.localId))
-      .map((g) => ({
-        id: g.id,
-        nom: g.name,
-        numero: g.localId,
-        image: urlVignette(g.imageUrl),
-        quantite: g.quantite,
-        versions: [...new Set(g.versions.map((v) => LIBELLES_VARIANT[v.variant]))].join(', '),
-      })),
-  }));
+): CarteDuPokemon[] {
+  const possedees = new Map(regrouperParCarte(lignes).map((g) => [g.id, g]));
+  const manquantes = existantes.filter((c) => !possedees.has(c.id));
+  const rang = (setId: string) => ordre.get(setId)?.rang ?? Number.MAX_SAFE_INTEGER;
+  const images = new Map(existantes.map((c) => [c.id, c.image ?? '']));
+  return [
+    ...[...possedees.values()].map((g) => ({
+      setId: g.setId,
+      id: g.id,
+      nom: g.name,
+      numero: g.localId,
+      image: urlVignette(g.imageUrl) ?? urlVignette(images.get(g.id) ?? ''),
+      quantite: g.quantite,
+      versions: [...new Set(g.versions.map((v) => LIBELLES_VARIANT[v.variant]))].join(', '),
+    })),
+    ...manquantes.map((c) => ({
+      setId: c.setId,
+      id: c.id,
+      nom: c.name,
+      numero: c.localId,
+      image: urlVignette(c.image ?? ''),
+      quantite: 0,
+      versions: '',
+    })),
+  ]
+    .sort(
+      (a, b) =>
+        rang(a.setId) - rang(b.setId) ||
+        a.setId.localeCompare(b.setId) ||
+        parNumeroDeCarte.compare(a.numero, b.numero),
+    )
+    .map((carte) => ({ ...carte, serie: ordre.get(carte.setId)?.nom ?? carte.setId }));
+}
+
+export function filtrerCartes(
+  cartes: readonly CarteDuPokemon[],
+  filtre: FiltreCartes,
+): CarteDuPokemon[] {
+  if (filtre === 'toutes') return [...cartes];
+  return cartes.filter((c) => c.quantite > 0 === (filtre === 'possedees'));
+}
+
+/** Chiffres clés en tête de la page d'un Pokémon. */
+export interface ChiffresPokemon {
+  /** Cartes différentes possédées, sur toutes celles qui existent. */
+  cartes: Progression;
+  exemplaires: number;
+  /** Séries où l'on a ce Pokémon, sur celles où il existe. */
+  series: Progression;
+  /** Valeur des exemplaires possédés ; `null` si aucun n'a de prix. */
+  valeur: string | null;
+  /** Prix unitaire de la carte la plus chère ; `null` sans prix. */
+  plusChere: string | null;
+}
+
+export function chiffresPokemon(
+  lignes: readonly CollectionCard[],
+  cartes: readonly CarteDuPokemon[],
+): ChiffresPokemon {
+  const possedees = filtrerCartes(cartes, 'possedees');
+  const series = (liste: readonly CarteDuPokemon[]) => new Set(liste.map((c) => c.setId)).size;
+  let chere: { prix: number; approximatif: boolean } | null = null;
+  for (const { prixMax, prixMaxApproximatif } of regrouperParCarte(lignes)) {
+    if (prixMax !== null && (!chere || prixMax > chere.prix)) {
+      chere = { prix: prixMax, approximatif: prixMaxApproximatif };
+    }
+  }
+  return {
+    cartes: progression(possedees.length, cartes.length),
+    exemplaires: possedees.reduce((n, c) => n + c.quantite, 0),
+    series: progression(series(possedees), series(cartes)),
+    valeur: chere && formaterPrix(valeurTotale(lignes), lignes.some(estApproximatif)),
+    plusChere: chere && formaterPrix(chere.prix, chere.approximatif),
+  };
 }

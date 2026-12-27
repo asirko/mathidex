@@ -95,14 +95,14 @@
                     <div class="l-pokedex__ligne" [title]="c.series">{{ c.series }}</div>
                   </a>
                 } @else {
-                  <div class="carte carte--manquante">
+                  <a class="carte carte--manquante" [routerLink]="['/pokedex', c.numero]">
                     <div class="carte__visuel" aria-hidden="true">?</div>
                     <div class="carte__nom" [title]="c.nom">{{ c.nom }}</div>
                     <div class="l-pokedex__ligne discret">{{ libelleNumero(c.numero) }}</div>
                     <div class="l-pokedex__ligne">
                       <span class="is-visuellement-cache">Tu ne l’as pas encore</span>&nbsp;
                     </div>
-                  </div>
+                  </a>
                 }
               </div>
             }

@@ -45,6 +45,8 @@
 // Une seule ligne, coupée au besoin : toutes les cases gardent la même hauteur, ce que
 // demande le défilement virtuel. La liste complète est sur la page du Pokémon.
 .l-pokedex__ligne {
+  // Contient les textes masqués, en position absolue : sinon ils allongent toute la page.
+  position: relative;
   overflow: hidden;
   font-size: var(--t-petit);
   line-height: 1.25;
@@ -52,11 +54,56 @@
   white-space: nowrap;
 }
 
-.l-pokedex__resume {
+// Page d'un Pokémon : chiffres clés en tête (ADR 0055). Téléphone : portrait et score côte à
+// côte, tuiles dessous ; à partir de la tablette, tout sur une rangée.
+.l-pokedex__tete {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  align-items: center;
+  gap: calc(var(--esp) * 2);
+}
+
+.l-pokedex__score {
+  display: grid;
+  gap: var(--esp);
+}
+
+.l-pokedex__total {
   margin: 0;
 }
 
-.l-pokedex__titre {
-  margin: 0 0 calc(var(--esp) * 1.5);
+.l-pokedex__total .chiffre {
+  font-size: var(--t-geant);
+  line-height: 1;
+}
+
+.l-pokedex__tuiles {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--esp);
+  margin: 0;
+}
+
+.l-pokedex__tuile {
+  display: grid;
+  gap: 2px;
+  padding: calc(var(--esp) * 1.25);
+  background: var(--panneau-2);
+}
+
+.l-pokedex__tuile dd {
+  margin: 0;
   font-size: var(--t-moyen);
+}
+
+@media (min-width: 600px) {
+  .l-pokedex__tete {
+    grid-template-columns: 120px minmax(0, 1fr) minmax(0, 1.4fr);
+    gap: calc(var(--esp) * 3);
+  }
+
+  .l-pokedex__tuiles {
+    grid-column: auto;
+  }
 }

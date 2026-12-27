@@ -17,46 +17,176 @@
       <p class="discret" role="status">Chargement des cartes…</p>
     }
     @default {
-      <p class="l-pokedex__resume discret">{{ resume() }}</p>
-      @for (serie of series(); track serie.id) {
-        <section class="l-pokedex__serie" [attr.aria-labelledby]="'serie-' + $index">
-          <h2 class="l-pokedex__titre" [id]="'serie-' + $index">{{ serie.nom }}</h2>
-          <div class="grille" role="list" [attr.aria-labelledby]="'serie-' + $index">
-            @for (c of serie.cartes; track c.id) {
-              <div class="l-pokedex__case" role="listitem">
-                <a class="carte" [routerLink]="['/collection', c.id]">
-                  <div class="carte__visuel">
-                    @if (c.image; as image) {
-                      <img
-                        [src]="image"
-                        alt=""
-                        crossorigin="anonymous"
-                        loading="lazy"
-                        decoding="async"
-                      />
-                    }
-                    @if (c.quantite > 1) {
-                      <span class="carte__qte" [attr.aria-label]="c.quantite + ' exemplaires'"
-                        >×{{ c.quantite }}</span
-                      >
-                    }
-                  </div>
-                  <div class="carte__nom" [title]="c.nom">{{ c.nom }}</div>
-                  <div class="carte__pied">
-                    <span class="discret">n° {{ c.numero }}</span>
-                    <span>{{ c.versions }}</span>
-                  </div>
-                </a>
+      @let k = chiffres();
+      @let complet = statutExistantes() === 'pret';
+      <section class="panneau panneau--fort l-pokedex__tete" aria-label="Chiffres clés">
+        <div
+          class="carte l-pokedex__portrait"
+          [class.carte--manquante]="!image()"
+          aria-hidden="true"
+        >
+          <div class="carte__visuel">
+            @if (image(); as image) {
+              <img [src]="image" alt="" crossorigin="anonymous" decoding="async" />
+            } @else {
+              ?
+            }
+          </div>
+        </div>
+        <div class="l-pokedex__score">
+          <span class="discret">{{ libelleNumero(pokemon()!.numero) }}</span>
+          <p class="l-pokedex__total">
+            <span class="chiffre">{{ k.cartes.possedees }}</span>
+            <span class="discret">
+              @if (complet) {
+                / {{ k.cartes.total }}
+              }
+              {{ (complet ? k.cartes.total : k.cartes.possedees) > 1 ? 'cartes' : 'carte' }}
+            </span>
+          </p>
+          @if (complet) {
+            <div
+              class="barre"
+              [class.barre--complete]="k.cartes.complete"
+              role="progressbar"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              [attr.aria-valuenow]="k.cartes.pourcentage"
+              aria-label="Cartes de ce Pokémon"
+            >
+              <span
+                [style.width.%]="k.cartes.possedees ? Math.max(2, k.cartes.pourcentage) : 0"
+              ></span>
+            </div>
+          }
+        </div>
+        <dl class="l-pokedex__tuiles">
+          <div class="l-pokedex__tuile">
+            <dt class="discret">Exemplaires</dt>
+            <dd class="chiffre">{{ k.exemplaires }}</dd>
+          </div>
+          <div class="l-pokedex__tuile">
+            <dt class="discret">Séries</dt>
+            <dd>
+              <span class="chiffre">{{ k.series.possedees }}</span>
+              @if (complet) {
+                <span class="discret"> / {{ k.series.total }}</span>
+              }
+            </dd>
+          </div>
+          <div class="l-pokedex__tuile">
+            <dt class="discret">Valeur</dt>
+            <dd class="chiffre euros">{{ k.valeur ?? '—' }}</dd>
+          </div>
+          <div class="l-pokedex__tuile">
+            <dt class="discret">La plus chère</dt>
+            <dd class="chiffre euros">{{ k.plusChere ?? '—' }}</dd>
+          </div>
+        </dl>
+      </section>
+
+      @switch (statutExistantes()) {
+        @case ('chargement') {
+          <p class="discret" role="status">Recherche des cartes qu'il te manque…</p>
+        }
+        @case ('erreur') {
+          <div class="panneau" role="alert">
+            <strong>Impossible de savoir quelles cartes il te manque</strong>
+            <p class="discret">Vérifie la connexion à Internet, puis réessaie.</p>
+            <button class="bouton" type="button" (click)="reessayer()">Réessayer</button>
+          </div>
+        }
+        @default {
+          <div class="l-pokedex__outils">
+            <div class="puces puces--egales" role="group" aria-label="Cartes à afficher">
+              <button
+                class="puce"
+                type="button"
+                [attr.aria-pressed]="filtre() === 'toutes'"
+                (click)="filtrerPar('toutes')"
+              >
+                Toutes
+              </button>
+              <button
+                class="puce"
+                type="button"
+                [attr.aria-pressed]="filtre() === 'manquantes'"
+                (click)="filtrerPar('manquantes')"
+              >
+                Il me manque ({{ k.cartes.manquantes }})
+              </button>
+              <button
+                class="puce"
+                type="button"
+                [attr.aria-pressed]="filtre() === 'possedees'"
+                (click)="filtrerPar('possedees')"
+              >
+                Celles que j'ai
+              </button>
+            </div>
+          </div>
+        }
+      }
+
+      @if (vide(); as vide) {
+        <p class="discret" role="status">{{ vide }}</p>
+      }
+      <div class="grille" role="list" [attr.aria-label]="'Cartes de ' + pokemon()!.nom">
+        @for (c of cartes(); track c.id) {
+          <div class="l-pokedex__case" role="listitem">
+            @if (c.quantite > 0) {
+              <a class="carte" [routerLink]="['/collection', c.id]">
+                <div class="carte__visuel">
+                  @if (c.image; as image) {
+                    <img
+                      [src]="image"
+                      alt=""
+                      crossorigin="anonymous"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  }
+                  @if (c.quantite > 1) {
+                    <span class="carte__qte" [attr.aria-label]="c.quantite + ' exemplaires'"
+                      >×{{ c.quantite }}</span
+                    >
+                  }
+                  <span class="carte__variante">{{ c.versions }}</span>
+                </div>
+                <div class="carte__nom" [title]="c.nom">{{ c.nom }}</div>
+                <div class="l-pokedex__ligne" [title]="c.serie">{{ c.serie }}</div>
+                <div class="l-pokedex__ligne discret">n° {{ c.numero }}</div>
+              </a>
+            } @else {
+              <div
+                class="carte"
+                [class.carte--manquante]="!c.image"
+                [class.carte--grisee]="c.image"
+              >
+                <div class="carte__visuel" aria-hidden="true">
+                  @if (c.image; as image) {
+                    <img
+                      [src]="image"
+                      alt=""
+                      crossorigin="anonymous"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  } @else {
+                    ?
+                  }
+                </div>
+                <div class="carte__nom" [title]="c.nom">{{ c.nom }}</div>
+                <div class="l-pokedex__ligne" [title]="c.serie">{{ c.serie }}</div>
+                <div class="l-pokedex__ligne discret">
+                  n° {{ c.numero
+                  }}<span class="is-visuellement-cache"> : tu ne l’as pas encore</span>
+                </div>
               </div>
             }
           </div>
-        </section>
-      } @empty {
-        <div class="panneau" role="status">
-          <strong>Tu ne l'as pas encore</strong>
-          <p class="discret">Ses cartes apparaîtront ici dès que tu en auras une.</p>
-        </div>
-      }
+        }
+      </div>
     }
   }
 </div>

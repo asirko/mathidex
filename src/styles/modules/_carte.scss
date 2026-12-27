@@ -91,6 +91,16 @@
   color: var(--texte-2);
 }
 
+// Carte qui existe mais manque à la collection : son image, en gris et effacée.
+.carte--grisee .carte__visuel {
+  box-shadow: none;
+}
+
+.carte--grisee .carte__visuel img {
+  filter: grayscale(1);
+  opacity: 0.4;
+}
+
 // Niveaux de rareté (table NIVEAU_RARETE des maquettes), repris par le liseré et les puces.
 .rarete-commune {
   --rarete: var(--rarete-commune);

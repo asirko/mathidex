@@ -163,8 +163,9 @@ export class DefilementVirtuel {
     observateur.observe(zone);
 
     // Retour de la fiche : la grille a déjà sa hauteur, on remet le défilement où il était.
+    // Sinon en haut : la zone garde le défilement de la page précédente.
     const gardee = this.positionGardee();
-    if (gardee) zone.scrollTop = gardee.defilement + this.debutDansLaZone(boite, zone);
+    zone.scrollTop = gardee ? gardee.defilement + this.debutDansLaZone(boite, zone) : 0;
     this.mesurer(boite, zone);
 
     return () => {

@@ -307,6 +307,7 @@ Tous les Pokémon dans l'ordre national, avec les cartes de la collection
 | E12-01 | Liste française générée (`npm run pokedex`) et rapprochement carte → Pokémon par le nom, fonctions pures testées | — | ✅ |
 | E12-02 | Écran Pokédex : grille, « ? », progression, filtres ; 5ᵉ entrée de navigation | E12-01 | ✅ |
 | E12-03 | Page d'un Pokémon : ses cartes par série, avec leurs versions | E12-02 | ✅ |
+| E12-04 | Page d'un Pokémon : toutes les cartes qui existent, manquantes comprises, en grille ; filtres et chiffres clés ([ADR 0055](../adr/0055-cartes-existantes-d-un-pokemon.md)) | E12-03 | ✅ |
 
 ## Plus tard (non planifié)
 
