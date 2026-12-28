@@ -44,7 +44,9 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--esp);
-  padding: var(--esp) 0 calc(var(--esp) * 2);
+  // Sur toute la largeur du volet : le contour des curseurs de prix dépasserait sur les côtés.
+  margin: 0 calc(var(--esp) * -2);
+  padding: var(--esp) calc(var(--esp) * 2) calc(var(--esp) * 2);
   background: var(--panneau);
   border-top: 1px solid var(--trait);
 }

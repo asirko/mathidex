@@ -6,6 +6,8 @@
   --poignee: 32px;
   position: relative;
   height: var(--cible);
+  // Les `z-index` des curseurs restent ici : sinon ils passent devant le pied collé du volet.
+  isolation: isolate;
 }
 
 // Piste, puis partie choisie : alignées sur le centre des poignées.
