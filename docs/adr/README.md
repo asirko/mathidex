@@ -62,3 +62,4 @@ Modèle : [`template.md`](template.md).
 | [0053](0053-prix-approximatif-edition-1.md) | Prix approximatif d'une Édition 1 : cote Cardmarket × écart TCGplayer entre Édition 1 et illimitée, affiché avec « ≈ » ; lien Cardmarket à la saisie du prix | Acceptée |
 | [0054](0054-manques-de-tcgdex.md) | Manques de TCGdex : toutes les versions permises (« Ma version n'est pas là »), image anglaise en secours | Acceptée |
 | [0055](0055-cartes-existantes-d-un-pokemon.md) | Page d'un Pokémon : toutes ses cartes qui existent, tirées de l'index TCGdex, manquantes en gris, chiffres clés en tête | Acceptée |
+| [0056](0056-cartes-incompletes.md) | Cartes sans image ou sans prix relues chaque jour ; images de pokemontcg.io en second secours, d'après une table générée | Acceptée |

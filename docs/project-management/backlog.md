@@ -212,6 +212,7 @@ Quand elle est finie : supprimer la fiche et passer le statut à ✅.
 | E7-08 | Saisie en chaîne : nombre d'exemplaires par version dans un tableau (« Déjà », compteurs), ajoutés en une seule écriture, sans question pour un doublon → [ADR 0052](../adr/0052-exemplaires-par-version-au-scan.md) | E7-05, E6-11 | ✅ |
 | E7-09 | Manques de TCGdex : toutes les versions proposables au scan et sur la fiche, image anglaise en secours, lignes existantes complétées par le passage des prix → [ADR 0054](../adr/0054-manques-de-tcgdex.md) | E7-04, E6-11 | ✅ |
 | E7-10 | Recherche manuelle enchaînée : retour à la recherche après un ajout, champs gardés avec une croix pour les vider, capsule de la page Collection → [ADR 0050](../adr/0050-etat-des-ecrans-garde.md) | E7-03, E7-08, E6-13 | ✅ |
+| E7-11 | Cartes sans image ou sans prix relues chaque jour, images de pokemontcg.io en second secours (`npm run images-secours`) → [ADR 0056](../adr/0056-cartes-incompletes.md) | E7-09, E8-08 | ✅ |
 
 > Guidage en direct (E7-06), mesuré le 2026-12-24 avec la caméra simulée (portrait
 > 1080 × 1920) dans Chrome, sur PC. Contour cherché dans un worker sur des images de 360 px

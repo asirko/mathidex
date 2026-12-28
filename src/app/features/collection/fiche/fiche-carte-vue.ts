@@ -11,6 +11,7 @@ import {
   Variant,
   VerifiedPrice,
 } from '../../../data/cartes/collection-card.models';
+import { cardImageUrl } from '../../../data/tcgdex/tcgdex-assets';
 import { PointDate } from '../../tresor/graphiques/graphiques-geometrie';
 import {
   GroupeCarte,
@@ -387,7 +388,11 @@ export function badgePrix(prix: VerifiedPrice, maintenant: Date): BadgePrix {
 
 /** Image de la fiche, en grande taille (600 × 825 px) ; `null` si la carte n'en a pas. */
 export function urlImageFiche(imageUrl: string): string | null {
-  return urlVignette(imageUrl)?.replace(/\/low\.(webp|png|jpg)$/, '/high.$1') ?? null;
+  const url = imageUrl.trim();
+  if (/\.(webp|png|jpe?g)$/i.test(url)) {
+    return urlVignette(url)?.replace(/\/low\.(webp|png|jpg)$/, '/high.$1') ?? null;
+  }
+  return cardImageUrl(url, 'high') ?? null;
 }
 
 /**

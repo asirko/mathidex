@@ -11,6 +11,7 @@ import {
   TcgdexApiSet,
   TcgdexApiSetBrief,
 } from './tcgdex-api.types';
+import { imagePokemontcg } from './tcgdex-assets';
 import {
   imagesDeSecours,
   toCard,
@@ -106,14 +107,17 @@ export class TcgdexService {
    * Toutes les cartes françaises en version courte (id, numéro, nom, image), pour la
    * recherche de candidats et la recherche manuelle (ADR 0018). L'id d'une carte est
    * `<id de l'extension>-<localId>`. Une carte sans image française reçoit l'anglaise si elle
-   * existe (ADR 0054) ; un échec de cette lecture laisse la carte sans image.
+   * existe (ADR 0054), sinon celle de pokemontcg.io (ADR 0056), même si cette lecture échoue.
    */
   async getCardIndex(): Promise<TcgdexCardSummary[]> {
     const raw = await this.fetch<TcgdexApiCardBrief[]>('/cards', TCGDEX_TTL.cardIndex);
     const cartes = (raw ?? []).map(toCardSummary);
     if (cartes.every((c) => c.image)) return cartes;
     const secours = await this.imagesAnglaises(raw).catch(() => ({}) as Record<string, string>);
-    return cartes.map((c) => (!c.image && secours[c.id] ? { ...c, image: secours[c.id] } : c));
+    return cartes.map((c) => {
+      const image = c.image ? undefined : (secours[c.id] ?? imagePokemontcg(c.id));
+      return image ? { ...c, image } : c;
+    });
   }
 
   /** Ids des cartes Dresseur (0,3 Mo) : la version courte d'une carte ne dit pas sa catégorie. */
@@ -125,9 +129,18 @@ export class TcgdexService {
     return (raw ?? []).map((c) => c.id);
   }
 
-  /** Image anglaise d'une carte sans image française ; `undefined` s'il n'y en a pas non plus. */
+  /**
+   * Image anglaise d'une carte sans image française, de TCGdex sinon de pokemontcg.io
+   * (ADR 0056) ; `undefined` s'il n'y en a pas non plus.
+   */
   async imageAnglaise(id: string): Promise<string | undefined> {
-    return (await this.imagesAnglaises())[id];
+    const secours = imagePokemontcg(id);
+    try {
+      return (await this.imagesAnglaises())[id] ?? secours;
+    } catch (erreur) {
+      if (secours) return secours;
+      throw erreur;
+    }
   }
 
   /**

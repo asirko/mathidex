@@ -8,7 +8,6 @@ import { CollectionCard, DetailsCarte, EstimatedPrice } from '../cartes/collecti
 import { CollectionRepository, EcritureRefusee } from '../cartes/collection-repository';
 import { CollectionPartagee } from '../collections/collections.models';
 import { PrixEstimeService } from './prix-estime.service';
-import { versionARelire } from './rafraichissement-prix';
 import {
   LECTURES_SIMULTANEES,
   PLAFOND_ECRITURES,
@@ -166,12 +165,8 @@ describe('RafraichissementPrixService', () => {
   it('n’écrit rien pour une carte toujours sans prix', async () => {
     cartes = [carte('base1-4', null)];
     estimer.mockResolvedValue(null);
-    // Une version sans prix n'est relue qu'un jour sur sept : on prend le sien.
-    const sonJour = Array.from({ length: 7 }, (_, i) => new Date(2026, 11, 23 + i, 8)).find(
-      (jour) => versionARelire(cartes, jour),
-    );
 
-    await expect(service.rafraichir('m', sonJour)).resolves.toEqual({
+    await expect(service.rafraichir('m', MATIN)).resolves.toEqual({
       statut: 'termine',
       relues: 1,
       ecrites: 0,

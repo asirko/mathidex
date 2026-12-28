@@ -34,7 +34,8 @@ mesure, sur une tablette simulée (processeur ralenti ×4) :
 - **Rotation sur la semaine** : une version dont le prix affiché est **inférieur à 1 €**,
   ou sans prix, n'est relue qu'une fois par semaine, le jour donné par un hachage de
   `<tcgdexId>_<variant>` modulo 7 (charge étalée). Les autres versions sont relues chaque
-  jour. Une ligne sans `details` est relue quel que soit le jour (ADR 0034).
+  jour. Une ligne sans `details` est relue quel que soit le jour (ADR 0034), de même que,
+  depuis l'[ADR 0056](0056-cartes-incompletes.md), une ligne sans image ou sans prix.
 - **Une lecture TCGdex par version** (`tcgdexId` + `variant`), pas par ligne : toutes les
   lignes d'une version reçoivent le même prix (ADR 0036).
 - **« Relu aujourd'hui » rangé dans la collection** : champ `prixRelusLe` du document

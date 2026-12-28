@@ -80,9 +80,11 @@ describe('versionARelire', () => {
     expect(versionARelire([aMoinsDUnEuro], uneSemainePlusTard)).toBe(true);
   });
 
-  it('traite une version sans prix comme une version à moins de 1 €', () => {
+  it('relit chaque jour une version sans prix ou sans image', () => {
     const sansPrix = { ...pikachu, estimatedPrice: null };
-    expect(semaine.filter((jour) => versionARelire([sansPrix], jour))).toHaveLength(1);
+    const sansImage = { ...aMoinsDUnEuro, imageUrl: '' };
+    expect(semaine.every((jour) => versionARelire([sansPrix], jour))).toBe(true);
+    expect(semaine.every((jour) => versionARelire([sansImage], jour))).toBe(true);
   });
 
   it('suit le prix vérifié, qui prime sur l’estimation', () => {

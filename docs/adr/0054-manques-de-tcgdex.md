@@ -34,6 +34,6 @@ Les données françaises de TCGdex ([ADR 0007](0007-tcgdex-direct-cache-indexedd
 - Une version inconnue de TCGdex peut ne pas avoir de prix estimé, ou recevoir pour une holo
   celui de la carte normale ; le prix vérifié ([ADR 0042](0042-saisie-prix-verifie.md)) corrige.
 - Le premier chargement de l'index télécharge 2,4 Mo de plus.
-- Une ligne déjà en collection reçoit son image à la relecture de sa version : au plus une
-  semaine pour une carte à moins de 1 € ([ADR 0048](0048-grosses-collections.md)).
-- Environ 1 700 cartes restent sans image, faute d'image anglaise.
+- Une ligne déjà en collection reçoit son image au passage des prix suivant
+  ([ADR 0056](0056-cartes-incompletes.md)).
+- Environ 1 700 cartes restent sans image, faute d'image anglaise ; l'ADR 0056 en complète 734.

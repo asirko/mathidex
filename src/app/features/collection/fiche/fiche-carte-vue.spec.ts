@@ -247,6 +247,9 @@ describe('image de la fiche', () => {
     const base = 'https://assets.tcgdex.net/fr/sv/sv03.5/199';
     expect(urlImageFiche(base)).toBe(`${base}/high.webp`);
     expect(urlImageFiche(`${base}/low.png`)).toBe(`${base}/high.png`);
+    expect(urlImageFiche('https://images.pokemontcg.io/sm35/33')).toBe(
+      'https://images.pokemontcg.io/sm35/33_hires.png',
+    );
     expect(urlImageFiche('')).toBeNull();
   });
 });

@@ -51,7 +51,8 @@
     {
       "name": "tcgdex-images",
       "urls": [
-        "https://assets.tcgdex.net/**"
+        "https://assets.tcgdex.net/**",
+        "https://images.pokemontcg.io/**"
       ],
       "version": 1,
       "cacheConfig": {

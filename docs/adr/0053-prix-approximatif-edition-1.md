@@ -38,7 +38,7 @@ Team Rocket et Neo 1 à 3, pour 15 sur 17 de Neo Destiny, et pour aucune du Set 
 
 - L'écart américain n'est pas forcément celui des cartes françaises, et la cote Cardmarket
   peut déjà contenir des ventes d'Édition 1 : le résultat est un ordre de grandeur.
-- Les Éditions 1 déjà en collection reçoivent leur prix au passage des prix, en une semaine
-  au plus ([ADR 0048](0048-grosses-collections.md)) ; la valeur de la collection monte
+- Les Éditions 1 déjà en collection reçoivent leur prix au passage des prix suivant
+  ([ADR 0056](0056-cartes-incompletes.md)) ; la valeur de la collection monte
   d'autant.
 - Le lien dépend du format d'adresse de Cardmarket, qui peut changer.

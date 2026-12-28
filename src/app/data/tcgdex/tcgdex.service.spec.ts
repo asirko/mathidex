@@ -278,10 +278,7 @@ describe('TcgdexService', () => {
         { ...DP1, image: `${EN}/dp/dp1/1` },
         { id: 'sv01-025', localId: '025', name: 'Pikachu', image: `${EN}/sv/sv01/025` },
       ]);
-      expect((await index).map((c) => c.image)).toEqual([
-        `${EN}/dp/dp1/1`,
-        `${FR}/sv/sv01/025`,
-      ]);
+      expect((await index).map((c) => c.image)).toEqual([`${EN}/dp/dp1/1`, `${FR}/sv/sv01/025`]);
       expect(await settle(service.imageAnglaise('dp1-1'))).toBe(`${EN}/dp/dp1/1`);
       expect(await settle(service.imageAnglaise('sv01-025'))).toBeUndefined();
     });
@@ -297,6 +294,19 @@ describe('TcgdexService', () => {
         { ...DP1, image: `${EN}/dp/dp1/1` },
       ]);
       expect(await image).toBe(`${EN}/dp/dp1/1`);
+    });
+
+    it('prend l’image de pokemontcg.io si TCGdex n’en a aucune', async () => {
+      const POSIPI = { id: 'sm3.5-33', localId: '33', name: 'Posipi' };
+      const secours = 'https://images.pokemontcg.io/sm35/33';
+      const index = service.getCardIndex();
+      (await expectRequest(`${TCGDEX_API_URL}/cards`)).flush([POSIPI]);
+      (await expectRequest(TCGDEX_CARTES_ANGLAISES_URL)).error(new ProgressEvent('error'));
+      expect((await index)[0].image).toBe(secours);
+
+      const image = service.imageAnglaise(POSIPI.id);
+      (await expectRequest(TCGDEX_CARTES_ANGLAISES_URL)).flush([POSIPI]);
+      expect(await image).toBe(secours);
     });
   });
 

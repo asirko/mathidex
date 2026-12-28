@@ -52,15 +52,15 @@ export function jourDeRotation(date: Date): number {
 }
 
 /**
- * Faut-il relire cette version aujourd'hui (ADR 0048) ? Oui si une de ses lignes n'a pas
- * encore ses détails (ADR 0034) ou affiche au moins `PRIX_RELU_CHAQUE_JOUR` (le prix
- * vérifié primant sur l'estimation). Sinon, moins de 1 € ou sans prix, une fois par
- * semaine, le jour donné par le hachage de `<tcgdexId>_<variant>`.
+ * Faut-il relire cette version aujourd'hui (ADR 0048) ? Oui si une de ses lignes est
+ * incomplète, sans détails (ADR 0034), sans image ou sans prix (ADR 0056), ou affiche au
+ * moins `PRIX_RELU_CHAQUE_JOUR` (le prix vérifié primant sur l'estimation). Sinon, à moins
+ * de 1 €, une fois par semaine, le jour donné par le hachage de `<tcgdexId>_<variant>`.
  */
 export function versionARelire(lignes: readonly CollectionCard[], maintenant: Date): boolean {
   const chereOuIncomplete = lignes.some((l) => {
     const prix = l.verifiedPrice?.eur ?? l.estimatedPrice?.eur ?? null;
-    return !l.details || (prix !== null && prix >= PRIX_RELU_CHAQUE_JOUR);
+    return !l.details || l.imageUrl.trim() === '' || prix === null || prix >= PRIX_RELU_CHAQUE_JOUR;
   });
   if (chereOuIncomplete) return true;
   const [{ tcgdexId, variant }] = lignes;
