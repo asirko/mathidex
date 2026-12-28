@@ -33,6 +33,8 @@ prix de la version la plus chère.
   d'euros, un curseur linéaire serait inutilisable en bas. Les deux bouts ne bornent pas.
 - **Noms d'extension** lus dans la liste des extensions TCGdex (`/sets`, en cache, ADR 0007),
   qui donne aussi l'ordre ; hors ligne sans cache, l'identifiant (`sv03.5`) s'affiche.
+  Depuis E6-14, les extensions se choisissent dans un champ avec suggestions, et non plus dans
+  une liste de puces, illisible dès que la collection couvre beaucoup d'extensions.
 - **Barre unique** (module `outils`) : champ de recherche, bouton « Filtres » et bouton de
   tri dans une capsule ; sur téléphone, les boutons n'ont que leur icône. Les filtres
   choisis s'affichent en puces amovibles sous la barre.

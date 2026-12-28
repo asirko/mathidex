@@ -1,0 +1,47 @@
+// Module suggestions : liste proposée sous un champ de recherche `outils` (filtre par
+// extension de la collection, E6-14). Dans le flux, elle défile seule au-delà de sa hauteur.
+
+.suggestions {
+  // Une demi-ligne dépasse : on voit qu'il y a une suite.
+  max-height: calc(var(--cible) * 5.5);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--panneau);
+  border: 1px solid var(--trait);
+  border-top: 0;
+}
+
+.suggestions__option {
+  width: 100%;
+  min-height: var(--cible);
+  padding: 4px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp);
+  background: transparent;
+  border: 0;
+  color: var(--texte);
+  font-size: var(--t-normal);
+  text-align: left;
+  cursor: pointer;
+}
+
+.suggestions__option + .suggestions__option {
+  border-top: 1px solid var(--trait);
+}
+
+.suggestions__option:hover,
+.suggestions__option--designee {
+  background: var(--action-doux);
+}
+
+.suggestions__vide {
+  margin: 0;
+  padding: 14px;
+}
+
+// Valeurs déjà choisies, en puces au-dessus du champ.
+.suggestions__choisies {
+  margin-bottom: var(--esp);
+}

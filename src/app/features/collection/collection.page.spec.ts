@@ -279,13 +279,89 @@ describe('CollectionPage', () => {
     );
     expect(groupes).toEqual([
       'Type Feu 1 Électrique 1',
-      'Extension 151 3',
+      'Extension',
       'Version Normale 2 Reverse 1',
       'Rareté Commune 1 Double rare 1',
       'PrixTous les prix0 €500 €',
       'Quantité En double 1',
     ]);
     expect(texte()).toContain('Une carte attend encore son type et sa rareté');
+  });
+
+  describe('filtre par extension', () => {
+    const champ = () => el().querySelector<HTMLInputElement>('[role=combobox]')!;
+    const suggestions = () =>
+      [...el().querySelectorAll<HTMLElement>('[role=option]')].map((o) =>
+        o.textContent?.replace(/\s+/g, ' ').trim(),
+      );
+    const puces = () =>
+      [...el().querySelectorAll('.suggestions__choisies .puce')].map((p) => p.textContent?.trim());
+    const cliquer = (cible: HTMLElement) => {
+      cible.click();
+      fixture.detectChanges();
+    };
+    const taper = (saisie: string) => {
+      champ().value = saisie;
+      champ().dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+    };
+    const touche = (key: string) => {
+      champ().dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+      fixture.detectChanges();
+    };
+
+    beforeEach(async () => {
+      await recevoir([
+        ...cartes,
+        carte({ id: 'dracau1', name: 'Dracaufeu', setId: 'base1' }),
+        carte({ id: 'mew', name: 'Mew', setId: 'base2' }),
+      ]);
+      toucher('Filtres');
+    });
+
+    it('propose les extensions au toucher du champ, puis selon la frappe', () => {
+      expect(suggestions()).toEqual([]);
+      cliquer(champ());
+      expect(suggestions()).toEqual(['151 3', 'base1 1', 'base2 1']);
+      taper('BASE');
+      expect(suggestions()).toEqual(['base1 1', 'base2 1']);
+      taper('zzz');
+      expect(texte()).toContain('Aucune extension trouvée.');
+    });
+
+    it('ajoute les extensions choisies en puces, qu’un toucher enlève', () => {
+      cliquer(champ());
+      cliquer(el().querySelector<HTMLElement>('[role=option]')!);
+      expect(puces()).toEqual(['151']);
+      expect(noms()).toEqual(['Dracaufeu-ex', 'Pikachu', 'Évoli']);
+      // La liste reste ouverte, sans l'extension choisie.
+      expect(suggestions()).toEqual(['base1 1', 'base2 1']);
+      cliquer(el().querySelector<HTMLElement>('.suggestions__choisies .puce')!);
+      expect(puces()).toEqual([]);
+      expect(noms()).toHaveLength(5);
+    });
+
+    it('se pilote au clavier', () => {
+      taper('base');
+      touche('ArrowDown');
+      touche('ArrowDown');
+      expect(champ().getAttribute('aria-activedescendant')).toBe('suggestion-extension-1');
+      touche('Enter');
+      expect(noms()).toEqual(['Mew']);
+      expect(champ().value).toBe('');
+      taper('151');
+      touche('Enter');
+      expect(puces()).toEqual(['base2', '151']);
+      touche('Escape');
+      expect(suggestions()).toEqual([]);
+    });
+
+    it('se ferme au clic ailleurs', () => {
+      taper('base');
+      cliquer(el().querySelector<HTMLElement>('.volet__pied')!);
+      expect(suggestions()).toEqual([]);
+      expect(champ().value).toBe('');
+    });
   });
 
   it('filtre les cartes en double', async () => {
@@ -351,7 +427,10 @@ describe('CollectionPage', () => {
     await recevoir(cartes);
     toucher('Filtres');
     toucher('Double rare');
-    toucher('151');
+    el().querySelector<HTMLElement>('[role=combobox]')!.click();
+    fixture.detectChanges();
+    el().querySelector<HTMLElement>('[role=option]')!.click();
+    fixture.detectChanges();
     // Volet ouvert : pas de puces, les filtres y sont déjà.
     expect(puces()).toEqual([]);
     toucher('Voir les cartes');

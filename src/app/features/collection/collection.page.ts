@@ -20,6 +20,7 @@ import { CollectionActiveService } from '../../core/collection-active.service';
 import { EtatEcransService } from '../../core/etat-ecrans.service';
 import { CollectionCard, LIBELLES_VARIANT } from '../../data/cartes/collection-card.models';
 import { CollectionRepository } from '../../data/cartes/collection-repository';
+import { ChampExtensions } from './champ-extensions';
 import { DefilementVirtuel } from './grille-virtuelle';
 import { TcgdexService } from '../../data/tcgdex/tcgdex.service';
 import {
@@ -118,7 +119,8 @@ function versVignette(carte: GroupeCarte): Vignette {
  * Page collection (E6-04, E6-08) : les cartes de la collection active en grille, avec recherche,
  * tri et total estimé (le prix vérifié prime sur l'estimation). Recherche, filtres et tri
  * tiennent sur une ligne ; filtres et tri s'ouvrent dans deux volets repliables (E6-09,
- * E6-10), les filtres choisis restent en puces sous la barre. Les filtres par type, version,
+ * E6-10), les filtres choisis restent en puces sous la barre. Les extensions, trop nombreuses
+ * pour des puces, se cherchent dans un champ (`ChampExtensions`, E6-14). Les filtres par type, version,
  * rareté et extension portent sur les versions, regroupées ensuite par carte (ADR 0032) ;
  * « en double » et le prix portent sur la carte regroupée (ADR 0035). Calculs dans
  * `collection-vue.ts` et `filtres-collection.ts` ; style global : layout `l-cartes`,
@@ -126,7 +128,7 @@ function versVignette(carte: GroupeCarte): Vignette {
  */
 @Component({
   selector: 'app-collection-page',
-  imports: [RouterLink],
+  imports: [ChampExtensions, RouterLink],
   templateUrl: './collection.page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

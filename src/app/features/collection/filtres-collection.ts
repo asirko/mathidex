@@ -16,7 +16,7 @@ import {
   VARIANTS,
   Variant,
 } from '../../data/cartes/collection-card.models';
-import type { GroupeCarte } from './collection-vue';
+import { type GroupeCarte, normaliserRecherche } from './collection-vue';
 
 /** Bornes d'une plage de prix, en euros ; `null` : pas de borne de ce côté. */
 export interface PlagePrix {
@@ -211,6 +211,21 @@ export function optionsFiltres(
       extensions,
     ),
   };
+}
+
+/**
+ * Options dont le libellé ou la valeur (`sv03.5`) contient tous les mots tapés, sans tenir
+ * compte des accents ni des majuscules ; rien de tapé : toutes.
+ */
+export function chercherOptions(
+  options: readonly OptionFiltre[],
+  recherche: string,
+): OptionFiltre[] {
+  const mots = normaliserRecherche(recherche).split(' ').filter(Boolean);
+  return options.filter((option) => {
+    const texte = normaliserRecherche(`${option.libelle} ${option.valeur}`);
+    return mots.every((mot) => texte.includes(mot));
+  });
 }
 
 /**

@@ -14,6 +14,7 @@ import {
   libellePlagePrix,
   nombreDoubles,
   nombreFiltresActifs,
+  chercherOptions,
   optionsFiltres,
   plageDesCrans,
   retirerFiltre,
@@ -59,6 +60,23 @@ const DRESSEUR = carte('sv01-4', 'normal', {
 const ANCIENNE = carte('base1-5', 'firstEdition', null);
 
 const TOUTES = [SALAMECHE, SALAMECHE_REVERSE, CARAPUCE, DRACAUFEU, DRESSEUR, ANCIENNE];
+
+describe('chercherOptions', () => {
+  const options = [
+    { valeur: 'sv03.5', libelle: '151', nombre: 3 },
+    { valeur: 'sv08', libelle: 'Étincelles Déferlantes', nombre: 2 },
+    { valeur: 'swsh1', libelle: 'Épée et Bouclier', nombre: 1 },
+  ];
+  const trouver = (texte: string) => chercherOptions(options, texte).map((o) => o.valeur);
+
+  it('cherche dans le nom et le code, sans accents ni majuscules, mots dans le désordre', () => {
+    expect(trouver('  ')).toEqual(['sv03.5', 'sv08', 'swsh1']);
+    expect(trouver('ETIN')).toEqual(['sv08']);
+    expect(trouver('bouclier epee')).toEqual(['swsh1']);
+    expect(trouver('sv0')).toEqual(['sv03.5', 'sv08']);
+    expect(trouver('zzz')).toEqual([]);
+  });
+});
 
 describe('optionsFiltres', () => {
   it('propose les valeurs présentes dans la collection, avec leur nombre de cartes', () => {

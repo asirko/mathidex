@@ -1,0 +1,117 @@
+<fieldset class="volet__groupe">
+  <legend class="volet__titre">Extension</legend>
+  @if (puces().length) {
+    <div class="puces puces--lignes suggestions__choisies">
+      @for (puce of puces(); track puce.valeur) {
+        <button
+          class="puce puce--retirer"
+          type="button"
+          [attr.aria-label]="'Enlever l’extension ' + puce.libelle"
+          (click)="basculer.emit(puce.valeur)"
+        >
+          {{ puce.libelle }}
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.6"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M6 6l12 12M18 6 6 18" />
+          </svg>
+        </button>
+      }
+    </div>
+  }
+  <div class="outils">
+    <label class="outils__recherche">
+      <svg
+        width="22"
+        height="22"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.2"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
+        <circle cx="11" cy="11" r="7" />
+        <path d="m20 20-4-4" />
+      </svg>
+      <input
+        #champ
+        type="search"
+        role="combobox"
+        placeholder="Cherche une extension"
+        aria-label="Chercher une extension"
+        aria-autocomplete="list"
+        aria-controls="suggestions-extensions"
+        [attr.aria-expanded]="ouvert()"
+        [attr.aria-activedescendant]="rang() === -1 ? null : 'suggestion-extension-' + rang()"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        enterkeyhint="done"
+        [value]="texte()"
+        (click)="ouvrir()"
+        (focus)="ouvrir()"
+        (input)="saisir(champ.value)"
+        (keydown)="clavier($event)"
+      />
+    </label>
+    @if (texte()) {
+      <button
+        class="outils__vider"
+        type="button"
+        aria-label="Vider la recherche d’extension"
+        (click)="vider()"
+      >
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.4"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="M6 6l12 12M18 6 6 18" />
+        </svg>
+      </button>
+    }
+  </div>
+  @if (ouvert()) {
+    <!-- `mousedown` annulé : le champ garde le focus, et le clavier de la tablette reste ouvert. -->
+    <div
+      id="suggestions-extensions"
+      class="suggestions"
+      role="listbox"
+      aria-label="Extensions"
+      (mousedown)="$event.preventDefault()"
+    >
+      @for (option of suggestions(); track option.valeur) {
+        <button
+          class="suggestions__option"
+          [class.suggestions__option--designee]="$index === rang()"
+          type="button"
+          role="option"
+          tabindex="-1"
+          [id]="'suggestion-extension-' + $index"
+          [attr.aria-selected]="$index === rang()"
+          (click)="choisir(option.valeur)"
+        >
+          {{ option.libelle }}
+          <span class="puce__nombre">{{ option.nombre }}</span>
+        </button>
+      } @empty {
+        <p class="suggestions__vide discret">
+          {{ texte().trim() ? 'Aucune extension trouvée.' : 'Toutes tes extensions sont choisies.' }}
+        </p>
+      }
+    </div>
+  }
+</fieldset>

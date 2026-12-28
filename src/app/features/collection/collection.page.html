@@ -146,22 +146,30 @@
               aria-label="Filtrer les cartes"
             >
               @for (groupe of groupesFiltres(); track groupe.cle) {
-                <fieldset class="volet__groupe">
-                  <legend class="volet__titre">{{ groupe.titre }}</legend>
-                  <div class="puces puces--lignes">
-                    @for (option of groupe.options; track option.valeur) {
-                      <button
-                        class="puce"
-                        type="button"
-                        [attr.aria-pressed]="groupe.choisies.includes(option.valeur)"
-                        (click)="basculerFiltre(groupe.cle, option.valeur)"
-                      >
-                        {{ option.libelle }}
-                        <span class="puce__nombre">{{ option.nombre }}</span>
-                      </button>
-                    }
-                  </div>
-                </fieldset>
+                @if (groupe.cle === 'extensions') {
+                  <app-champ-extensions
+                    [options]="groupe.options"
+                    [choisies]="groupe.choisies"
+                    (basculer)="basculerFiltre('extensions', $event)"
+                  />
+                } @else {
+                  <fieldset class="volet__groupe">
+                    <legend class="volet__titre">{{ groupe.titre }}</legend>
+                    <div class="puces puces--lignes">
+                      @for (option of groupe.options; track option.valeur) {
+                        <button
+                          class="puce"
+                          type="button"
+                          [attr.aria-pressed]="groupe.choisies.includes(option.valeur)"
+                          (click)="basculerFiltre(groupe.cle, option.valeur)"
+                        >
+                          {{ option.libelle }}
+                          <span class="puce__nombre">{{ option.nombre }}</span>
+                        </button>
+                      }
+                    </div>
+                  </fieldset>
+                }
               }
               @if (crans().length > 1) {
                 <fieldset class="volet__groupe">
